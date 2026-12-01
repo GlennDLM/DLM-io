@@ -13,7 +13,9 @@ Vastgelegd in fase 1. Wijzigingen in deze afspraken worden in de changelog verme
 | Vormgeving | **Tailwind CSS 4** met eigen design tokens, **lucide**-iconen, lettertype Geist | Consistent, licht, geen generieke UI-kit-uitstraling. |
 | Tests | Node test runner (unit) + Playwright (end-to-end rooktest) | |
 
-Hosting is nog niet gekozen. De applicatie draait op iedere Node 20+-omgeving met PostgreSQL (bijv. een EU-VPS met Docker, of een beheerde Postgres in de EU). Advies: EU-hosting i.v.m. AVG.
+**Hosting (gekozen 1 december 2026):** Vercel (app, regio Frankfurt, automatische deploys vanuit GitHub) en Neon (PostgreSQL, regio Frankfurt, met point-in-time herstel). Stappenplan: README. Bij fase 20 wordt opnieuw beoordeeld of een eigen EU-server (bijv. Hetzner + Coolify) gewenst is.
+
+Oorspronkelijke notitie: De applicatie draait op iedere Node 20+-omgeving met PostgreSQL (bijv. een EU-VPS met Docker, of een beheerde Postgres in de EU). Advies: EU-hosting i.v.m. AVG.
 
 ## 2. Mappenstructuur
 

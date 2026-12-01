@@ -12,7 +12,8 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
+  url       = env("DATABASE_URL") // runtime: bij Neon de "pooled" verbinding
+  directUrl = env("DIRECT_URL")   // migraties: directe verbinding (lokaal gelijk aan DATABASE_URL)
 }
 
 /// Algemene bedrijfsinstellingen. Precies één rij (id = "default").

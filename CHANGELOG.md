@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0] – 2026-12-01 – Automatisch online zetten
+
+### Toegevoegd
+- Klaar voor automatische deploys via Vercel (regio Frankfurt) met Neon-database: `vercel-build` voert migraties en basisgegevens uit, `vercel.json`, `DIRECT_URL` voor migraties.
+- Tijdelijke wachtwoordpoort (HTTP Basic) voor online omgevingen tot fase 2; `/api/health` en statische bestanden blijven bereikbaar.
+- Stappenplan in de README.
+
 ## [0.4.0] – 2026-12-01 – Persoonlijke kleurindeling
 
 ### Toegevoegd

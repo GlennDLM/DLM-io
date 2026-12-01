@@ -47,3 +47,30 @@ Open http://localhost:3000.
 | `BASE_URL=http://localhost:3000 node tests/e2e/smoke.mjs` | End-to-end rooktest (vereist Playwright) |
 
 > Tot en met fase 1 is er geen login. Zet de applicatie niet publiek online vóór fase 2.
+
+## Online zetten (automatisch bij elke push)
+
+De applicatie staat op **Vercel** (app, regio Frankfurt) met een **Neon**-database (PostgreSQL, regio Frankfurt).
+
+- Push naar `main` → automatisch live (productie-URL / eigen domein).
+- Push naar een andere branch → automatisch een eigen previewlink.
+- Bij elke deploy draait `vercel-build`: databasemigraties (`prisma migrate deploy`), basisgegevens (`prisma db seed`, veilig herhaalbaar) en de build.
+
+### Eenmalig instellen
+
+1. **Neon:** project in regio *AWS Europe Central 1 (Frankfurt)*, alleen "Postgres database" aan. Kopieer bij *Connect* twee verbindingen: de **pooled** (host bevat `-pooler`) en de **directe**.
+2. **Vercel:** *Add New → Project* → importeer `GlennDLM/DLM-io`. Framework wordt automatisch herkend (Next.js).
+3. **Environment Variables** (Vercel → Project → Settings → Environment Variables, voor *Production* en *Preview*):
+
+| Naam | Waarde |
+|---|---|
+| `DATABASE_URL` | Neon **pooled** verbinding |
+| `DIRECT_URL` | Neon **directe** verbinding |
+| `APP_ENV` | `test` (tot de echte livegang) |
+| `APP_URL` | de online URL, bijv. `https://workspace.deleomedia.nl` |
+| `BASIC_AUTH_USER` | gebruikersnaam voor de wachtwoordpoort |
+| `BASIC_AUTH_PASSWORD` | sterk wachtwoord (min. 16 tekens) |
+
+4. **Deploy** (of push een commit). Daarna: *Settings → Domains* → `workspace.deleomedia.nl` toevoegen en het getoonde CNAME-record bij de domeinbeheerder instellen.
+
+> **Wachtwoordpoort:** tot fase 2 (accounts en rechten) vraagt de online omgeving om de gebruikersnaam en het wachtwoord hierboven. Zonder die twee variabelen staat de poort uit — zet ze online dus altijd. Preview-omgevingen gebruiken dezelfde database; schrijf daar geen echte klantgegevens weg zolang `APP_ENV=test` is.

@@ -2,14 +2,47 @@ import { NextResponse, type NextRequest } from "next/server";
 import { ALL_MODULES } from "@/lib/navigation";
 
 /**
- * Centrale routepoort. Fase 1: onbekende routes krijgen een echte 404-status
- * (ook wanneer de pagina gestreamd wordt). Fase 2 voegt hier de sessiecontrole toe;
- * de definitieve rechtencontrole blijft daarnaast altijd in iedere server action / query.
+ * Centrale routepoort.
+ * 1. Wachtwoordpoort (tijdelijk, tot fase 2): als BASIC_AUTH_USER en BASIC_AUTH_PASSWORD
+ *    zijn ingesteld (online test-/productieomgeving), vraagt de browser eerst om inloggegevens.
+ *    Lokaal zonder deze variabelen staat de poort uit.
+ * 2. Onbekende routes krijgen een echte 404-status.
+ * Fase 2 vervangt de poort door echte accounts; de definitieve rechtencontrole blijft
+ * daarnaast altijd in iedere server action / query.
  */
 const KNOWN = new Set([...ALL_MODULES.map((m) => m.href), "/ontwerp"]);
 
+/** Vergelijking in constante tijd, zodat de lengte van een juiste deel niet uitlekt via de responstijd. */
+function safeEqual(a: string, b: string) {
+  let diff = a.length ^ b.length;
+  for (let i = 0; i < Math.max(a.length, b.length); i++) diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
+  return diff === 0;
+}
+
+function passesGate(req: NextRequest): boolean {
+  const user = process.env.BASIC_AUTH_USER;
+  const pass = process.env.BASIC_AUTH_PASSWORD;
+  if (!user || !pass) return true; // poort uit (lokale ontwikkeling)
+  const header = req.headers.get("authorization") ?? "";
+  if (!header.startsWith("Basic ")) return false;
+  let decoded = "";
+  try { decoded = atob(header.slice(6)); } catch { return false; }
+  const i = decoded.indexOf(":");
+  if (i < 0) return false;
+  const okUser = safeEqual(decoded.slice(0, i), user);
+  const okPass = safeEqual(decoded.slice(i + 1), pass);
+  return okUser && okPass;
+}
+
 export function middleware(req: NextRequest) {
+  if (!passesGate(req)) {
+    return new NextResponse("Toegang vereist", {
+      status: 401,
+      headers: { "WWW-Authenticate": 'Basic realm="De Leo Media Workspace", charset="UTF-8"', "Cache-Control": "no-store" },
+    });
+  }
   const { pathname } = req.nextUrl;
+  if (pathname === "/niet-gevonden") return NextResponse.next();
   const first = "/" + (pathname.split("/")[1] ?? "");
   const planned = ALL_MODULES.some((m) => m.href === first && m.status === "gepland");
   const nestedUnderPlanned = planned && pathname !== first;
@@ -18,6 +51,7 @@ export function middleware(req: NextRequest) {
 }
 
 export const config = {
-  // Alles behalve API, Next.js-bestanden, statische bestanden en de 404-pagina zelf
-  matcher: ["/((?!api|_next|niet-gevonden|favicon.ico|.*\\..*).*)"],
+  // Alle pagina's (ook /niet-gevonden, zodat de poort overal geldt). Niet: Next.js-bestanden,
+  // statische bestanden (logo, iconen) en /api/health (monitoring, lekt geen gegevens).
+  matcher: ["/((?!api/health|_next|favicon.ico|icon.png|apple-icon.png|.*\\..*).*)"],
 };
