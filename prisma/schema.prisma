@@ -73,3 +73,117 @@ model AuditLog {
   @@index([occurredAt])
   @@map("audit_logs")
 }
+
+// ───────────────────────── Fase 2: authenticatie, rollen en rechten ─────────────────────────
+
+enum UserStatus {
+  INVITED      // uitgenodigd, nog geen wachtwoord gekozen
+  ACTIVE
+  BLOCKED      // handmatig geblokkeerd
+  DEACTIVATED  // uit dienst; gegevens blijven bewaard
+}
+
+/// Gebruiker van de Workspace. Wordt nooit hard verwijderd (historie blijft gekoppeld).
+model User {
+  id               String     @id @default(cuid())
+  email            String     @unique            // altijd lowercase
+  name             String
+  jobTitle         String?    @map("job_title")  // functie ≠ rol
+  status           UserStatus @default(INVITED)
+  passwordHash     String?    @map("password_hash")
+  totpSecretEnc    String?    @map("totp_secret_enc")   // versleuteld (AES-256-GCM)
+  totpEnabledAt    DateTime?  @map("totp_enabled_at")
+  recoveryCodes    Json?      @map("recovery_codes")    // lijst van SHA-256-hashes
+  accessStartsAt   DateTime?  @map("access_starts_at")  // tijdelijke toegang (stagiair, freelancer)
+  accessEndsAt     DateTime?  @map("access_ends_at")
+  failedLoginCount Int        @default(0) @map("failed_login_count")
+  lockedUntil      DateTime?  @map("locked_until")
+  lastLoginAt      DateTime?  @map("last_login_at")
+  createdAt        DateTime   @default(now()) @map("created_at")
+  updatedAt        DateTime   @updatedAt @map("updated_at")
+
+  roles    UserRole[]
+  sessions Session[]
+  tokens   AuthToken[]
+
+  @@index([status])
+  @@map("users")
+}
+
+/// Rol = verzameling rechten. Systeemrollen komen uit de seed; eigen rollen zijn aan te maken.
+model Role {
+  id                String           @id @default(cuid())
+  key               String           @unique
+  name              String
+  description       String?
+  isSystem          Boolean          @default(false) @map("is_system")
+  isAdditional      Boolean          @default(false) @map("is_additional") // aanvullende rol (bijv. financieel beheerder)
+  requiresTwoFactor Boolean          @default(false) @map("requires_two_factor")
+  sortOrder         Int              @default(100) @map("sort_order")
+  createdAt         DateTime         @default(now()) @map("created_at")
+  updatedAt         DateTime         @updatedAt @map("updated_at")
+  permissions       RolePermission[]
+  users             UserRole[]
+
+  @@map("roles")
+}
+
+/// Recht = "<onderdeel>.<handeling>" met een bereik (alles / vakgebied / team / toegewezen / eigen).
+model RolePermission {
+  roleId     String @map("role_id")
+  permission String
+  scope      String @default("alles")
+  role       Role   @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permission])
+  @@map("role_permissions")
+}
+
+model UserRole {
+  userId String @map("user_id")
+  roleId String @map("role_id")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role   Role   @relation(fields: [roleId], references: [id], onDelete: Restrict)
+
+  @@id([userId, roleId])
+  @@map("user_roles")
+}
+
+/// Sessie. Alleen de SHA-256-hash van het token staat in de database.
+model Session {
+  id          String    @id @default(cuid())
+  userId      String    @map("user_id")
+  tokenHash   String    @unique @map("token_hash")
+  mfaPending  Boolean   @default(false) @map("mfa_pending") // wachtwoord ok, 2FA-code nog nodig
+  createdAt   DateTime  @default(now()) @map("created_at")
+  lastSeenAt  DateTime  @default(now()) @map("last_seen_at")
+  expiresAt   DateTime  @map("expires_at")
+  revokedAt   DateTime? @map("revoked_at")
+  ipAddress   String?   @map("ip_address")
+  userAgent   String?   @map("user_agent")
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+enum AuthTokenType {
+  INVITE
+  PASSWORD_RESET
+}
+
+/// Eenmalige tokens voor uitnodigingen en wachtwoordherstel (alleen hash opgeslagen).
+model AuthToken {
+  id          String        @id @default(cuid())
+  userId      String        @map("user_id")
+  type        AuthTokenType
+  tokenHash   String        @unique @map("token_hash")
+  expiresAt   DateTime      @map("expires_at")
+  usedAt      DateTime?     @map("used_at")
+  createdById String?       @map("created_by_id")
+  createdAt   DateTime      @default(now()) @map("created_at")
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, type])
+  @@map("auth_tokens")
+}

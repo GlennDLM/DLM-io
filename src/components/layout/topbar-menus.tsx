@@ -1,6 +1,9 @@
 "use client";
 
-import { Bell, BellOff, Building2, ListPlus, Palette, Plus, Settings, SquareCheckBig, Timer, UserRound, Wrench } from "lucide-react";
+import { Bell, BellOff, Building2, ListPlus, LogOut, Palette, Plus, Settings, SquareCheckBig, Timer, UserCog, UserPlus, Wrench } from "lucide-react";
+import { Avatar } from "@/components/ui/avatar";
+import { logout } from "@/server/auth/actions";
+import type { ShellUser } from "./types";
 import { Dropdown, MenuItem, MenuLabel, MenuSeparator } from "@/components/ui/dropdown-menu";
 import { Segmented, Switch } from "@/components/ui/controls";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -13,7 +16,8 @@ const iconBtn = "flex size-9 items-center justify-center rounded-md text-muted h
  * Snelle acties. Alleen acties die werken zijn klikbaar; geplande acties staan
  * zichtbaar uitgeschakeld met hun fase (masterplan-regel 26).
  */
-export function QuickActions() {
+export function QuickActions({ permissions }: { permissions: string[] }) {
+  const has = (p: string) => permissions.includes(p);
   return (
     <Dropdown label="Snelle acties" width="w-64" trigger={({ open, toggle }) => (
       <button onClick={toggle} aria-expanded={open} aria-haspopup="menu"
@@ -28,9 +32,10 @@ export function QuickActions() {
           <MenuItem icon={SquareCheckBig} disabled hint="fase 5">Nieuwe taak</MenuItem>
           <MenuItem icon={Building2} disabled hint="fase 4">Nieuwe klant</MenuItem>
           <MenuItem icon={ListPlus} disabled hint="fase 9">Nieuwe lead</MenuItem>
-          <MenuSeparator />
-          <MenuItem icon={Wrench} href="/instellingen#tools" onSelect={close}>Tool toevoegen</MenuItem>
-          <MenuItem icon={Settings} href="/instellingen" onSelect={close}>Bedrijfsgegevens bewerken</MenuItem>
+          {(has("gebruikers.aanmaken") || has("tools.aanmaken") || has("instellingen.bewerken")) && <MenuSeparator />}
+          {has("gebruikers.aanmaken") && <MenuItem icon={UserPlus} href="/gebruikers?uitnodigen=1" onSelect={close}>Gebruiker uitnodigen</MenuItem>}
+          {has("tools.aanmaken") && <MenuItem icon={Wrench} href="/instellingen#tools" onSelect={close}>Tool toevoegen</MenuItem>}
+          {has("instellingen.bewerken") && <MenuItem icon={Settings} href="/instellingen" onSelect={close}>Bedrijfsgegevens bewerken</MenuItem>}
         </>
       )}
     </Dropdown>
@@ -57,22 +62,27 @@ export function NotificationCenter() {
   );
 }
 
-/** Gebruikersmenu met persoonlijke voorkeuren. Account en uitloggen volgen in fase 2. */
-export function UserMenu({ showDesignLink }: { showDesignLink: boolean }) {
+/** Gebruikersmenu: account, persoonlijke voorkeuren en uitloggen. */
+export function UserMenu({ showDesignLink, user }: { showDesignLink: boolean; user: ShellUser }) {
   const { theme, setTheme, scheme, setScheme, showPlanned, setShowPlanned } = usePreferences();
   return (
     <Dropdown label="Gebruikersmenu" width="w-72" trigger={({ open, toggle }) => (
       <button onClick={toggle} aria-expanded={open} aria-haspopup="menu" aria-label="Gebruikersmenu"
-        className={cn("flex size-9 items-center justify-center rounded-full border border-border bg-surface-2 text-muted hover:text-text", open && "ring-2 ring-ring")}>
-        <UserRound className="size-4" />
+        className={cn("flex items-center rounded-full", open && "ring-2 ring-ring")}>
+        <Avatar name={user.name} className="size-9" />
       </button>
     )}>
       {(close) => (
         <>
-          <div className="px-2.5 pb-2 pt-1.5">
-            <p className="text-[13px] font-medium text-text">Niet ingelogd</p>
-            <p className="text-xs text-muted">Accounts, profiel en uitloggen volgen in fase 2.</p>
+          <div className="flex items-center gap-2.5 px-2.5 pb-2 pt-1.5">
+            <Avatar name={user.name} />
+            <div className="min-w-0">
+              <p className="truncate text-[13px] font-medium text-text">{user.name}</p>
+              <p className="truncate text-xs text-muted">{user.email}</p>
+              {user.roles.length > 0 && <p className="truncate text-[11px] text-subtle">{user.roles.join(" · ")}</p>}
+            </div>
           </div>
+          <MenuItem icon={UserCog} href="/account" onSelect={close}>Mijn account</MenuItem>
           <MenuSeparator />
           <MenuLabel>Persoonlijke voorkeuren</MenuLabel>
           <div className="space-y-3 px-2.5 pb-2 pt-1">
@@ -99,8 +109,13 @@ export function UserMenu({ showDesignLink }: { showDesignLink: boolean }) {
             <Switch checked={showPlanned} onChange={setShowPlanned} label="Geplande onderdelen tonen" description="Ook nog niet gebouwde onderdelen in het menu" />
           </div>
           <MenuSeparator />
-          <MenuItem icon={Settings} href="/instellingen" onSelect={close}>Instellingen</MenuItem>
           {showDesignLink && <MenuItem icon={Palette} href="/ontwerp" onSelect={close}>Designsysteem & ontwerpen</MenuItem>}
+          <MenuSeparator />
+          <form action={logout}>
+            <button type="submit" role="menuitem" className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-[13px] text-text hover:bg-surface-2 focus:bg-surface-2 outline-none">
+              <LogOut className="size-4 text-muted" />Uitloggen
+            </button>
+          </form>
         </>
       )}
     </Dropdown>

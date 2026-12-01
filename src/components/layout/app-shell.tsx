@@ -9,9 +9,9 @@ import { NotificationCenter, QuickActions, UserMenu } from "./topbar-menus";
 import { PreferencesProvider, usePreferences } from "./preferences";
 import { ToastProvider } from "@/components/ui/toast";
 import { cn } from "@/lib/cn";
-import type { SidebarTool } from "./types";
+import type { ShellUser, SidebarTool } from "./types";
 
-type Props = { children: ReactNode; tools: SidebarTool[]; envLabel: string | null };
+type Props = { children: ReactNode; tools: SidebarTool[]; envLabel: string | null; showDesignLink: boolean; user: ShellUser };
 
 export function AppShell(props: Props) {
   return (
@@ -23,7 +23,7 @@ export function AppShell(props: Props) {
   );
 }
 
-function Shell({ children, tools, envLabel }: Props) {
+function Shell({ children, tools, envLabel, showDesignLink, user }: Props) {
   const { sidebarCollapsed } = usePreferences();
   const [mobileOpen, setMobileOpen] = useState(false);
   const pathname = usePathname();
@@ -32,7 +32,7 @@ function Shell({ children, tools, envLabel }: Props) {
   return (
     <>
       <a href="#inhoud" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[70] focus:rounded focus:bg-surface focus:px-3 focus:py-2">Naar inhoud</a>
-      <Sidebar mobileOpen={mobileOpen} onCloseMobile={() => setMobileOpen(false)} tools={tools} />
+      <Sidebar mobileOpen={mobileOpen} onCloseMobile={() => setMobileOpen(false)} tools={tools} permissions={user.permissions} />
       <div className={cn("flex min-h-full flex-col transition-[padding] duration-150", sidebarCollapsed ? "lg:pl-[72px]" : "lg:pl-[248px]")}>
         <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-border bg-surface/90 px-3 backdrop-blur sm:gap-3 sm:px-6">
           <button onClick={() => setMobileOpen(true)} className="rounded-md p-1.5 text-muted hover:bg-surface-2 lg:hidden" aria-label="Menu openen">
@@ -42,9 +42,9 @@ function Shell({ children, tools, envLabel }: Props) {
           {envLabel && (
             <span className="hidden rounded-full border border-warning/30 bg-warning-soft px-2 py-0.5 text-[11px] font-medium text-warning md:inline">{envLabel}</span>
           )}
-          <QuickActions />
+          <QuickActions permissions={user.permissions} />
           <NotificationCenter />
-          <UserMenu showDesignLink={envLabel !== null} />
+          <UserMenu showDesignLink={showDesignLink} user={user} />
         </header>
         <main id="inhoud" className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</main>
       </div>

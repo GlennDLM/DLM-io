@@ -11,12 +11,13 @@ type Settings = {
   defaultVatRate: number; defaultWeeklyHours: number;
 };
 
-export function CompanyForm({ settings }: { settings: Settings }) {
+export function CompanyForm({ settings, readOnly = false }: { settings: Settings; readOnly?: boolean }) {
   const { onSubmit, pending, fieldError: err } = useFormAction(updateCompanySettings);
   const v = (x: string | null) => x ?? "";
 
   return (
     <form onSubmit={onSubmit} className="space-y-6" noValidate>
+      <fieldset disabled={readOnly} className="contents">
       <fieldset className="grid gap-4 sm:grid-cols-2">
         <legend className="sr-only">Bedrijf</legend>
         <TextField name="companyName" label="Bedrijfsnaam" required defaultValue={settings.companyName} error={err("companyName")} />
@@ -40,9 +41,12 @@ export function CompanyForm({ settings }: { settings: Settings }) {
           hint="Bedragen in het systeem zijn altijd exclusief btw" />
         <TextField name="defaultWeeklyHours" type="number" min={1} max={60} label="Standaard werkuren per week" defaultValue={settings.defaultWeeklyHours} error={err("defaultWeeklyHours")} hint="Per medewerker aan te passen (fase 3)" />
       </fieldset>
-      <div className="flex justify-end border-t border-border pt-4">
-        <Button type="submit" loading={pending}>Opslaan</Button>
-      </div>
+      </fieldset>
+      {readOnly ? <p className="border-t border-border pt-4 text-xs text-muted">Je kunt deze gegevens bekijken maar niet wijzigen.</p> : (
+        <div className="flex justify-end border-t border-border pt-4">
+          <Button type="submit" loading={pending}>Opslaan</Button>
+        </div>
+      )}
     </form>
   );
 }

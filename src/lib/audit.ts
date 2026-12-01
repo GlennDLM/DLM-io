@@ -15,17 +15,21 @@ export function diff<T extends Record<string, unknown>>(before: T | null, after:
   return out;
 }
 
+export type AuditActor = { id: string; name: string } | null;
+
 /**
- * Schrijft een regel in het auditlog. Tot fase 2 (authenticatie) is de actor
- * "Systeem (ontwikkelomgeving)"; daarna wordt de ingelogde gebruiker vastgelegd.
+ * Schrijft een regel in het (append-only) auditlog met de ingelogde gebruiker als actor.
+ * Acties die met "auth." of "security." beginnen vallen onder het beveiligingslogboek.
  */
 export async function writeAudit(
-  entry: { action: string; entityType: string; entityId?: string; summary: string; changes?: Changes },
+  entry: { action: string; entityType: string; entityId?: string; summary: string; changes?: Changes; actor?: AuditActor; ipAddress?: string | null },
   tx: Prisma.TransactionClient = db,
 ) {
   await tx.auditLog.create({
     data: {
-      actorLabel: "Systeem (ontwikkelomgeving)",
+      actorId: entry.actor?.id ?? null,
+      actorLabel: entry.actor?.name ?? "Systeem",
+      ipAddress: entry.ipAddress ?? null,
       action: entry.action,
       entityType: entry.entityType,
       entityId: entry.entityId,

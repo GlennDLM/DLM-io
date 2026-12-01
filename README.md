@@ -2,7 +2,7 @@
 
 Centrale CRM- en bedrijfsomgeving van De Leo Media. Gefaseerd gebouwd volgens [`docs/MASTERPLAN.md`](docs/MASTERPLAN.md). Technische afspraken: [`docs/ARCHITECTUUR.md`](docs/ARCHITECTUUR.md). Voortgang: [`CHANGELOG.md`](CHANGELOG.md) en `docs/fases/`.
 
-**Huidige stand:** fase 1 van 20 – technisch fundament en definitief designsysteem (masterplan v2). Componenten en ontwerpen: `/ontwerp` (alleen ontwikkel/test).
+**Huidige stand:** fase 2 van 20 (authenticatie, rollen en rechten) – zie `docs/fases/FASE-02.md`. Daarvoor: fase 1 – technisch fundament en definitief designsysteem (masterplan v2). Componenten en ontwerpen: `/ontwerp` (alleen ontwikkel/test).
 
 ## Vereisten
 Node.js 20+ en PostgreSQL 16.
@@ -69,8 +69,27 @@ De applicatie staat op **Vercel** (app, regio Frankfurt) met een **Neon**-databa
 | `APP_ENV` | `test` (tot de echte livegang) |
 | `APP_URL` | de online URL, bijv. `https://workspace.deleomedia.nl` |
 | `BASIC_AUTH_USER` | gebruikersnaam voor de wachtwoordpoort |
-| `BASIC_AUTH_PASSWORD` | sterk wachtwoord (min. 16 tekens) |
+| `BASIC_AUTH_PASSWORD` | sterk wachtwoord (min. 16 tekens) – tijdelijk, tot de eerste super admin bestaat |
+| `AUTH_SECRET` | willekeurige reeks van min. 32 tekens (nooit meer wijzigen) |
+| `SETUP_TOKEN` | eenmalige code voor `/setup` (min. 16 tekens) |
+| `RESEND_API_KEY` / `MAIL_FROM` | optioneel: e-mail voor uitnodigingen en herstellinks |
 
 4. **Deploy** (of push een commit). Daarna: *Settings → Domains* → `workspace.deleomedia.nl` toevoegen en het getoonde CNAME-record bij de domeinbeheerder instellen.
 
 > **Wachtwoordpoort:** tot fase 2 (accounts en rechten) vraagt de online omgeving om de gebruikersnaam en het wachtwoord hierboven. Zonder die twee variabelen staat de poort uit — zet ze online dus altijd. Preview-omgevingen gebruiken dezelfde database; schrijf daar geen echte klantgegevens weg zolang `APP_ENV=test` is.
+
+## Tests
+
+```bash
+npm test
+```
+
+End-to-end (lege testdatabase, server op poort 3200):
+
+```bash
+BASE_URL=http://localhost:3200 STATE=/tmp/state.json node tests/e2e/auth.mjs
+```
+
+```bash
+BASE_URL=http://localhost:3200 STATE=/tmp/state.json node tests/e2e/smoke.mjs
+```

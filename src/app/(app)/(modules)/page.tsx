@@ -3,7 +3,9 @@ import { ArrowRight, CircleDashed, CheckCircle2 } from "lucide-react";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { BrandMark, BrandPattern } from "@/components/brand/logo";
-import { ALL_MODULES, PHASES } from "@/lib/navigation";
+import { ALL_MODULES, PHASES, canSee } from "@/lib/navigation";
+import { can, requireUser } from "@/server/auth/current-user";
+import type { Permission } from "@/lib/permissions";
 import { ICONS } from "@/lib/icons";
 import { formatDateLong } from "@/lib/format";
 import { getCompanySettings } from "@/server/settings";
@@ -16,11 +18,13 @@ export const metadata = { title: "Dashboard" };
  * bedrijfscijfers pas zodra de onderliggende modules gegevens registreren.
  */
 export default async function DashboardPage() {
-  const settings = await getCompanySettings();
+  const [me, settings] = await Promise.all([requireUser(), getCompanySettings()]);
   const done = PHASES.filter((p) => p.done).length;
   const pct = Math.round((done / PHASES.length) * 100);
   const next = PHASES.find((p) => !p.done);
-  const available = ALL_MODULES.filter((m) => m.status === "beschikbaar");
+  const available = ALL_MODULES.filter((m) => m.status === "beschikbaar" && canSee(m, (p) => can(me, p as Permission)));
+  const hour = Number(new Intl.DateTimeFormat("nl-NL", { timeZone: "Europe/Amsterdam", hour: "numeric" }).format(new Date()));
+  const greeting = hour < 12 ? "Goedemorgen" : hour < 18 ? "Goedemiddag" : "Goedenavond";
   const groups = [...new Set(PHASES.map((p) => p.group))];
 
   return (
@@ -30,7 +34,7 @@ export default async function DashboardPage() {
         <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-[13px] text-brand-linen/75">{formatDateLong(new Date())}</p>
-            <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-[28px]">Welkom in de Workspace</h1>
+            <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-[28px]">{greeting}, {me.name.split(" ")[0]}</h1>
             <p className="mt-1 max-w-xl text-sm text-brand-linen/80">De centrale werkomgeving van {settings.companyName}. Nieuwe onderdelen verschijnen hier zodra ze per fase zijn opgeleverd.</p>
           </div>
           <div className="flex items-center gap-3 rounded-lg bg-brand-prussian/25 px-4 py-3 backdrop-blur-sm">

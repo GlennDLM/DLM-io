@@ -1,12 +1,26 @@
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { AppShell } from "@/components/layout/app-shell";
 import { getActiveTools } from "@/server/settings";
+import { requireUser } from "@/server/auth/current-user";
+import { ALL_PERMISSIONS } from "@/lib/permissions";
 import { env } from "@/lib/env";
-import { connection } from "next/server";
 
 const ENV_LABELS = { development: "Ontwikkelomgeving", test: "Testomgeving", production: null } as const;
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  await connection(); // altijd actuele gegevens; geen statische build van de shell
+  const user = await requireUser(); // geen geldige sessie → /login
+
+  // Verplichte tweestapsverificatie (per rol instelbaar): eerst instellen, daarna verder
+  const path = (await headers()).get("x-pathname") ?? "/";
+  if (user.requiresTwoFactor && !user.totpEnabled && !path.startsWith("/account")) redirect("/account/tweestapsverificatie");
+
   const tools = await getActiveTools();
-  return <AppShell tools={tools} envLabel={ENV_LABELS[env.APP_ENV]}>{children}</AppShell>;
+  const permissions = user.isSuperAdmin ? ALL_PERMISSIONS : [...user.perms.map.keys()];
+  return (
+    <AppShell tools={tools} envLabel={ENV_LABELS[env.APP_ENV]} showDesignLink={env.APP_ENV !== "production"}
+      user={{ name: user.name, email: user.email, roles: user.roles.map((r) => r.name), permissions, mustSetup2fa: user.requiresTwoFactor && !user.totpEnabled }}>
+      {children}
+    </AppShell>
+  );
 }

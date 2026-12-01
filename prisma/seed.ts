@@ -1,7 +1,12 @@
 /**
- * Basisgegevens (geen testdata). Veilig om meerdere keren uit te voeren.
+ * Basisgegevens (geen testdata). Veilig om bij iedere deploy uit te voeren:
+ * - bedrijfsinstellingen-rij
+ * - QR-generator als tool
+ * - systeemrollen met standaardrechten. Bestaande rollen worden NIET overschreven
+ *   (rechten zijn instelbaar in de applicatie); ontbrekende rollen worden aangemaakt.
  */
 import { PrismaClient } from "@prisma/client";
+import { DEFAULT_ROLES } from "../src/lib/permissions";
 const db = new PrismaClient();
 
 async function main() {
@@ -11,6 +16,18 @@ async function main() {
   if (!qr) {
     await db.externalTool.create({
       data: { name: "QR-generator", url: "https://qr.deleomedia.nl", description: "QR-codes maken en beheren", icon: "qr", sortOrder: 10 },
+    });
+  }
+
+  for (const r of DEFAULT_ROLES) {
+    const existing = await db.role.findUnique({ where: { key: r.key } });
+    if (existing) continue;
+    await db.role.create({
+      data: {
+        key: r.key, name: r.name, description: r.description, isSystem: true, isAdditional: !!r.isAdditional,
+        requiresTwoFactor: !!r.requiresTwoFactor, sortOrder: r.sortOrder,
+        permissions: { create: r.permissions },
+      },
     });
   }
   console.log("Seed voltooid.");

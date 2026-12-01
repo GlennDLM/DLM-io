@@ -6,11 +6,15 @@ import { ALL_MODULES } from "@/lib/navigation";
  * 1. Wachtwoordpoort (tijdelijk, tot fase 2): als BASIC_AUTH_USER en BASIC_AUTH_PASSWORD
  *    zijn ingesteld (online test-/productieomgeving), vraagt de browser eerst om inloggegevens.
  *    Lokaal zonder deze variabelen staat de poort uit.
- * 2. Onbekende routes krijgen een echte 404-status.
- * Fase 2 vervangt de poort door echte accounts; de definitieve rechtencontrole blijft
- * daarnaast altijd in iedere server action / query.
+ * 2. Zonder sessiecookie → doorsturen naar /login (de echte sessiecontrole gebeurt
+ *    server-side; de middleware draait aan de rand en kan de database niet raadplegen).
+ * 3. Onbekende routes krijgen een echte 404-status.
+ * De definitieve rechtencontrole zit altijd in iedere pagina en serveractie.
  */
-const KNOWN = new Set([...ALL_MODULES.map((m) => m.href), "/ontwerp"]);
+const KNOWN = new Set([...ALL_MODULES.map((m) => m.href), "/ontwerp", "/account"]);
+/** Pagina's die zonder ingelogde sessie bereikbaar zijn. */
+const PUBLIC = ["/login", "/wachtwoord-vergeten", "/wachtwoord-herstellen", "/uitnodiging", "/setup"];
+const isPublic = (p: string) => PUBLIC.some((x) => p === x || p.startsWith(x + "/"));
 
 /** Vergelijking in constante tijd, zodat de lengte van een juiste deel niet uitlekt via de responstijd. */
 function safeEqual(a: string, b: string) {
@@ -41,12 +45,24 @@ export function middleware(req: NextRequest) {
       headers: { "WWW-Authenticate": 'Basic realm="De Leo Media Workspace", charset="UTF-8"', "Cache-Control": "no-store" },
     });
   }
-  const { pathname } = req.nextUrl;
-  if (pathname === "/niet-gevonden") return NextResponse.next();
+  const { pathname, search } = req.nextUrl;
+  // Pad doorgeven aan servercomponenten (bijv. om verplichte 2FA af te dwingen)
+  const reqHeaders = new Headers(req.headers);
+  reqHeaders.set("x-pathname", pathname);
+  const next = () => NextResponse.next({ request: { headers: reqHeaders } });
+
+  if (pathname === "/niet-gevonden") return next();
+  if (isPublic(pathname)) return next();
+  if (!req.cookies.get("dlm_session")) {
+    const url = new URL("/login", req.url);
+    if (pathname !== "/") url.searchParams.set("terug", pathname + search);
+    return NextResponse.redirect(url);
+  }
   const first = "/" + (pathname.split("/")[1] ?? "");
   const planned = ALL_MODULES.some((m) => m.href === first && m.status === "gepland");
   const nestedUnderPlanned = planned && pathname !== first;
-  if (pathname === "/" || (KNOWN.has(first) && !nestedUnderPlanned)) return NextResponse.next();
+  const knownNested = first === "/account" || first === "/rollen";
+  if (pathname === "/" || (KNOWN.has(first) && (!nestedUnderPlanned) && (pathname === first || knownNested))) return next();
   return NextResponse.rewrite(new URL("/niet-gevonden", req.url), { status: 404 });
 }
 

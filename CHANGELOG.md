@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.6.0] – 2026-12-01 – Fase 2: authenticatie, rollen en rechten
+
+### Toegevoegd
+- Inloggen, tweestapsverificatie (TOTP + herstelcodes, verplicht per rol), uitnodigingen, wachtwoordherstel, eerste installatie (`/setup`), Mijn account.
+- Sessies in de database (gehashte tokens, tokenrotatie, verval), vergrendeling na 5 mislukte pogingen, Argon2id-wachtwoorden, versleutelde 2FA-sleutels.
+- Rechtenmodel per onderdeel × handeling × bereik; 8 standaardrollen volgens het masterplan; eigen rollen en rechtenmatrix.
+- Beschermregels: super admins alleen door super admin, laatste super admin beschermd, geen rechten hoger dan eigen rechten, tijdelijke toegang.
+- Server-side rechtencontrole op alle pagina's en serveracties; menu en knoppen per recht.
+- Beheerschermen: Gebruikers, Rollen & rechten, Beveiliging (sessies), Logboek (wijzigingen en beveiliging apart), Prullenbak (herstellen; definitief verwijderen na bewaartermijn).
+- End-to-end test fase 2 en unit-tests voor rechten en beleid.
+
+### Opgelost
+- Open punt fase 1: dubbele weergave van een pagina na doorverwijzing/snelle navigatie (oorzaak: `loading.tsx` van de routegroep, verwijderd).
+
 ## [0.5.0] – 2026-12-01 – Automatisch online zetten
 
 ### Toegevoegd

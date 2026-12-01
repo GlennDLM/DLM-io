@@ -38,7 +38,7 @@ function ToolForm({ tool, onDone }: { tool?: ToolRow; onDone: () => void }) {
   );
 }
 
-export function ToolsManager({ tools }: { tools: ToolRow[] }) {
+export function ToolsManager({ tools, canCreate, canEdit, canDelete }: { tools: ToolRow[]; canCreate: boolean; canEdit: boolean; canDelete: boolean }) {
   const [editing, setEditing] = useState<ToolRow | "new" | null>(null);
   const [deleting, setDeleting] = useState<ToolRow | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -58,7 +58,7 @@ export function ToolsManager({ tools }: { tools: ToolRow[] }) {
       {editing ? (
         <ToolForm key={editing === "new" ? "new" : editing.id} tool={editing === "new" ? undefined : editing} onDone={() => setEditing(null)} />
       ) : (
-        <div className="flex justify-end"><Button size="sm" onClick={() => setEditing("new")}><Plus className="size-4" />Tool toevoegen</Button></div>
+        canCreate && <div className="flex justify-end"><Button size="sm" onClick={() => setEditing("new")}><Plus className="size-4" />Tool toevoegen</Button></div>
       )}
       <div className="-mx-5">
         <DataTable rows={tools} rowKey={(t) => t.id} caption="Externe tools"
@@ -74,8 +74,8 @@ export function ToolsManager({ tools }: { tools: ToolRow[] }) {
             { key: "status", header: "Status", cell: (t) => t.isActive ? <Badge tone="success" dot>Zichtbaar</Badge> : <Badge>Verborgen</Badge> },
             { key: "actions", header: "", align: "right", cell: (t) => (
               <span className="inline-flex gap-1">
-                <Button variant="ghost" size="sm" onClick={() => setEditing(t)} aria-label={`${t.name} bewerken`}><Pencil className="size-3.5" /></Button>
-                <Button variant="ghost" size="sm" onClick={() => setDeleting(t)} aria-label={`${t.name} verwijderen`}><Trash2 className="size-3.5" /></Button>
+                {canEdit && <Button variant="ghost" size="sm" onClick={() => setEditing(t)} aria-label={`${t.name} bewerken`}><Pencil className="size-3.5" /></Button>}
+                {canDelete && <Button variant="ghost" size="sm" onClick={() => setDeleting(t)} aria-label={`${t.name} verwijderen`}><Trash2 className="size-3.5" /></Button>}
               </span>
             ) },
           ]} />

@@ -10,18 +10,18 @@ import { useToast } from "./toast";
  * - Toont automatisch een succes- of foutmelding.
  * - Geeft veldfouten terug voor weergave bij het juiste veld.
  */
-export function useFormAction(
-  action: (prev: ActionResult, formData: FormData) => Promise<ActionResult>,
-  opts: { onSuccess?: () => void } = {},
+export function useFormAction<T = undefined>(
+  action: (prev: ActionResult<T>, formData: FormData) => Promise<ActionResult<T>>,
+  opts: { onSuccess?: (state: ActionResult<T> & { ok: true }) => void } = {},
 ) {
-  const [state, dispatch, pending] = useActionState(action, initialActionState);
+  const [state, dispatch, pending] = useActionState(action, initialActionState as ActionResult<T>);
   const toast = useToast();
   const { onSuccess } = opts;
 
   useEffect(() => {
     if (!state.message) return;
     toast(state.message, state.ok ? "success" : "error");
-    if (state.ok) onSuccess?.();
+    if (state.ok) onSuccess?.(state);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
 

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronDown, ChevronRight, ExternalLink, PanelLeftClose, PanelLeftOpen, Wrench, X } from "lucide-react";
 import { usePreferences } from "./preferences";
-import { NAV_FOOTER, NAV_MAIN, findTopLevel, type NavModule } from "@/lib/navigation";
+import { NAV_FOOTER, NAV_MAIN, canSee, findTopLevel, type NavModule } from "@/lib/navigation";
 import { iconFor, ICONS } from "@/lib/icons";
 import { cn } from "@/lib/cn";
 import { BrandMark, Wordmark } from "@/components/brand/logo";
@@ -18,14 +18,16 @@ const itemBase = "group relative flex h-10 items-center gap-3 rounded-lg text-[1
  * hoofdonderdelen zijn via het gebruikersmenu zichtbaar te maken. Subonderdelen
  * staan niet in de sidebar maar binnen het hoofdonderdeel.
  */
-export function Sidebar({ mobileOpen, onCloseMobile, tools }: { mobileOpen: boolean; onCloseMobile: () => void; tools: SidebarTool[] }) {
+export function Sidebar({ mobileOpen, onCloseMobile, tools, permissions }: { mobileOpen: boolean; onCloseMobile: () => void; tools: SidebarTool[]; permissions: string[] }) {
   const { sidebarCollapsed: collapsed, toggleSidebar, showPlanned } = usePreferences();
   const pathname = usePathname();
   const active = findTopLevel(pathname);
   const narrow = collapsed && !mobileOpen; // op mobiel altijd volledige breedte
   const [toolsOpen, setToolsOpen] = useState(false);
 
-  const visible = (list: NavModule[]) => list.filter((x) => showPlanned || x.status === "beschikbaar" || x.key === active?.key);
+  const perms = new Set(permissions);
+  const visible = (list: NavModule[]) =>
+    list.filter((x) => canSee(x, (p) => perms.has(p)) && (showPlanned || x.status === "beschikbaar" || x.key === active?.key));
 
   const renderItem = (mod: NavModule) => {
     const Icon = ICONS[mod.icon];
@@ -80,7 +82,7 @@ export function Sidebar({ mobileOpen, onCloseMobile, tools }: { mobileOpen: bool
           <ul className="space-y-1">
             {visible(NAV_MAIN).map(renderItem)}
 
-            {tools.length > 0 && (
+            {tools.length > 0 && perms.has("tools.bekijken") && (
               <li>
                 <button type="button" onClick={() => (narrow ? toggleSidebar() : setToolsOpen((o) => !o))} aria-expanded={!narrow && toolsOpen}
                   title={narrow ? "Tools" : undefined}

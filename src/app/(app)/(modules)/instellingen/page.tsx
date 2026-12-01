@@ -8,31 +8,43 @@ import { formatDateTime } from "@/lib/format";
 import { getCompanySettings } from "@/server/settings";
 import { CompanyForm } from "./company-form";
 import { ToolsManager } from "./tools-manager";
+import { redirect, notFound } from "next/navigation";
+import { can, requireUser } from "@/server/auth/current-user";
+import { SettingsNav, firstSettingsHref } from "@/components/layout/settings-nav";
 
 export const metadata = { title: "Instellingen" };
 
 export default async function SettingsPage() {
+  const user = await requireUser();
+  if (!can(user, "instellingen.bekijken")) {
+    const href = firstSettingsHref(user);
+    if (href && href !== "/instellingen") redirect(href);
+    notFound();
+  }
+  const canEdit = can(user, "instellingen.bewerken");
+  const canTools = can(user, "tools.bekijken");
   const [settings, tools, log] = await Promise.all([
     getCompanySettings(),
     db.externalTool.findMany({ where: { deletedAt: null }, orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
       select: { id: true, name: true, url: true, description: true, icon: true, sortOrder: true, isActive: true } }),
-    db.auditLog.findMany({ orderBy: { occurredAt: "desc" }, take: 15 }),
+    db.auditLog.findMany({ where: { entityType: { in: ["company_settings", "external_tool"] } }, orderBy: { occurredAt: "desc" }, take: 15 }),
   ]);
 
   return (
     <>
       <PageHeader title="Instellingen" description="Algemene bedrijfsgegevens, standaarden en externe tools."
-        breadcrumbs={[{ label: "Systeem" }, { label: "Instellingen" }]} />
+        breadcrumbs={[{ label: "Instellingen" }]} />
+      <SettingsNav user={user} active="instellingen" />
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <Card>
           <CardHeader title="Bedrijfsgegevens" description="Worden later gebruikt op offertes, rapportages en in het klantportaal." />
-          <CardBody><CompanyForm settings={settings} /></CardBody>
+          <CardBody><CompanyForm settings={settings} readOnly={!canEdit} /></CardBody>
         </Card>
         <div className="space-y-6">
-          <Card id="tools" className="scroll-mt-20">
+          {canTools && <Card id="tools" className="scroll-mt-20">
             <CardHeader title="Tools" description="Externe hulpmiddelen die in het menu onder Tools verschijnen. Ze blijven extern draaien en openen in een nieuw tabblad." />
-            <CardBody><ToolsManager tools={tools} /></CardBody>
-          </Card>
+            <CardBody><ToolsManager tools={tools} canCreate={can(user, "tools.aanmaken")} canEdit={can(user, "tools.bewerken")} canDelete={can(user, "tools.verwijderen")} /></CardBody>
+          </Card>}
           <Card>
             <CardHeader title="Wijzigingshistorie" description="Recente wijzigingen in instellingen. Dit logboek kan niet worden bewerkt of gewist." />
             <div>

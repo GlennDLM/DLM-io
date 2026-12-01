@@ -67,15 +67,15 @@ docs/                   masterplan, architectuur, fase-rapporten
 | Laag | Maatregel | Fase |
 |---|---|---|
 | Transport | Alleen HTTPS in productie, HSTS | 20 (config), hosting |
-| Authenticatie | Uitnodiging per e-mail (geen openbare registratie), sterke wachtwoorden (gehasht met Argon2id), 2FA (TOTP), sessies in database met intrekking | 2 |
-| Autorisatie | Rechten per onderdeel × handeling × bereik; gecontroleerd in iedere server action en query (`requirePermission`). Middleware is alleen een eerste filter, nooit de enige controle. | 2 |
+| Authenticatie | Uitnodiging (geen openbare registratie), Argon2id-wachtwoorden, 2FA (TOTP, versleuteld, herstelcodes), sessies in database met gehashte tokens, vergrendeling na 5 pogingen | 2 ✓ |
+| Autorisatie | Rechten per onderdeel × handeling × bereik (`src/lib/permissions.ts`); gecontroleerd in iedere pagina (`requirePagePermission`) en serveractie (`requireActionPermission`). Middleware is alleen een eerste filter. | 2 ✓ |
 | Invoer | Zod-validatie op de server voor iedere mutatie; externe links alleen `https://` | 1 ✓ |
 | Logging | Append-only auditlog | 1 ✓ |
 | Geheimen | Alleen in omgevingsvariabelen/secret store, nooit in de database als platte tekst of in git; `.env` staat in `.gitignore` | 1 ✓ |
 | Externe accountgegevens | Niet in het CRM; koppeling met wachtwoordmanager | 18 |
 | Indexering | `noindex, nofollow` op de hele applicatie | 1 ✓ |
 
-> **Belangrijk:** tot fase 2 is er nog geen login. De applicatie mag tot die tijd **niet publiek bereikbaar** worden gezet – alleen lokaal of achter een afgeschermde testomgeving.
+> Sinds fase 2 is er een volledige login met rollen en rechten. De tijdelijke HTTP Basic-poort kan weg zodra de eerste super admin is aangemaakt.
 
 ## 7. Omgevingen
 

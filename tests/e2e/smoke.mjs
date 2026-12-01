@@ -1,4 +1,6 @@
-// Rooktest Fase 1. Gebruik: BASE_URL=http://localhost:3000 SHOTS=map node tests/e2e/smoke.mjs
+// Rooktest fase 1 (interface, instellingen, tools, designsysteem).
+// Vanaf fase 2 is inloggen nodig: draai eerst tests/e2e/auth.mjs met STATE=… en geef
+// hetzelfde pad mee:  BASE_URL=… STATE=/pad/state.json SHOTS=map node tests/e2e/smoke.mjs
 import { createRequire } from "node:module";
 const { chromium, devices } = createRequire(import.meta.url)("playwright"); // npm i -D playwright
 import assert from "node:assert/strict";
@@ -11,14 +13,15 @@ const ok = (m) => console.log("✓", m);
 const TOOL = `Rooktest-${Date.now()}`; // unieke naam per run
 
 // Desktop
-const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
+const STATE = process.env.STATE;
+const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, storageState: STATE });
 const page = await ctx.newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 page.on("console", (m) => { if (m.type() === "error") console.log("[browser]", m.text().slice(0, 300)); });
 
 await page.goto(BASE + "/");
-await page.getByRole("heading", { name: "Welkom in de Workspace" }).waitFor();
+await page.getByRole("heading", { name: /^Goede(morgen|middag|navond), / }).waitFor();
 const nav = page.getByRole("navigation", { name: "Hoofdmenu" });
 assert.equal(await nav.getByRole("link").count(), 2, "standaard alleen werkende onderdelen (Dashboard, Instellingen)");
 await nav.getByRole("button", { name: "Tools" }).click();
@@ -176,7 +179,7 @@ assert.deepEqual(errors, []);
 await ctx.close();
 
 // Mobiel
-const m = await browser.newContext({ ...devices["iPhone 13"] });
+const m = await browser.newContext({ ...devices["iPhone 13"], storageState: STATE });
 const mp = await m.newPage();
 await mp.goto(BASE + "/instellingen");
 const overflow = await mp.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
@@ -184,7 +187,7 @@ assert.equal(overflow, false, "geen horizontale scroll op mobiel");
 await shot(mp, "06-mobiel-instellingen");
 await mp.getByRole("button", { name: "Menu openen" }).click();
 await mp.getByRole("navigation", { name: "Hoofdmenu" }).getByRole("link", { name: /Dashboard/ }).click();
-await mp.getByRole("heading", { name: "Welkom in de Workspace" }).waitFor();
+await mp.getByRole("heading", { name: /^Goede(morgen|middag|navond), / }).waitFor();
 ok("mobiel: geen horizontale scroll, menu werkt");
 await mp.getByRole("button", { name: "Menu openen" }).click();
 await shot(mp, "07-mobiel-menu");
@@ -195,8 +198,13 @@ assert.equal(await mp.evaluate(() => document.documentElement.scrollWidth > wind
 await shot(mp, "14-mobiel-klantkaart");
 await m.close();
 
-const r = await fetch(BASE + "/bestaat-niet");
-assert.equal(r.status, 404);
-ok("onbekende route geeft 404");
+const anon = await fetch(BASE + "/bestaat-niet", { redirect: "manual" });
+assert.equal(anon.status, 307, "uitgelogd: doorsturen naar inloggen");
+assert.match(anon.headers.get("location") ?? "", /\/login/);
+const ctx404 = await browser.newContext({ storageState: STATE });
+const r = await (await ctx404.newPage()).goto(BASE + "/bestaat-niet");
+assert.equal(r.status(), 404, "ingelogd: echte 404");
+await ctx404.close();
+ok("onbekende route: ingelogd 404, uitgelogd doorsturen naar inloggen");
 await browser.close();
 console.log("Alle rooktests geslaagd.");

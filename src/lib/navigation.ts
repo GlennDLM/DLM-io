@@ -23,6 +23,8 @@ export type NavModule = {
   children?: NavModule[];
   /** Dienst waar dit onderdeel bij hoort → vaste, gezamenlijke dienstkleur. */
   domain?: Domain;
+  /** Minstens één van deze rechten is nodig om het onderdeel te zien (leeg = iedereen ingelogd). */
+  permissions?: string[];
 };
 
 /** Diensten met vaste kleur: social & advertising (roze), web, AI & performance (blauw), content & branding (oranje). */
@@ -31,8 +33,8 @@ export const DOMAINS: Record<Domain, string> = { social: "Social & advertising",
 
 const m = (
   key: string, label: string, icon: IconKey, phase: string, description: string,
-  opts: { status?: ModuleStatus; href?: string; children?: NavModule[]; domain?: Domain } = {},
-): NavModule => ({ key, label, icon, phase, description, status: opts.status ?? "gepland", href: opts.href ?? `/${key}`, children: opts.children, domain: opts.domain });
+  opts: { status?: ModuleStatus; href?: string; children?: NavModule[]; domain?: Domain; permissions?: string[] } = {},
+): NavModule => ({ key, label, icon, phase, description, status: opts.status ?? "gepland", href: opts.href ?? `/${key}`, children: opts.children, domain: opts.domain, permissions: opts.permissions });
 
 /**
  * Hoofdmenu: bewust klein (max. ~10 onderdelen). De volledige structuur uit
@@ -42,23 +44,23 @@ const m = (
 export const NAV_MAIN: NavModule[] = [
   m("dashboard", "Dashboard", "dashboard", "1", "Persoonlijk startscherm en bedrijfsoverzicht.", { status: "beschikbaar", href: "/" }),
   m("mijn-werk", "Mijn werk", "my-work", "5", "Je taken, deadlines, goedkeuringen en meldingen op één plek."),
-  m("klanten", "Klanten", "clients", "4", "Klantdossiers met contactpersonen, klantgezondheid en klantlogboek.", { children: [
+  m("klanten", "Klanten", "clients", "4", "Klantdossiers met contactpersonen, klantgezondheid en klantlogboek.", { permissions: ["klanten.bekijken"], children: [
     m("contactpersonen", "Contactpersonen", "contacts", "4", "Alle contactpersonen met rol, voorkeuren en bevoegdheden."),
   ] }),
-  m("sales", "Sales", "sales", "9", "Leads, pipeline, offertes, diensten en contracten.", { children: [
+  m("sales", "Sales", "sales", "9", "Leads, pipeline, offertes, diensten en contracten.", { permissions: ["sales.bekijken", "offertes.bekijken"], children: [
     m("leads", "Leads", "leads", "9", "Leaddossiers met herkomst, verwachte waarde en opvolging."),
     m("pipeline", "Salespipeline", "sales", "9", "Pipeline met aanpasbare fases en commerciële kansen."),
     m("offertes", "Offertes", "quote", "9", "Offertebouwer met PDF, versies, interne goedkeuring en digitaal akkoord."),
     m("diensten", "Diensten", "services", "9", "Diensten- en productenbibliotheek met prijzen en templates."),
     m("contracten", "Contracten", "contract", "10", "Contracten, abonnementen, inbegrepen uren en verlengingen."),
   ] }),
-  m("projecten", "Projecten", "projects", "6", "Projecten, taken, bestanden, goedkeuringen en support.", { children: [
+  m("projecten", "Projecten", "projects", "6", "Projecten, taken, bestanden, goedkeuringen en support.", { permissions: ["projecten.bekijken", "taken.bekijken"], children: [
     m("taken", "Taken", "tasks", "5", "Lijst, Kanban en kalender met checklists en afhankelijkheden."),
     m("bestanden", "Bestanden", "files", "13", "Bestanden en beeldbanken met versies en rechten."),
     m("goedkeuringen", "Goedkeuringen", "approvals", "13", "Goedkeuringen per versie, met feedback en historie."),
     m("support", "Support", "support", "14", "Support- en wijzigingsverzoeken."),
   ] }),
-  m("planning", "Planning & uren", "planning", "7", "Agenda, teamplanning, urenregistratie en losse uren.", { children: [
+  m("planning", "Planning & uren", "planning", "7", "Agenda, teamplanning, urenregistratie en losse uren.", { permissions: ["planning.bekijken", "uren.bekijken"], children: [
     m("agenda", "Agenda", "calendar", "7", "Persoonlijke, team- en bedrijfsagenda."),
     m("teamplanning", "Teamplanning", "planning", "7", "Capaciteit, beschikbaarheid, werkdruk en verlof."),
     m("uren", "Urenregistratie", "clock", "7", "Timer, handmatige invoer en urengoedkeuring."),
@@ -76,14 +78,14 @@ export const NAV_MAIN: NavModule[] = [
     m("drone", "Drone", "drone", "12I", "Vluchtplanning, vergunningen, apparatuur en logboeken.", { domain: "content" }),
     m("ai-automatisering", "AI & automatisering", "ai", "12J", "AI-projecten, promptbibliotheek en workflows.", { domain: "web" }),
   ] }),
-  m("rapportages", "Rapportages", "reports", "11", "Klantrapportages bouwen, plannen en delen.", { children: [
+  m("rapportages", "Rapportages", "reports", "11", "Klantrapportages bouwen, plannen en delen.", { permissions: ["rapportages.bekijken"], children: [
     m("rapportagebouwer", "Rapportagebouwer", "report-builder", "11", "Visuele bouwer met blokken, grafieken en live voorbeeld."),
     m("rapportagesjablonen", "Sjablonen", "templates", "11", "Herbruikbare sjablonen per rapportagetype."),
     m("rapportageplanning", "Planning", "calendar-check", "11", "Welke rapportages wanneer gemaakt en gedeeld moeten worden."),
     m("gedeelde-rapportages", "Gedeeld", "share", "11", "Gedeelde links, PDF's en deelhistorie."),
     m("managementrapportages", "Management", "chart-line", "15", "KPI's en managementrapportages voor de directie."),
   ] }),
-  m("financien", "Financiën", "finance", "15", "Omzet, facturatieverzoeken en kosten.", { children: [
+  m("financien", "Financiën", "finance", "15", "Omzet, facturatieverzoeken en kosten.", { permissions: ["financien.bekijken", "omzet.bekijken"], children: [
     m("facturatie", "Facturatieverzoeken", "invoice", "15", "Facturatieverzoeken van open tot betaald."),
     m("kosten", "Kosten", "costs", "15", "Kosteninventarisatie per leverancier en klant."),
   ] }),
@@ -95,14 +97,19 @@ export const NAV_MAIN: NavModule[] = [
 
 /** Onderaan de sidebar: beheer. */
 export const NAV_FOOTER: NavModule[] = [
-  m("instellingen", "Instellingen", "settings", "1", "Bedrijfsgegevens, standaarden en tools.", { status: "beschikbaar", children: [
-    m("rollen", "Gebruikersrollen", "roles", "2", "Rollen en rechtenmatrix per module, handeling en bereik."),
-    m("beveiliging", "Beveiliging", "security", "2", "2FA, sessies en beveiligingsinstellingen."),
-    m("auditlog", "Auditlog", "audit", "2", "Volledig, onwijzigbaar logboek van handelingen."),
-    m("prullenbak", "Prullenbak", "trash", "2", "Verwijderde gegevens herstellen binnen de bewaartermijn."),
-    m("automatiseringen", "Automatiseringen", "automation", "17", "Trigger → voorwaarden → actie, met uitvoeringslogboek."),
-    m("koppelingen", "Koppelingen", "integrations", "18", "Verbindingen met agenda, e-mail, boekhouding en platforms."),
-  ] }),
+  m("instellingen", "Instellingen", "settings", "1", "Bedrijfsgegevens, gebruikers, rollen en beveiliging.", {
+    status: "beschikbaar",
+    permissions: ["instellingen.bekijken", "gebruikers.bekijken", "rollen.bekijken", "beveiliging.bekijken", "auditlog.bekijken", "beveiligingslog.bekijken", "prullenbak.bekijken"],
+    children: [
+      m("gebruikers", "Gebruikers", "team", "2", "Gebruikers uitnodigen, rollen toekennen, blokkeren en tijdelijke toegang.", { status: "beschikbaar", permissions: ["gebruikers.bekijken"] }),
+      m("rollen", "Rollen & rechten", "roles", "2", "Rollen en rechtenmatrix per onderdeel, handeling en bereik.", { status: "beschikbaar", permissions: ["rollen.bekijken"] }),
+      m("beveiliging", "Beveiliging", "security", "2", "Beveiligingsbeleid en actieve sessies.", { status: "beschikbaar", permissions: ["beveiliging.bekijken"] }),
+      m("auditlog", "Logboek", "audit", "2", "Onwijzigbaar logboek van wijzigingen en inlogactiviteit.", { status: "beschikbaar", permissions: ["auditlog.bekijken", "beveiligingslog.bekijken"] }),
+      m("prullenbak", "Prullenbak", "trash", "2", "Verwijderde gegevens herstellen binnen de bewaartermijn.", { status: "beschikbaar", permissions: ["prullenbak.bekijken"] }),
+      m("automatiseringen", "Automatiseringen", "automation", "17", "Trigger → voorwaarden → actie, met uitvoeringslogboek.", { permissions: ["instellingen.bewerken"] }),
+      m("koppelingen", "Koppelingen", "integrations", "18", "Verbindingen met agenda, e-mail, boekhouding en platforms.", { permissions: ["koppelingen.bekijken"] }),
+    ],
+  }),
 ];
 
 /** Tools-overzicht (fase 8); externe tools zelf komen uit de database. */
@@ -110,6 +117,11 @@ export const TOOLS_MODULE = m("tools", "Alle tools", "toolbox", "8", "Toolsoverz
 
 const TOP = [...NAV_MAIN, ...NAV_FOOTER];
 export const ALL_MODULES: NavModule[] = [...TOP.flatMap((t) => [t, ...(t.children ?? [])]), TOOLS_MODULE];
+
+/** Mag een gebruiker met deze rechten het onderdeel zien? */
+export function canSee(mod: NavModule, allowed: (p: string) => boolean): boolean {
+  return !mod.permissions?.length || mod.permissions.some(allowed);
+}
 
 /** Hoofdonderdeel waar een (sub)module onder valt. */
 export function parentOf(mod: NavModule): NavModule | undefined {
