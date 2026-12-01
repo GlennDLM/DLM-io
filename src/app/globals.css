@@ -1,26 +1,90 @@
 @import "tailwindcss";
 
+/*
+ * De Leo Media Workspace – design tokens
+ * Alle kleuren lopen via deze variabelen. Huisstijlkleuren aanpassen = alleen hier.
+ * Dark mode: class "dark" op <html> (handmatig) of systeemvoorkeur (standaard).
+ */
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg: #f6f6f3;
+  --surface: #ffffff;
+  --surface-2: #f0f0ec;
+  --border: #e3e3dd;
+  --border-strong: #cfcfc7;
+  --text: #1c1c1a;
+  --text-muted: #6a6a64;
+  --text-subtle: #96968f;
+  --accent: #23466a;
+  --accent-hover: #1b3753;
+  --accent-fg: #ffffff;
+  --accent-soft: #e7edf4;
+  --success: #2e7a4c;
+  --success-soft: #e5f2ea;
+  --warning: #9a6312;
+  --warning-soft: #f8eedc;
+  --danger: #b0372d;
+  --danger-soft: #f8e5e2;
+  --ring: #23466a55;
+  color-scheme: light;
+}
+
+.dark {
+  --bg: #111211;
+  --surface: #191a19;
+  --surface-2: #212220;
+  --border: #2c2d2b;
+  --border-strong: #3a3b38;
+  --text: #ebebe8;
+  --text-muted: #a1a19a;
+  --text-subtle: #75756f;
+  --accent: #86acd4;
+  --accent-hover: #a2c1e2;
+  --accent-fg: #0e1824;
+  --accent-soft: #1c2835;
+  --success: #6fbf8e;
+  --success-soft: #17281e;
+  --warning: #e0ac5a;
+  --warning-soft: #2c2213;
+  --danger: #ec8a80;
+  --danger-soft: #331b18;
+  --ring: #86acd466;
+  color-scheme: dark;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-text: var(--text);
+  --color-muted: var(--text-muted);
+  --color-subtle: var(--text-subtle);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-ring: var(--ring);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
+html, body { height: 100%; }
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-feature-settings: "tnum" 0;
+  -webkit-font-smoothing: antialiased;
 }
+.tabular { font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+::selection { background: var(--accent-soft); }

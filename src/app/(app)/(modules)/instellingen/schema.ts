@@ -1,0 +1,29 @@
+import { z } from "zod";
+import { TOOL_ICON_OPTIONS } from "@/lib/icons";
+
+const optional = (max: number) =>
+  z.string().trim().max(max, `Maximaal ${max} tekens`).transform((v) => (v === "" ? null : v));
+
+export const companySettingsSchema = z.object({
+  companyName: z.string().trim().min(2, "Vul een bedrijfsnaam in").max(120),
+  legalName: optional(160),
+  kvkNumber: optional(8).refine((v) => v === null || /^\d{8}$/.test(v), "Een KvK-nummer bestaat uit 8 cijfers"),
+  vatNumber: optional(14).refine((v) => v === null || /^NL\d{9}B\d{2}$/i.test(v), "Gebruik het formaat NL123456789B01"),
+  email: optional(160).refine((v) => v === null || z.string().email().safeParse(v).success, "Ongeldig e-mailadres"),
+  phone: optional(30),
+  website: optional(200).refine((v) => v === null || /^https?:\/\/\S+\.\S+/.test(v), "Begin met https://"),
+  addressLine: optional(160),
+  postalCode: optional(7).refine((v) => v === null || /^\d{4}\s?[A-Za-z]{2}$/.test(v), "Gebruik het formaat 1234 AB"),
+  city: optional(80),
+  defaultVatRate: z.coerce.number().int().refine((v) => [0, 9, 21].includes(v), "Kies 0, 9 of 21%"),
+  defaultWeeklyHours: z.coerce.number().int("Hele uren").min(1, "Minimaal 1 uur").max(60, "Maximaal 60 uur"),
+});
+
+export const toolSchema = z.object({
+  name: z.string().trim().min(2, "Vul een naam in").max(60),
+  url: z.string().trim().url("Vul een volledige URL in").refine((v) => v.startsWith("https://"), "Alleen beveiligde links (https://)"),
+  description: optional(160),
+  icon: z.enum(TOOL_ICON_OPTIONS.map((o) => o.key) as [string, ...string[]]),
+  sortOrder: z.coerce.number().int().min(0).max(999).default(0),
+  isActive: z.preprocess((v) => v === "on" || v === true, z.boolean()),
+});

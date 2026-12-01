@@ -1,0 +1,14 @@
+# Changelog
+
+## [0.1.0] – 2026-12-01 – Fase 1: technisch fundament
+
+### Toegevoegd
+- Next.js 15 + TypeScript + PostgreSQL/Prisma-fundament met migratie `fundament`.
+- Designsysteem (tokens licht/donker, componenten) en applicatieshell met inklapbare sidebar, mobiel menu, zoekfunctie (Ctrl/⌘ K) en themawissel.
+- Moduleregister met alle modules uit het masterplan; geplande modules tonen hun fase.
+- Tools-sectie in het menu met beheer in Instellingen; qr.deleomedia.nl toegevoegd.
+- Instellingen: bedrijfsgegevens en standaarden, met validatie en wijzigingshistorie.
+- Append-only auditlog (databasetrigger), soft delete voor tools.
+- Nederlandse opmaak (EUR in centen excl. btw, Europe/Amsterdam), foutpagina's, laadstatussen, echte 404's, `/api/health`.
+- Documentatie: samengevoegd masterplan (incl. losse uren → Arshed, Tools, klantrapportages), architectuur, fase-rapport.
+- Unit-tests en Playwright-rooktest.

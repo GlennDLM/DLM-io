@@ -1,36 +1,49 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# De Leo Media Workspace
 
-## Getting Started
+Centrale CRM- en bedrijfsomgeving van De Leo Media. Gefaseerd gebouwd volgens [`docs/MASTERPLAN.md`](docs/MASTERPLAN.md). Technische afspraken: [`docs/ARCHITECTUUR.md`](docs/ARCHITECTUUR.md). Voortgang: [`CHANGELOG.md`](CHANGELOG.md) en `docs/fases/`.
 
-First, run the development server:
+**Huidige stand:** fase 1 – technisch fundament, designsysteem en Tools.
+
+## Vereisten
+Node.js 20+ en PostgreSQL 16.
+
+## Installatie (ontwikkeling)
+
+```bash
+npm install
+```
+
+```bash
+cp .env.example .env
+```
+
+Vul in `.env` de `DATABASE_URL` in, daarna:
+
+```bash
+npm run db:migrate
+```
+
+```bash
+npm run db:seed
+```
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Script | Doel |
+|---|---|
+| `npm run dev` | Ontwikkelserver |
+| `npm run build` / `npm start` | Productiebuild en -server |
+| `npm run typecheck` / `npm run lint` | Controles |
+| `npm test` | Unit-tests |
+| `npm run db:migrate` | Nieuwe migratie maken/toepassen (ontwikkeling) |
+| `npm run db:deploy` | Migraties toepassen (test/productie) |
+| `npm run db:seed` | Basisgegevens (veilig herhaalbaar) |
+| `BASE_URL=http://localhost:3000 node tests/e2e/smoke.mjs` | End-to-end rooktest (vereist Playwright) |
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+> Tot en met fase 1 is er geen login. Zet de applicatie niet publiek online vóór fase 2.
