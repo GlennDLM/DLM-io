@@ -26,7 +26,7 @@ export default async function DashboardPage() {
   return (
     <>
       <section className="relative mb-6 overflow-hidden rounded-leaf bg-brand-raspberry px-6 py-7 text-brand-linen sm:px-8">
-        <BrandPattern className="text-brand-berry opacity-40 [mask-position:right_top]" />
+        <BrandPattern className="text-brand-berry opacity-45" size={1200} />
         <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-[13px] text-brand-linen/75">{formatDateLong(new Date())}</p>

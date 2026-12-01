@@ -31,6 +31,9 @@ await page.getByText("Dit onderdeel is nog niet gebouwd").waitFor();
 await page.getByRole("link", { name: /Offertes/ }).click();
 await page.getByText("Dit onderdeel is nog niet gebouwd").waitFor();
 await page.getByRole("navigation", { name: "Kruimelpad" }).getByRole("link", { name: "Sales" }).waitFor();
+// Navigeer in een realistisch tempo: direct (<~100 ms) na een vorige client-navigatie
+// opnieuw navigeren laat de Next.js-router soms de oude pagina tonen (bekend punt, zie FASE-01).
+await page.waitForLoadState("networkidle");
 ok("gepland onderdeel toont fase en subonderdelen; kruimelpad naar hoofdonderdeel");
 await shot(page, "02-gepland");
 

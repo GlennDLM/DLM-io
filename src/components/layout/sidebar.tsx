@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown, ExternalLink, PanelLeftClose, PanelLeftOpen, Wrench, X } from "lucide-react";
+import { ChevronDown, ChevronRight, ExternalLink, PanelLeftClose, PanelLeftOpen, Wrench, X } from "lucide-react";
 import { usePreferences } from "./preferences";
 import { NAV_FOOTER, NAV_MAIN, findTopLevel, type NavModule } from "@/lib/navigation";
 import { iconFor, ICONS } from "@/lib/icons";
@@ -87,7 +87,7 @@ export function Sidebar({ mobileOpen, onCloseMobile, tools }: { mobileOpen: bool
                   className={cn(itemBase, "w-full text-sidebar-fg hover:bg-sidebar-hover hover:text-sidebar-fg-strong", narrow ? "justify-center px-0" : "px-3")}>
                   <Wrench className="size-[18px] shrink-0" aria-hidden />
                   {!narrow && <span className="flex-1 text-left">Tools</span>}
-                  {!narrow && <ChevronDown className={cn("size-4 text-sidebar-subtle transition-transform", !toolsOpen && "-rotate-90")} aria-hidden />}
+                  {!narrow && (toolsOpen ? <ChevronDown className="size-4 text-sidebar-subtle" aria-hidden /> : <ChevronRight className="size-4 text-sidebar-subtle" aria-hidden />)}
                 </button>
                 {!narrow && toolsOpen && (
                   <ul className="mt-1 space-y-0.5 pl-9">

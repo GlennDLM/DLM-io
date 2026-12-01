@@ -9,6 +9,9 @@
 - Tabblad "Huisstijl" op `/ontwerp`; documentatie in `docs/HUISSTIJL.md`.
 
 ### Gewijzigd
+- Officieel merkpatroon uit het brandbook (dichte gekantelde d's), toon-op-toon.
+- Zoekfunctie: resultaten zijn echte links; Enter opent altijd het juiste resultaat.
+- Route voor geplande onderdelen: `[module]` in plaats van catch-all.
 - Hoofdmenu vereenvoudigd: max. ~10 hoofdonderdelen, standaard alleen werkende onderdelen; subonderdelen binnen hun hoofdonderdeel.
 - Sidebar in Prussian Blue, rustige opmaak met logoblok.
 - Lettertype Lufga (lokaal), met Outfit als terugvaloptie.

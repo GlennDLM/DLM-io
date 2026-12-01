@@ -499,7 +499,7 @@ function BrandTab() {
           <Section title="Vormen">
             <div className="flex flex-wrap items-end gap-3">
               <div className="flex h-20 w-32 items-end rounded-leaf bg-surface-2 p-3 text-xs text-muted">stijlelement</div>
-              <div className="relative h-20 w-32 overflow-hidden rounded-leaf bg-brand-raspberry"><BrandPattern className="text-brand-berry opacity-60" /></div>
+              <div className="relative h-20 w-32 overflow-hidden rounded-leaf bg-brand-raspberry"><BrandPattern className="text-brand-berry opacity-70" size={420} /></div>
               <Button>Knop</Button>
             </div>
           </Section>

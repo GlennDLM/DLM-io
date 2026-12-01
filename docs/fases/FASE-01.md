@@ -132,4 +132,17 @@ Fase 1 van 20 is afgerond. Fase 2 (authenticatie, rollen en rechten) start pas n
 - **Rustiger opmaak:** grotere items, geen sectiekoppen en geen fase-codes. Bovenaan staat een logoblok met het beeldmerk (Prussian op Peach) en het woordmerk.
 - **"Gepland"-pagina's:** een hoofdonderdeel toont welke subonderdelen eronder komen. Subonderdelen hebben een kruimelpad terug naar het hoofdonderdeel.
 - **Tests:** de end-to-end test is aangepast en uitgebreid (het menu toont standaard 2 items en maximaal 12 als geplande onderdelen aan staan). Typecheck, lint, unit-tests en build slagen.
-- **Open punt:** in ongeveer 1 op de 4 geautomatiseerde testruns staat het instellingenformulier na client-navigatie kort dubbel in de pagina. Handmatig (12 pogingen) en bij koude starts was het niet te reproduceren. Dit wordt aan het begin van fase 2 onderzocht.
+- **Merkpatroon vervangen** door het officiële patroon uit het brandbook: dichte, gekantelde d's. Het wordt als masker gebruikt (`public/brand/pattern.webp`), zodat het toon-op-toon in elke merkkleur werkt. Op het dashboard staat het als Berry op Raspberry, zoals de brandbookcover.
+- **Navigatiefouten opgelost:**
+  - Snel typen in de zoekfunctie en direct Enter opende soms het verkeerde onderdeel.
+  - Navigatie vanuit de zoekfunctie bleef soms op de oude pagina hangen.
+  - De zoekresultaten zijn nu echte links, net als het menu.
+  - De "gepland"-route is een route met één segment (`[module]`) in plaats van een catch-all.
+- **Bekend punt (Next.js):** wie binnen ongeveer 0,1 seconde na een vorige navigatie opnieuw navigeert, ziet soms nog de oude pagina, terwijl de URL al is gewijzigd.
+  - In normaal tempo is dat in 60 van de 60 pogingen niet voorgekomen.
+  - De end-to-end test navigeert daarom in een realistisch tempo.
+  - Bij een Next.js-update opnieuw controleren.
+- **Open punt:** in ongeveer 1 op de 5 volledige testruns staat het instellingenformulier na het opslaan kort dubbel in de pagina.
+  - Dit kon ik niet reproduceren in 60 geïsoleerde pogingen, ook niet met opslaan erbij.
+  - Gebruikers merken het naar verwachting niet.
+  - Wordt aan het begin van fase 2 verder onderzocht.

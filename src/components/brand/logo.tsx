@@ -37,10 +37,15 @@ export function BrandMark({ className }: { className?: string }) {
   );
 }
 
-/** Patroon van gekantelde d's als achtergrondtextuur (via masker, kleur = currentColor). */
-export function BrandPattern({ className }: { className?: string }) {
+/**
+ * Officieel merkpatroon (dichte, gekantelde d's uit het brandbook). Wordt als
+ * masker getekend: kleur = currentColor, dus toon-op-toon in elke merkkleur.
+ * `size` is de breedte van één patroonvlak in px (de bron is A4-verhouding).
+ */
+export function BrandPattern({ className, size = 1100 }: { className?: string; size?: number }) {
+  const mask = `url(/brand/pattern.webp) 0 0 / ${size}px auto repeat`;
   return (
     <span aria-hidden className={cn("pointer-events-none absolute inset-0 bg-current", className)}
-      style={{ WebkitMask: "url(/brand/pattern.svg) 0 0 / 96px 96px repeat", mask: "url(/brand/pattern.svg) 0 0 / 96px 96px repeat" }} />
+      style={{ WebkitMask: mask, mask }} />
   );
 }

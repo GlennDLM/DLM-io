@@ -12,10 +12,10 @@ import { ICONS } from "@/lib/icons";
  * fase het onderdeel komt – geen nepdata of niet-werkende knoppen.
  * Onbekende routes geven een 404 (zie middleware).
  */
-export default async function PlannedModulePage({ params }: { params: Promise<{ slug: string[] }> }) {
-  const { slug } = await params;
-  const mod = ALL_MODULES.find((m) => m.href === `/${slug[0]}` && m.status === "gepland");
-  if (!mod || slug.length > 1) notFound();
+export default async function PlannedModulePage({ params }: { params: Promise<{ module: string }> }) {
+  const { module: slug } = await params;
+  const mod = ALL_MODULES.find((m) => m.href === `/${slug}` && m.status === "gepland");
+  if (!mod) notFound();
   const parent = parentOf(mod);
   const phase = PHASES.find((p) => p.nr === parseInt(mod.phase, 10));
   const ModIcon = ICONS[mod.icon];
@@ -56,13 +56,11 @@ export default async function PlannedModulePage({ params }: { params: Promise<{ 
   );
 }
 
-// Alleen geplande onderdelen zijn geldige routes; al het andere is een echte 404.
-export const dynamicParams = false;
-export function generateStaticParams() {
-  return ALL_MODULES.filter((m) => m.status === "gepland").map((m) => ({ slug: [m.href.slice(1)] }));
-}
+// Bewust een route met één segment ([module]) in plaats van een catch-all ([...slug]):
+// bij het verlaten van een catch-all naast de (modules)-routegroep bleef de router
+// in Next.js af en toe op de oude pagina hangen. Onbekende routes → 404 via middleware.
 
-export async function generateMetadata({ params }: { params: Promise<{ slug: string[] }> }) {
-  const { slug } = await params;
-  return { title: ALL_MODULES.find((m) => m.href === `/${slug[0]}`)?.label ?? "Niet gevonden" };
+export async function generateMetadata({ params }: { params: Promise<{ module: string }> }) {
+  const { module: slug } = await params;
+  return { title: ALL_MODULES.find((m) => m.href === `/${slug}`)?.label ?? "Niet gevonden" };
 }
