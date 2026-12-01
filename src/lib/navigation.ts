@@ -21,12 +21,18 @@ export type NavModule = {
   description: string;
   /** Subonderdelen: verschijnen als tabbladen/subpagina's binnen het hoofdonderdeel, niet in de sidebar. */
   children?: NavModule[];
+  /** Dienst waar dit onderdeel bij hoort → vaste, gezamenlijke dienstkleur. */
+  domain?: Domain;
 };
+
+/** Diensten met vaste kleur: social & advertising (roze), web, AI & performance (blauw), content & branding (oranje). */
+export type Domain = "social" | "web" | "content";
+export const DOMAINS: Record<Domain, string> = { social: "Social & advertising", web: "Web, AI & performance", content: "Content & branding" };
 
 const m = (
   key: string, label: string, icon: IconKey, phase: string, description: string,
-  opts: { status?: ModuleStatus; href?: string; children?: NavModule[] } = {},
-): NavModule => ({ key, label, icon, phase, description, status: opts.status ?? "gepland", href: opts.href ?? `/${key}`, children: opts.children });
+  opts: { status?: ModuleStatus; href?: string; children?: NavModule[]; domain?: Domain } = {},
+): NavModule => ({ key, label, icon, phase, description, status: opts.status ?? "gepland", href: opts.href ?? `/${key}`, children: opts.children, domain: opts.domain });
 
 /**
  * Hoofdmenu: bewust klein (max. ~10 onderdelen). De volledige structuur uit
@@ -59,16 +65,16 @@ export const NAV_MAIN: NavModule[] = [
     m("losse-uren", "Losse uren & meerwerk", "extra-hours", "7", "Losse uren indienen; verwerking en facturatievoorbereiding door Arshed."),
   ] }),
   m("werkplekken", "Werkplekken", "web", "12", "Werkplekken per vakgebied.", { children: [
-    m("webdesign", "Webdesign", "web", "12A", "Websiteprojecten, briefings, staging en livegang."),
-    m("hosting", "Hosting & domeinen", "hosting", "12B", "Hosting-, domein- en licentie-inventaris met verlengingen."),
-    m("seo", "SEO & GEO", "seo", "12C", "Audits, zoekwoorden, posities en AI-zoekzichtbaarheid."),
-    m("marketing", "Online marketing", "marketing", "12D", "Strategieën, actieplannen en campagnes."),
-    m("content", "Contentcreatie", "content", "12E", "Contentkalender, opnames, montage en publicaties."),
-    m("advertising", "Advertising", "ads", "12F", "Campagnes, budgetten, uitgaven en resultaten."),
-    m("vormgeving", "Grafische vormgeving", "design", "12G", "Ontwerpaanvragen, revisies, proefdrukken en drukwerk."),
-    m("fotografie", "Fotografie & video", "camera", "12H", "Shoots, shotlists, beeldbanken en opleveringen."),
-    m("drone", "Drone", "drone", "12I", "Vluchtplanning, vergunningen, apparatuur en logboeken."),
-    m("ai-automatisering", "AI & automatisering", "ai", "12J", "AI-projecten, promptbibliotheek en workflows."),
+    m("webdesign", "Webdesign", "web", "12A", "Websiteprojecten, briefings, staging en livegang.", { domain: "web" }),
+    m("hosting", "Hosting & domeinen", "hosting", "12B", "Hosting-, domein- en licentie-inventaris met verlengingen.", { domain: "web" }),
+    m("seo", "SEO & GEO", "seo", "12C", "Audits, zoekwoorden, posities en AI-zoekzichtbaarheid.", { domain: "web" }),
+    m("marketing", "Online marketing", "marketing", "12D", "Strategieën, actieplannen en campagnes.", { domain: "social" }),
+    m("content", "Contentcreatie", "content", "12E", "Contentkalender, opnames, montage en publicaties.", { domain: "content" }),
+    m("advertising", "Advertising", "ads", "12F", "Campagnes, budgetten, uitgaven en resultaten.", { domain: "social" }),
+    m("vormgeving", "Grafische vormgeving", "design", "12G", "Ontwerpaanvragen, revisies, proefdrukken en drukwerk.", { domain: "content" }),
+    m("fotografie", "Fotografie & video", "camera", "12H", "Shoots, shotlists, beeldbanken en opleveringen.", { domain: "content" }),
+    m("drone", "Drone", "drone", "12I", "Vluchtplanning, vergunningen, apparatuur en logboeken.", { domain: "content" }),
+    m("ai-automatisering", "AI & automatisering", "ai", "12J", "AI-projecten, promptbibliotheek en workflows.", { domain: "web" }),
   ] }),
   m("rapportages", "Rapportages", "reports", "11", "Klantrapportages bouwen, plannen en delen.", { children: [
     m("rapportagebouwer", "Rapportagebouwer", "report-builder", "11", "Visuele bouwer met blokken, grafieken en live voorbeeld."),

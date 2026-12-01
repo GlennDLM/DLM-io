@@ -5,7 +5,7 @@ import { Dropdown, MenuItem, MenuLabel, MenuSeparator } from "@/components/ui/dr
 import { Segmented, Switch } from "@/components/ui/controls";
 import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/cn";
-import { usePreferences, type Theme } from "./preferences";
+import { SCHEMES, usePreferences, type Theme } from "./preferences";
 
 const iconBtn = "flex size-9 items-center justify-center rounded-md text-muted hover:bg-surface-2 hover:text-text";
 
@@ -59,7 +59,7 @@ export function NotificationCenter() {
 
 /** Gebruikersmenu met persoonlijke voorkeuren. Account en uitloggen volgen in fase 2. */
 export function UserMenu({ showDesignLink }: { showDesignLink: boolean }) {
-  const { theme, setTheme, showPlanned, setShowPlanned } = usePreferences();
+  const { theme, setTheme, scheme, setScheme, showPlanned, setShowPlanned } = usePreferences();
   return (
     <Dropdown label="Gebruikersmenu" width="w-72" trigger={({ open, toggle }) => (
       <button onClick={toggle} aria-expanded={open} aria-haspopup="menu" aria-label="Gebruikersmenu"
@@ -80,6 +80,21 @@ export function UserMenu({ showDesignLink }: { showDesignLink: boolean }) {
               <p className="mb-1.5 text-[13px] text-text">Thema</p>
               <Segmented<Theme> label="Thema" value={theme} onChange={setTheme}
                 options={[{ value: "system", label: "Systeem" }, { value: "light", label: "Licht" }, { value: "dark", label: "Donker" }]} />
+            </div>
+            <div>
+              <p className="mb-1.5 text-[13px] text-text">Kleurindeling</p>
+              <div role="radiogroup" aria-label="Kleurindeling" className="flex gap-2">
+                {SCHEMES.map((sc) => (
+                  <button key={sc.value} type="button" role="radio" aria-checked={scheme === sc.value} aria-label={sc.label} title={sc.label}
+                    onClick={() => setScheme(sc.value)}
+                    className={cn("relative size-8 overflow-hidden rounded-md border transition-shadow",
+                      scheme === sc.value ? "border-accent ring-2 ring-ring" : "border-border hover:border-border-strong")}
+                    style={{ background: sc.sidebar }}>
+                    <span className="absolute bottom-1 right-1 size-2.5 rounded-full" style={{ background: sc.accent }} />
+                  </button>
+                ))}
+              </div>
+              <p className="mt-1.5 text-xs text-muted">Alleen voor jouw weergave. Dienstkleuren blijven altijd gelijk.</p>
             </div>
             <Switch checked={showPlanned} onChange={setShowPlanned} label="Geplande onderdelen tonen" description="Ook nog niet gebouwde onderdelen in het menu" />
           </div>

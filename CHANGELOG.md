@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0] – 2026-12-01 – Persoonlijke kleurindeling
+
+### Toegevoegd
+- Persoonlijke kleurindeling per gebruiker (Prussian, Raspberry, Dusk, Peach, Linen) in het gebruikersmenu; alle opties volgen de kleurgebruikregels uit het brandbook en werken in licht en donker.
+- Vaste dienstkleuren voor gezamenlijke onderdelen: social & advertising = roze, web, AI & performance = blauw, content & branding = oranje; werkplekken hebben een vaste dienst (`domain`).
+- End-to-end controle dat dienstkleuren gelijk blijven bij een andere kleurindeling.
+
 ## [0.3.0] – 2026-12-01 – Fase 1 afgerond, huisstijl doorgevoerd
 
 ### Toegevoegd

@@ -51,7 +51,8 @@
   --danger-soft: #FBE7E4;
   --ring: #87124750;
 
-  /* Vakgebiedkleuren (website: social & advertising / web & performance / content & branding) */
+  /* Dienstkleuren – GEZAMENLIJK en vast, onafhankelijk van de persoonlijke kleurindeling:
+     social & advertising = roze (Berry) · web, AI & performance = blauw (Dusk) · content & branding = oranje (Peach) */
   --domain-social: #AA3365;   --domain-social-soft: #F6E8EE;
   --domain-web: #384A75;      --domain-web-soft: #E7EAF2;
   --domain-content: #C4513F;  --domain-content-soft: #FBEAE6;
@@ -65,6 +66,8 @@
   --sidebar-hover: #182039;
   --sidebar-active: #AA336533;
   --sidebar-indicator: #AA3365;
+  --logo-bg: #E26D5A;        /* Prussian op Peach */
+  --logo-fg: #0E1428;
 
   /* Grafieken – gevalideerd categorisch palet (CVD-veilig, vaste volgorde) */
   --series-1: #3F5DA6;      /* Dusk Blue, verzadigd voor leesbaarheid */
@@ -117,6 +120,47 @@
   color-scheme: dark;
 }
 
+/*
+ * Persoonlijke kleurindelingen (voorkeur per gebruiker, attribuut data-scheme op <html>).
+ * Ze wijzigen alleen persoonlijke interface-kleuren (sidebar, accent, focus).
+ * Dienstkleuren (--domain-*) en grafiekkleuren blijven altijd gelijk.
+ * Elke indeling gebruikt alleen toegestane combinaties uit het brandbook.
+ */
+:root[data-scheme="raspberry"] {
+  --accent: #871247; --accent-hover: #6E0E3A; --accent-soft: #F6E8EE; --ring: #87124750;
+  --sidebar-bg: #871247; --sidebar-border: #96205A; --sidebar-fg: #F1D3DF; --sidebar-fg-strong: #F0EEE8;
+  --sidebar-subtle: #D29BB3; --sidebar-hover: #95205A; --sidebar-active: #E26D5A40; --sidebar-indicator: #E26D5A;
+  --logo-bg: #E26D5A; --logo-fg: #0E1428;
+}
+:root[data-scheme="dusk"] {
+  --accent: #384A75; --accent-hover: #2C3B5E; --accent-soft: #E7EAF2; --ring: #384A7550;
+  --sidebar-bg: #384A75; --sidebar-border: #45588A; --sidebar-fg: #D3D9E8; --sidebar-fg-strong: #F0EEE8;
+  --sidebar-subtle: #97A3C3; --sidebar-hover: #42558A; --sidebar-active: #F0EEE826; --sidebar-indicator: #F0EEE8;
+  --logo-bg: #F0EEE8; --logo-fg: #384A75;
+}
+:root[data-scheme="peach"] {
+  --accent: #B5452F; --accent-hover: #963826; --accent-soft: #FBEAE6; --ring: #B5452F50;
+  --sidebar-bg: #E26D5A; --sidebar-border: #D45F4C; --sidebar-fg: #2A1D24; --sidebar-fg-strong: #0E1428;
+  --sidebar-subtle: #6E3329; --sidebar-hover: #D66350; --sidebar-active: #0E14281F; --sidebar-indicator: #0E1428;
+  --logo-bg: #0E1428; --logo-fg: #AA3365;
+}
+:root[data-scheme="linen"] {
+  --accent: #871247; --accent-hover: #6E0E3A; --accent-soft: #F6E8EE; --ring: #87124750;
+  --sidebar-bg: #F0EEE8; --sidebar-border: #E2DED3; --sidebar-fg: #3D4256; --sidebar-fg-strong: #0E1428;
+  --sidebar-subtle: #8B8F9C; --sidebar-hover: #E6E2D8; --sidebar-active: #8712471A; --sidebar-indicator: #871247;
+  --logo-bg: #0E1428; --logo-fg: #AA3365;
+}
+/* Donkere modus: accent opgelicht voor contrast; lichte sidebar wordt donker. */
+:root.dark[data-scheme="raspberry"] { --accent: #E2799F; --accent-hover: #EC95B5; --accent-soft: #2B1426; --ring: #E2799F55; }
+:root.dark[data-scheme="dusk"] { --accent: #8FA4DA; --accent-hover: #A9BAE4; --accent-soft: #1A2440; --ring: #8FA4DA55; --accent-fg: #0E1428; }
+:root.dark[data-scheme="peach"] { --accent: #F0927F; --accent-hover: #F4A897; --accent-soft: #33191A; --ring: #F0927F55; --accent-fg: #1C0B08; }
+:root.dark[data-scheme="linen"] {
+  --accent: #E2799F; --accent-hover: #EC95B5; --accent-soft: #2B1426; --ring: #E2799F55;
+  --sidebar-bg: #070B16; --sidebar-border: #161D33; --sidebar-fg: #A6AAB8; --sidebar-fg-strong: #F0EEE8;
+  --sidebar-subtle: #626882; --sidebar-hover: #121A2F; --sidebar-active: #AA336538; --sidebar-indicator: #C4457A;
+  --logo-bg: #E26D5A; --logo-fg: #0E1428;
+}
+
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);
@@ -151,6 +195,8 @@
   --color-sidebar-hover: var(--sidebar-hover);
   --color-sidebar-active: var(--sidebar-active);
   --color-sidebar-indicator: var(--sidebar-indicator);
+  --color-logo-bg: var(--logo-bg);
+  --color-logo-fg: var(--logo-fg);
   --color-brand-linen: var(--brand-linen);
   --color-brand-cotton: var(--brand-cotton);
   --color-brand-berry: var(--brand-berry);

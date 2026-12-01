@@ -4,7 +4,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { buttonClasses } from "@/components/ui/button";
-import { ALL_MODULES, PHASES, parentOf } from "@/lib/navigation";
+import { ALL_MODULES, DOMAINS, PHASES, parentOf } from "@/lib/navigation";
 import { ICONS } from "@/lib/icons";
 
 /**
@@ -42,6 +42,7 @@ export default async function PlannedModulePage({ params }: { params: Promise<{ 
                     <Link href={c.href} className="flex items-center gap-3 px-3.5 py-2.5 text-sm hover:bg-surface-2/60">
                       <Icon className="size-4 text-muted" aria-hidden />
                       <span className="flex-1">{c.label}</span>
+                      {c.domain && <Badge tone={c.domain}>{DOMAINS[c.domain]}</Badge>}
                       <span className="text-xs text-subtle">fase {c.phase}</span>
                     </Link>
                   </li>

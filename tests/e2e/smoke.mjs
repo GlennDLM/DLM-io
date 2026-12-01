@@ -87,7 +87,7 @@ await shot(page, "04-instellingen");
 await page.getByRole("button", { name: `${TOOL} verwijderen` }).click();
 await page.getByRole("dialog").getByRole("button", { name: "Verwijderen" }).click();
 await page.getByText("Tool verwijderd.").waitFor();
-assert.equal(await page.getByRole("navigation", { name: "Hoofdmenu" }).getByRole("link", { name: new RegExp(TOOL) }).count(), 0);
+await page.getByRole("navigation", { name: "Hoofdmenu" }).getByRole("link", { name: new RegExp(TOOL) }).waitFor({ state: "detached" });
 ok("tool verwijderen (met bevestiging) werkt");
 
 // Bovenbalk: snelle acties, meldingen, gebruikersmenu
@@ -145,6 +145,33 @@ await page.getByRole("button", { name: "Zijpaneel openen" }).click();
 await page.getByRole("dialog", { name: /Homepage development/ }).waitFor();
 await page.keyboard.press("Escape");
 ok("modal en zijpaneel openen en sluiten met Esc");
+
+// Persoonlijke kleurindeling wijzigt de eigen weergave; dienstkleuren blijven gelijk
+const webBadge = page.getByText("Web, AI & performance").first();
+const sidebarBg = () => page.locator("aside").evaluate((e) => getComputedStyle(e).backgroundColor);
+const badgeBefore = await webBadge.evaluate((e) => getComputedStyle(e).backgroundColor + "|" + getComputedStyle(e).color);
+const sideBefore = await sidebarBg();
+await page.getByRole("button", { name: "Gebruikersmenu" }).click();
+await page.getByRole("radio", { name: "Dusk" }).click();
+await page.keyboard.press("Escape");
+assert.equal(await page.evaluate(() => document.documentElement.dataset.scheme), "dusk");
+assert.notEqual(await sidebarBg(), sideBefore, "sidebar volgt persoonlijke kleurindeling");
+assert.equal(await sidebarBg(), "rgb(56, 74, 117)");
+assert.equal(await webBadge.evaluate((e) => getComputedStyle(e).backgroundColor + "|" + getComputedStyle(e).color), badgeBefore, "dienstkleur blijft gelijk");
+await page.reload();
+assert.equal(await page.evaluate(() => document.documentElement.dataset.scheme), "dusk", "keuze blijft bewaard");
+await shot(page, "15-kleurindeling-dusk");
+for (const sc of ["Raspberry", "Peach", "Linen"]) {
+  await page.getByRole("button", { name: "Gebruikersmenu" }).click();
+  await page.getByRole("radio", { name: sc }).click();
+  await page.keyboard.press("Escape");
+  await shot(page, `15-kleurindeling-${sc.toLowerCase()}`);
+}
+await page.getByRole("button", { name: "Gebruikersmenu" }).click();
+await page.getByRole("radio", { name: "Prussian" }).click();
+await page.keyboard.press("Escape");
+assert.equal(await page.evaluate(() => document.documentElement.dataset.scheme), undefined);
+ok("persoonlijke kleurindeling wisselt en blijft bewaard; dienstkleuren blijven gelijk");
 assert.deepEqual(errors, []);
 await ctx.close();
 

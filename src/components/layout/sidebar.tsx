@@ -36,7 +36,7 @@ export function Sidebar({ mobileOpen, onCloseMobile, tools }: { mobileOpen: bool
         <Link href={mod.href} onClick={onCloseMobile} aria-current={isActive ? "page" : undefined}
           title={narrow ? `${mod.label}${planned ? " (nog niet beschikbaar)" : ""}` : undefined}
           className={cn(itemBase, narrow ? "justify-center px-0" : "px-3",
-            isActive ? "bg-sidebar-active font-medium text-sidebar-fg-strong"
+            isActive ? "bg-sidebar-active font-medium text-sidebar-fg-strong before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-r before:bg-sidebar-indicator"
               : planned ? "text-sidebar-subtle hover:bg-sidebar-hover hover:text-sidebar-fg"
               : "text-sidebar-fg hover:bg-sidebar-hover hover:text-sidebar-fg-strong")}>
           <Icon className="size-[18px] shrink-0" aria-hidden />
@@ -52,7 +52,7 @@ export function Sidebar({ mobileOpen, onCloseMobile, tools }: { mobileOpen: bool
       {mobileOpen && <div className="fixed inset-0 z-40 bg-black/40 lg:hidden" onClick={onCloseMobile} aria-hidden />}
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-50 flex flex-col bg-sidebar text-sidebar-fg transition-[width,transform] duration-150 [color-scheme:dark]",
+          "fixed inset-y-0 left-0 z-50 flex flex-col border-r border-sidebar-border bg-sidebar text-sidebar-fg transition-[width,transform] duration-150",
           narrow ? "lg:w-[72px]" : "lg:w-[248px]",
           "w-[272px] lg:translate-x-0",
           mobileOpen ? "translate-x-0" : "-translate-x-full",
@@ -61,8 +61,8 @@ export function Sidebar({ mobileOpen, onCloseMobile, tools }: { mobileOpen: bool
         {/* Logoblok */}
         <div className={cn("flex shrink-0 items-center pb-6 pt-5", narrow ? "justify-center px-0" : "justify-between px-5")}>
           <Link href="/" className="flex min-w-0 items-center gap-3" onClick={onCloseMobile} aria-label="De Leo Media Workspace – naar dashboard">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-peach">
-              <BrandMark className="size-6 text-brand-prussian" />
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-logo-bg">
+              <BrandMark className="size-6 text-logo-fg" />
             </span>
             {!narrow && (
               <span className="min-w-0 text-sidebar-fg-strong">

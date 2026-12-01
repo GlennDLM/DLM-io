@@ -146,3 +146,12 @@ Fase 1 van 20 is afgerond. Fase 2 (authenticatie, rollen en rechten) start pas n
   - Dit kon ik niet reproduceren in 60 geïsoleerde pogingen, ook niet met opslaan erbij.
   - Gebruikers merken het naar verwachting niet.
   - Wordt aan het begin van fase 2 verder onderzocht.
+
+## 11. Persoonlijke kleurindeling (na feedback)
+- **Kleurindeling per gebruiker:** in het gebruikersmenu kies je uit Prussian, Raspberry, Dusk, Peach of Linen. Dit verandert de sidebar, knoppen, accenten en de focusrand, en wordt onthouden. Vanaf fase 3 komt deze keuze per gebruiker in de database.
+- **Dienstkleuren blijven vast:** gezamenlijke, dienstgebonden onderdelen houden altijd hun dienstkleur:
+  - social & advertising: roze;
+  - web, AI & performance: blauw;
+  - content & branding: oranje.
+- **Werkplekken** hebben een vaste dienst. Op de "gepland"-pagina van Werkplekken staat die dienst als gekleurd label.
+- **Test:** de nieuwe end-to-end controle bevestigt dat bij het wisselen van indeling de sidebar verandert, maar de dienstkleur gelijk blijft. Ook bevestigt hij dat de keuze na herladen bewaard is.

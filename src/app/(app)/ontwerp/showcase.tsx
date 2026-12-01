@@ -31,7 +31,7 @@ import { BrandMark, BrandPattern, Wordmark } from "@/components/brand/logo";
 /** Dienst → vakgebiedkleur, zoals op deleomedia.nl. */
 const DOMAIN: Record<string, Tone> = {
   Marketing: "social", Ads: "social", Social: "social",
-  Web: "web", Hosting: "web", SEO: "web",
+  Web: "web", Hosting: "web", SEO: "web", AI: "web",
   Content: "content", Vormgeving: "content", Drone: "content", Fotografie: "content",
 };
 const DomainBadge = ({ name }: { name: string }) => <Badge tone={DOMAIN[name] ?? "neutral"}>{name}</Badge>;
@@ -82,7 +82,7 @@ function ComponentsTab() {
             <Badge tone="warning" dot>Wacht op klant</Badge><Badge tone="danger" dot>Over deadline</Badge>
           </div>
           <div className="flex flex-wrap gap-2 pt-1">
-            <Badge tone="social">Social & advertising</Badge><Badge tone="web">Web & performance</Badge><Badge tone="content">Content & branding</Badge>
+            <Badge tone="social">Social & advertising</Badge><Badge tone="web">Web, AI & performance</Badge><Badge tone="content">Content & branding</Badge>
           </div>
         </Section>
         <Section title="Dropdown, tooltip en avatars">

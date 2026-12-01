@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
-/** Status-tonen + vakgebiedtonen (social & advertising, web & performance, content & branding). */
+/** Status-tonen + dienstkleuren (vast, gezamenlijk): social & advertising (roze), web, AI & performance (blauw), content & branding (oranje). */
 export type Tone = "neutral" | "accent" | "success" | "warning" | "danger" | "social" | "web" | "content";
 const tones: Record<Tone, string> = {
   neutral: "bg-surface-2 text-muted border-border",

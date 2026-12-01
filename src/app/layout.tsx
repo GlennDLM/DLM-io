@@ -20,7 +20,7 @@ export const viewport: Viewport = {
 };
 
 // Zet het thema vóór de eerste weergave, zodat er geen witte flits ontstaat in dark mode.
-const themeScript = `(function(){try{var t=localStorage.getItem('dlm-theme')||'system';var d=t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',d);}catch(e){}})();`;
+const themeScript = `(function(){try{var t=localStorage.getItem('dlm-theme')||'system';var d=t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',d);var c=localStorage.getItem('dlm-scheme');if(c&&c!=='prussian')document.documentElement.dataset.scheme=c;}catch(e){}})();`;
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (

@@ -32,14 +32,36 @@ Bron: *Brandbook – De Leo Media* (9 pagina's) en de website deleomedia.nl. All
 
 Gevolg in de app: in de sidebar (Prussian) is het actieve item **Berry Crush** en niet Raspberry.
 
-## Vakgebiedkleuren
+## Dienstkleuren (gezamenlijk en vast)
 
-Deze volgen de indeling van de website:
-- **Social & advertising**: Berry. Geldt voor social media, advertising en strategie.
-- **Web & performance**: Dusk Blue. Geldt voor webdesign, webshops, SEO/GEO en AI & automation.
-- **Content & branding**: Peach. Geldt voor branding, fotografie & video, visual design en drone.
+Alles wat **gezamenlijk** is en bij een dienst hoort, krijgt altijd de kleur van die dienst, ongeacht iemands persoonlijke kleurindeling. Denk aan labels op klanten, projecten, rapportages en werkplekken.
 
-In de code zijn dit de `Badge`-tonen `social`, `web` en `content`.
+| Dienst | Kleur | Valt eronder |
+|---|---|---|
+| Social & advertising | Roze (Berry) | Social media, advertising, online marketing, strategie |
+| Web, AI & performance | Blauw (Dusk) | Webdesign, hosting & domeinen, SEO/GEO, AI & automatisering |
+| Content & branding | Oranje (Peach) | Contentcreatie, vormgeving, fotografie & video, drone |
+
+In de code:
+- Tokens: `--domain-social`, `--domain-web` en `--domain-content`.
+- `Badge`-tonen: `social`, `web` en `content`.
+- Per onderdeel: het veld `domain` in `src/lib/navigation.ts`.
+
+## Persoonlijke kleurindeling
+
+Iedere gebruiker kiest via het gebruikersmenu (rechtsboven) een eigen kleurindeling. Die bepaalt alleen de **persoonlijke** interface: de sidebar, de knoppen en accenten en de focusrand. Alle indelingen zijn opgebouwd uit toegestane combinaties uit het brandbook.
+
+| Indeling | Sidebar | Actief / accent |
+|---|---|---|
+| Prussian (standaard) | Prussian Blue | Berry op Prussian; knoppen Raspberry |
+| Raspberry | Raspberry | Peach op Raspberry |
+| Dusk | Dusk Blue | Linen op Dusk; knoppen Dusk |
+| Peach | Burnt Peach | Prussian op Peach; knoppen donker Peach (voor contrast) |
+| Linen | Soft Linen | Raspberry; in donkere modus wordt de sidebar donker |
+
+- **Niet beïnvloed:** dienstkleuren, statuskleuren (succes, waarschuwing, fout) en grafiekkleuren veranderen nooit mee.
+- **Opslag:** voorlopig in de browser. Vanaf fase 3 per gebruiker in de database, zodat de keuze op elk apparaat terugkomt.
+- **Techniek:** het attribuut `data-scheme` op `<html>` overschrijft alleen de sidebar- en accenttokens (`globals.css`).
 
 ## Grafieken
 

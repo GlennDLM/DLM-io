@@ -9,6 +9,7 @@
 > - Huisstijl volgens het brandbook doorgevoerd (kleuren, kleurgebruik, woordmerk, beeldmerk, vormen, Lufga met terugvaloptie): zie `docs/HUISSTIJL.md`.
 > - Transfertool (§19.2) wordt gebouwd op **transfer.deleomedia.nl** (fase 8).
 > - Code-repository: GitHub `GlennDLM/DLM-io`.
+> - **Kleuren:** iedere gebruiker kiest een eigen kleurindeling voor de persoonlijke interface. Gezamenlijke, dienstgebonden onderdelen houden altijd de dienstkleur: social & advertising = roze, web, AI & performance = blauw, content & branding = oranje (`docs/HUISSTIJL.md`).
 > - **Hoofdmenu bewust klein (besluit 1 december 2026):** maximaal ~10 hoofdonderdelen (Dashboard, Mijn werk, Klanten, Sales, Projecten, Planning & uren, Werkplekken, Rapportages, Financiën, Team), met Tools en Instellingen apart. De volledige structuur uit §33 zit hieronder als subonderdelen of tabbladen. Standaard toont het menu alleen wat werkt.
 
 ## 1. Algemene opdracht
