@@ -21,6 +21,7 @@ Hosting is nog niet gekozen. De applicatie draait op iedere Node 20+-omgeving me
 prisma/                 schema, migraties, seed (basisgegevens, geen testdata)
 src/app/(app)/          alles binnen de applicatieshell (sidebar + bovenbalk)
   (modules)/            gebouwde modules – één map per module
+  ontwerp/              designsysteem en visuele ontwerpen (alleen ontwikkel/test, fictieve gegevens)
   [...slug]/            nette "gepland in fase X"-pagina voor nog niet gebouwde modules
 src/app/api/            API-routes (nu: /api/health)
 src/components/ui/      herbruikbare componenten (knop, velden, kaart, tabel, badge, melding, dialoog…)
@@ -35,6 +36,9 @@ docs/                   masterplan, architectuur, fase-rapporten
 **Nieuwe module toevoegen:** (1) zet de status in `src/lib/navigation.ts` op `beschikbaar`, (2) maak `src/app/(app)/(modules)/<module>/page.tsx`, (3) server actions in `actions.ts` naast de pagina, Zod-schema in `schema.ts`, (4) migratie voor nieuwe tabellen. De hoofdstructuur hoeft niet te veranderen.
 
 ## 3. Conventies in code
+
+- **Designsysteem:** nieuwe schermen gebruiken uitsluitend componenten uit `src/components/ui/` (knop, velden, dropdown, modal, zijpaneel, tabbladen, tooltip, filters, zoekveld, schakelaar, avatar, voortgang, widget, grafieken, tabel, statuslabel, lege toestand, skeleton, meldingen, bevestiging). Overzicht en voorbeelden: `/ontwerp`.
+- **Grafieken:** maximaal 3 reeksen in vaste kleurvolgorde (`--series-1..3`, CVD-gevalideerd voor licht en donker), één y-as, legenda bij ≥ 2 reeksen, tooltip en tabelweergave altijd aanwezig, ontbrekende waarden nooit als 0.
 
 - Alle tekst in de interface Nederlands; code (variabelen, modellen) Engels.
 - Iedere mutatie is een **server action** die een `ActionResult` teruggeeft (`ok`, `message`, `fieldErrors`). Formulieren gebruiken `useFormAction`, dat automatisch meldingen toont en invoer behoudt bij fouten.
@@ -60,13 +64,13 @@ docs/                   masterplan, architectuur, fase-rapporten
 
 | Laag | Maatregel | Fase |
 |---|---|---|
-| Transport | Alleen HTTPS in productie, HSTS | 18 (config), hosting |
+| Transport | Alleen HTTPS in productie, HSTS | 20 (config), hosting |
 | Authenticatie | Uitnodiging per e-mail (geen openbare registratie), sterke wachtwoorden (gehasht met Argon2id), 2FA (TOTP), sessies in database met intrekking | 2 |
 | Autorisatie | Rechten per onderdeel × handeling × bereik; gecontroleerd in iedere server action en query (`requirePermission`). Middleware is alleen een eerste filter, nooit de enige controle. | 2 |
 | Invoer | Zod-validatie op de server voor iedere mutatie; externe links alleen `https://` | 1 ✓ |
 | Logging | Append-only auditlog | 1 ✓ |
 | Geheimen | Alleen in omgevingsvariabelen/secret store, nooit in de database als platte tekst of in git; `.env` staat in `.gitignore` | 1 ✓ |
-| Externe accountgegevens | Niet in het CRM; koppeling met wachtwoordmanager | 16 |
+| Externe accountgegevens | Niet in het CRM; koppeling met wachtwoordmanager | 18 |
 | Indexering | `noindex, nofollow` op de hele applicatie | 1 ✓ |
 
 > **Belangrijk:** tot fase 2 is er nog geen login. De applicatie mag tot die tijd **niet publiek bereikbaar** worden gezet – alleen lokaal of achter een afgeschermde testomgeving.
@@ -86,8 +90,8 @@ Omgevingsvariabelen worden bij opstarten gevalideerd (`src/lib/env.ts`); ontbree
 - Dagelijkse volledige back-up (`pg_dump`, versleuteld) + continue WAL-archivering voor point-in-time recovery, opgeslagen bij een **andere** EU-provider dan de applicatie.
 - Bewaren: 14 dagelijkse, 8 wekelijkse, 12 maandelijkse.
 - **Maandelijkse hersteltest** naar een losse database, vastgelegd in het logboek. Een back-up die niet getest is, telt niet.
-- Bestanden (fase 11) krijgen versiebeheer en een eigen back-upschema bij de opslagprovider.
+- Bestanden (fase 13) krijgen versiebeheer en een eigen back-upschema bij de opslagprovider.
 
 ## 9. AVG
 
-Dataminimalisatie (alleen gegevens die nodig zijn), bewaartermijnen per gegevenssoort, verwijderprocedure via prullenbak → definitief verwijderen na termijn, geen medische gegevens in het systeem, verwerkersovereenkomsten met hosting- en koppelingspartijen, inzage/export per persoon mogelijk (fase 14/18).
+Dataminimalisatie (alleen gegevens die nodig zijn), bewaartermijnen per gegevenssoort, verwijderprocedure via prullenbak → definitief verwijderen na termijn, geen medische gegevens in het systeem, verwerkersovereenkomsten met hosting- en koppelingspartijen, inzage/export per persoon mogelijk (fase 16/20).

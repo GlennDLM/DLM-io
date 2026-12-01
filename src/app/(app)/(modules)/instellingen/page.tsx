@@ -29,7 +29,7 @@ export default async function SettingsPage() {
           <CardBody><CompanyForm settings={settings} /></CardBody>
         </Card>
         <div className="space-y-6">
-          <Card>
+          <Card id="tools" className="scroll-mt-20">
             <CardHeader title="Tools" description="Externe hulpmiddelen die in het menu onder Tools verschijnen. Ze blijven extern draaien en openen in een nieuw tabblad." />
             <CardBody><ToolsManager tools={tools} /></CardBody>
           </Card>

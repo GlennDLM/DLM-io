@@ -1,42 +1,113 @@
-# Fase 1 – Technisch fundament (+ designsysteem en Tools)
+# Fase 1 – Technisch fundament en definitief designsysteem
 
-**Status:** gebouwd en getest – ter beoordeling. Nog niet als "afgerond" gemarkeerd in de roadmap tot de opdrachtgever akkoord geeft.
+**Masterplan:** versie 2 (20 fases), §36 fase 1.
+**Status:** gebouwd en getest. In de roadmap staat de fase pas op "afgerond" als de opdrachtgever akkoord geeft.
 
-## Doel
-Een solide basis waarop alle toekomstige modules aansluiten, inclusief de definitieve vormgeving.
+## 1. Inventarisatie
+Ik ben uitgegaan van het fundament uit de eerste oplevering (v0.1.0). Ten opzichte van masterplan v2 ontbraken nog:
+- de nieuwe menu-indeling (§33);
+- een aantal designcomponenten (§2.2);
+- meldingencentrum, gebruikersmenu, snelle acties en persoonlijke voorkeuren (§2.3);
+- visuele ontwerpen voor dashboard, klantkaart, tabellen, formulieren en projectpagina's.
 
-## Gebouwde functionaliteit
-- **Applicatieshell:** inklapbare sidebar (stand wordt onthouden), mobiel schuifmenu, compacte bovenbalk, omgevingslabel, overslaan-naar-inhoud-link.
-- **Navigatie** volgens het masterplan, vanuit één centraal moduleregister. Nog niet gebouwde modules staan gedempt in het menu met hun fase (bijv. "F4") en openen een eerlijke "gepland in fase X"-pagina – geen nepschermen.
-- **Tools-sectie** in het menu, beheerbaar in Instellingen. **qr.deleomedia.nl** is als eerste tool toegevoegd; tools openen in een nieuw tabblad.
-- **Universele zoekfunctie** (Ctrl/⌘ K, pijltjes + Enter): doorzoekt nu modules en tools; klanten/projecten/taken volgen zodra die modules bestaan.
-- **Licht / donker / systeemthema**, zonder witte flits bij laden.
-- **Designsysteem:** tokens voor kleuren (licht en donker), typografie, en componenten: knop, tekst-/keuze-/tekstvakvelden met label/hint/fout, kaart, kerncijfertegel, statuslabel, tabel met lege toestand, lege toestand, skeleton, meldingen (toasts), bevestigingsvenster, paginakop met kruimelpad.
-- **Instellingen:** bedrijfsgegevens (naam, KvK, btw-nummer, adres, standaard btw-tarief, standaard werkuren) met server-side validatie en normalisatie (postcode → "9711 AB", btw-nummer in hoofdletters).
-- **Wijzigingshistorie** op de instellingenpagina, gevoed door het append-only auditlog.
-- **Foutafhandeling:** foutpagina met opnieuw-proberen, globale fallback, laadstatussen, echte 404-status voor onbekende routes.
-- **Nederlandse opmaak:** euro's (centen, excl. btw), datums en tijden in Europe/Amsterdam, uren.
-- **Gezondheidscontrole** `GET /api/health` voor monitoring.
+Die zijn nu toegevoegd.
 
-## Database
-Migratie `fundament`: `company_settings` (één rij), `external_tools` (soft delete), `audit_logs` (append-only via trigger).
+## 2. Gebouwde functionaliteit
 
-## Pagina's
-`/` Dashboard (roadmapstatus + beschikbare onderdelen; geen fictieve cijfers) · `/instellingen` · `/<module>` geplande modules · `/niet-gevonden` · `/api/health`.
+### Applicatiestructuur (§2.3)
+- **Sidebar:** vast en inklapbaar, met inklapbare secties. Alle standen worden onthouden.
+- **Menu:** de volledige indeling uit §33, in 8 secties. Modules die nog niet gebouwd zijn tonen hun fase (bijv. "F12C") en openen een duidelijke "gepland"-pagina.
+- **Tools:** een eigen menusectie met beheerbare externe tools, waaronder qr.deleomedia.nl.
+- **Bovenbalk:**
+  - universele zoekfunctie (Ctrl/⌘ K);
+  - knop **Nieuw** voor snelle acties. Acties die nog niet bestaan, zoals "Losse uren registreren", staan zichtbaar uitgeschakeld met hun fase;
+  - **meldingencentrum** met een eerlijke lege toestand: meldingen komen vanaf fase 5;
+  - **gebruikersmenu** met persoonlijke voorkeuren: thema (systeem, licht of donker) en geplande modules tonen of verbergen.
+- **Overig:** kruimelpaden en een omgevingslabel.
 
-## Tests en resultaten
-- `npm test` – 7 unit-tests (opmaak, tijdzone incl. zomer-/wintertijd, validatie KvK/btw/postcode/https): **geslaagd**.
-- `npm run typecheck`, `npm run lint`, `npm run build`: **geslaagd**.
-- `tests/e2e/smoke.mjs` (Playwright, productiebuild) – **alle 10 controles geslaagd**: dashboard + tool in menu · geplande module · zoekfunctie · validatie per veld · invoer blijft behouden na fout · opslaan persistent + genormaliseerd + gelogd · tool toevoegen (https afgedwongen) en direct in menu · tool verwijderen met bevestiging · donker thema en ingeklapte sidebar onthouden · mobiel zonder horizontale scroll + menu · 404-status.
-- Handmatig: auditlog weigert `UPDATE`/`DELETE` op databaseniveau.
-- Tijdens het testen gevonden en opgelost: React 19 wiste formuliervelden na een validatiefout → opgelost met `useFormAction`.
+### Designsysteem (§2.2)
+Alle componenten staan in `src/components/ui/` en zijn te bekijken op `/ontwerp`:
+- **Bediening en formulieren:** knoppen (4 varianten, 2 maten, laadstatus), formuliervelden met label, hint en fout, selectievelden, checkbox en schakelaar, zoekveld, filterknoppen, filterbalk en gesegmenteerde keuze.
+- **Popups en navigatie:** dropdownmenu met toetsenbordbediening, modal, zijpaneel, bevestigingsvenster, tabbladen (toetsenbord en mobiel scrollend) en tooltip.
+- **Weergave van gegevens:** statuslabels, avatars, voortgangsbalk, kaart, kerncijfertegel, dashboardwidget, tabel, lege toestand, skeleton en meldingen (toasts).
+- **Grafieken:** lijngrafiek met crosshair-tooltip, staafgrafiek en sparkline.
+  - Het palet is gevalideerd op kleurenblindheid in licht én donker thema.
+  - Er is één y-as, een legenda en altijd een tabelweergave.
+  - Ontbrekende gegevens worden niet als nul getoond.
+  - De grafieken schalen mee met de breedte, zodat tekst leesbaar blijft.
 
-## Beperkingen en openstaande punten
-1. **Nog geen login (fase 2).** Niet publiek online zetten. Het auditlog vermeldt tot dan "Systeem (ontwikkelomgeving)".
-2. **Huisstijl:** logo en officiële kleuren van De Leo Media ontbreken; nu een rustige neutrale basis met donkerblauw accent. Aanpassen = alleen tokens in `globals.css` en het logo in de sidebar.
-3. **Transfertool:** URL nog onbekend – toe te voegen via Instellingen → Tools.
-4. **Hosting en back-ups** nog te kiezen; strategie staat in `docs/ARCHITECTUUR.md` §8.
-5. Beslispunt: Rianne als *Medewerker + aanvullende rol Teamlead* (voorstel) of als basisrol Teamlead.
+### Visuele ontwerpen (`/ontwerp`)
+Deze pagina is alleen zichtbaar in de ontwikkel- en testomgeving en draagt een duidelijke vermelding "fictieve gegevens" (regel 10). Hij bevat:
+1. **Componenten:** alle bouwstenen, interactief.
+2. **Dashboard (Serena):** kerncijfers met trend, omzetontwikkeling (omzet versus MRR), "Heeft aandacht nodig", teamcapaciteit, inbox losse uren van Arshed en nieuwe klanten per maand.
+3. **Klantkaart:** kop met status en diensten, tabbladen, klantgezondheid met zichtbare redenen, verantwoordelijk team, contactpersonen en klantlogboek.
+4. **Tabel & filters:** klantenlijst met werkende zoekfunctie, filters, lege toestand en kolommen die op mobiel verdwijnen.
+5. **Formulier:** "Losse uren registreren" met de velden uit §16.1 en het statusverloop uit §16.5.
+6. **Projectpagina:** projectkop, fasebalk, takenbord, urenbudget en volgende mijlpaal.
 
-## Gebruik
-Zie `README.md` voor installatie. Instellingen → Bedrijfsgegevens invullen; Instellingen → Tools voor QR-generator, transfertool en andere hulpmiddelen.
+### Al eerder gebouwd en behouden
+- Instellingen (bedrijfsgegevens) met wijzigingshistorie.
+- Toolbeheer.
+- Auditlog dat alleen kan groeien (afgedwongen door een databasetrigger).
+- Soft delete.
+- Nederlandse opmaak.
+- Foutpagina's en echte 404's.
+- `/api/health`.
+
+## 3. Database
+Geen wijzigingen ten opzichte van de migratie `fundament`. Bestaande gegevens zijn behouden.
+
+## 4. Nieuwe en gewijzigde bestanden
+- **Nieuw:**
+  - `src/components/ui/`: dropdown-menu, modal (modal en zijpaneel), tabs, tooltip, controls, avatar, progress, widget, chart en use-dismiss;
+  - `src/components/layout/`: preferences en topbar-menus;
+  - `src/app/(app)/ontwerp/`: page, showcase en demo-data;
+  - `docs/archief-masterplan-v1.md`.
+- **Gewijzigd:**
+  - `src/lib/navigation.ts` (indeling v2 en 20 fases) en `src/lib/icons.ts`;
+  - sidebar en app-shell;
+  - `globals.css` (grafiektokens);
+  - `confirm-dialog.tsx` (toegankelijke naam);
+  - `middleware.ts`;
+  - instellingenpagina (anker `#tools`);
+  - `docs/MASTERPLAN.md` (v2), `docs/ARCHITECTUUR.md` en deze oplevering.
+- **Verwijderd:** `theme-toggle.tsx`; het thema zit nu in het gebruikersmenu.
+
+## 5. Tests en resultaten
+- `npm run typecheck`, `npm run lint` en `npm run build`: **geslaagd**.
+- `npm test`: 7 unit-tests: **geslaagd**.
+- `tests/e2e/smoke.mjs` (Playwright, op de productiebuild): **alle 14 controles geslaagd**:
+  1. dashboard met tool in het menu;
+  2. geplande module;
+  3. zoekfunctie;
+  4. validatie per veld, waarbij invoer behouden blijft;
+  5. opslaan wordt bewaard, genormaliseerd en gelogd;
+  6. tool toevoegen;
+  7. tool verwijderen;
+  8. snelle acties en meldingencentrum;
+  9. thema- en menuvoorkeuren;
+  10. voorkeuren blijven bewaard na herladen;
+  11. alle ontwerptabbladen, inclusief filters en lege toestand;
+  12. modal en zijpaneel openen en sluiten met Esc;
+  13. mobiel zonder horizontale scroll, ook voor de ontwerppagina;
+  14. 404-status.
+- **Grafiekpalet:** gecontroleerd met de validator in licht en donker thema. Alle harde controles slagen. In licht thema liggen twee kleuren onder 3:1 contrast; de verplichte compensatie (legenda en tabelweergave) is aanwezig.
+- **Gevonden en opgelost:**
+  - dialogen hadden geen toegankelijke naam voor schermlezers;
+  - de y-as van grafieken was te ruim geschaald;
+  - tekst in smalle grafieken was te klein;
+  - overlappende avatars knipten de initialen af.
+
+## 6. Beperkingen en openstaande punten
+1. **Er is nog geen login (fase 2).** Zet de app niet publiek online. Persoonlijke voorkeuren staan tot fase 3 in de browser.
+2. **Huisstijl:** het logo en de officiële kleuren ontbreken. deleomedia.nl is vanuit de ontwikkelomgeving niet bereikbaar, dus aanleveren is nodig. Aanpassen gebeurt op één plek: de tokens in `globals.css` en het logo in de sidebar.
+3. **Transfertool:** de URL is onbekend. Toevoegen kan via Instellingen → Tools. Volledig toolbeheer (categorieën, rollen, favorieten, tonen binnen het systeem) volgt in fase 8.
+4. **Hosting en back-ups** moeten nog gekozen worden; zie de architectuurdocumentatie §8.
+
+## 7. Gebruik
+- **Ontwerpen bekijken:** gebruikersmenu → *Designsysteem & ontwerpen*, of ga naar `/ontwerp`.
+- **Voorkeuren:** via het gebruikersmenu (rechtsboven).
+- **Bedrijfsgegevens en tools:** via Instellingen.
+
+## 8. Voortgang masterplan
+Fase 1 van 20 is gebouwd en wacht op akkoord. Fase 2 (authenticatie, rollen en rechten) start pas na expliciete opdracht.

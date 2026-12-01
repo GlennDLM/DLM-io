@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.2.0] – 2026-12-01 – Fase 1 bijgewerkt naar masterplan v2
+
+### Toegevoegd
+- Masterplan v2 (20 fases) als vaste bron; v1 gearchiveerd.
+- Menu-indeling volgens masterplan v2 §33, met inklapbare secties en optie om geplande modules te verbergen.
+- Bovenbalk: snelle acties ("Nieuw"), meldingencentrum, gebruikersmenu met persoonlijke voorkeuren (thema, geplande modules).
+- Designsysteem uitgebreid: dropdown, modal, zijpaneel, tabbladen, tooltip, zoekveld, filters, gesegmenteerde keuze, schakelaar, checkbox, avatar, voortgang, dashboardwidget, lijn-/staafgrafiek en sparkline (CVD-gevalideerd palet, tabelweergave).
+- Ontwerppagina `/ontwerp` (alleen ontwikkel/test, fictieve gegevens) met ontwerpen voor dashboard, klantkaart, tabel & filters, formulier (losse uren) en projectpagina.
+
+### Gewijzigd
+- Thema-instelling verplaatst naar het gebruikersmenu.
+- Faseverwijzingen in documentatie en interface aangepast aan 20 fases.
+
+### Opgelost
+- Dialogen kregen een toegankelijke naam (schermlezers).
+
 ## [0.1.0] – 2026-12-01 – Fase 1: technisch fundament
 
 ### Toegevoegd

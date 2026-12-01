@@ -6,7 +6,7 @@ import { ALL_MODULES } from "@/lib/navigation";
  * (ook wanneer de pagina gestreamd wordt). Fase 2 voegt hier de sessiecontrole toe;
  * de definitieve rechtencontrole blijft daarnaast altijd in iedere server action / query.
  */
-const KNOWN = new Set(ALL_MODULES.map((m) => m.href));
+const KNOWN = new Set([...ALL_MODULES.map((m) => m.href), "/ontwerp"]);
 
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;

@@ -2,16 +2,15 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ExternalLink, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { ChevronDown, ExternalLink, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { usePreferences } from "./preferences";
 import { NAV_SECTIONS, findModuleByHref } from "@/lib/navigation";
 import { iconFor, ICONS } from "@/lib/icons";
 import { cn } from "@/lib/cn";
 import type { SidebarTool } from "./types";
 
-export function Sidebar({ collapsed, onToggleCollapsed, mobileOpen, onCloseMobile, tools, showPlanned }: {
-  collapsed: boolean; onToggleCollapsed: () => void; mobileOpen: boolean; onCloseMobile: () => void;
-  tools: SidebarTool[]; showPlanned: boolean;
-}) {
+export function Sidebar({ mobileOpen, onCloseMobile, tools }: { mobileOpen: boolean; onCloseMobile: () => void; tools: SidebarTool[] }) {
+  const { sidebarCollapsed: collapsed, toggleSidebar: onToggleCollapsed, showPlanned, collapsedSections, toggleSection } = usePreferences();
   const pathname = usePathname();
   const active = findModuleByHref(pathname);
   const narrow = collapsed && !mobileOpen; // op mobiel altijd volledige breedte
@@ -44,64 +43,57 @@ export function Sidebar({ collapsed, onToggleCollapsed, mobileOpen, onCloseMobil
 
         <nav aria-label="Hoofdmenu" className="flex-1 overflow-y-auto overflow-x-hidden py-3">
           {NAV_SECTIONS.map((section) => {
-            const modules = section.modules.filter((x) => showPlanned || x.status === "beschikbaar");
-            const toolsHere = section.key === "bedrijfsvoering"; // Tools-sectie direct na Bedrijfsvoering
+            const modules = section.modules.filter((x) => showPlanned || x.status === "beschikbaar" || active?.key === x.key);
+            const isTools = section.key === "tools";
+            if (modules.length === 0 && !(isTools && tools.length)) return null;
+            const sectionOpen = narrow || !collapsedSections.includes(section.key) || modules.some((x) => x.key === active?.key);
             return (
-              <div key={section.key}>
-                {modules.length > 0 && (
-                  <div className="mb-3">
-                    {!narrow ? (
-                      <p className="px-4 pb-1 text-[10.5px] font-semibold uppercase tracking-wider text-subtle">{section.label}</p>
-                    ) : (
-                      <div className="mx-3 mb-1 border-t border-border first:hidden" />
-                    )}
-                    <ul className="px-2">
-                      {modules.map((mod) => {
-                        const Icon = ICONS[mod.icon];
-                        const isActive = active?.key === mod.key;
-                        const planned = mod.status === "gepland";
-                        return (
-                          <li key={mod.key}>
-                            <Link href={mod.href} onClick={onCloseMobile} title={narrow ? `${mod.label}${planned ? ` (fase ${mod.phase})` : ""}` : undefined}
-                              aria-current={isActive ? "page" : undefined}
-                              className={cn(
-                                "group flex h-8 items-center gap-2.5 rounded-md text-[13px] transition-colors",
-                                narrow ? "justify-center px-0" : "px-2.5",
-                                isActive ? "bg-accent-soft text-accent font-medium" : planned ? "text-subtle hover:bg-surface-2 hover:text-muted" : "text-muted hover:bg-surface-2 hover:text-text",
-                              )}>
-                              <Icon className="size-4 shrink-0" aria-hidden />
-                              {!narrow && <span className="flex-1 truncate">{mod.label}</span>}
-                              {!narrow && planned && <span className="text-[10px] font-medium text-subtle tabular">F{mod.phase}</span>}
-                            </Link>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </div>
+              <div key={section.key} className="mb-2">
+                {!narrow ? (
+                  <button type="button" onClick={() => toggleSection(section.key)} aria-expanded={sectionOpen}
+                    className="group flex w-full items-center justify-between px-4 pb-1 pt-1 text-[10.5px] font-semibold uppercase tracking-wider text-subtle hover:text-muted">
+                    {section.label}
+                    <ChevronDown className={cn("size-3 transition-transform", !sectionOpen && "-rotate-90")} aria-hidden />
+                  </button>
+                ) : (
+                  <div className="mx-3 mb-1 border-t border-border" />
                 )}
-                {toolsHere && tools.length > 0 && (
-                  <div className="mb-3">
-                    {!narrow ? (
-                      <p className="px-4 pb-1 text-[10.5px] font-semibold uppercase tracking-wider text-subtle">Tools</p>
-                    ) : (
-                      <div className="mx-3 mb-1 border-t border-border" />
-                    )}
-                    <ul className="px-2">
-                      {tools.map((t) => {
-                        const Icon = iconFor(t.icon);
-                        return (
-                          <li key={t.id}>
-                            <a href={t.url} target="_blank" rel="noopener noreferrer" title={narrow ? t.name : t.description ?? undefined}
-                              className={cn("group flex h-8 items-center gap-2.5 rounded-md text-[13px] text-muted transition-colors hover:bg-surface-2 hover:text-text", narrow ? "justify-center" : "px-2.5")}>
-                              <Icon className="size-4 shrink-0" aria-hidden />
-                              {!narrow && <span className="flex-1 truncate">{t.name}</span>}
-                              {!narrow && <ExternalLink className="size-3 text-subtle opacity-0 group-hover:opacity-100" aria-label="opent in nieuw tabblad" />}
-                            </a>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </div>
+                {sectionOpen && (
+                  <ul className="px-2">
+                    {isTools && tools.map((t) => {
+                      const Icon = iconFor(t.icon);
+                      return (
+                        <li key={t.id}>
+                          <a href={t.url} target="_blank" rel="noopener noreferrer" title={narrow ? t.name : t.description ?? undefined}
+                            className={cn("group flex h-8 items-center gap-2.5 rounded-md text-[13px] text-muted transition-colors hover:bg-surface-2 hover:text-text", narrow ? "justify-center" : "px-2.5")}>
+                            <Icon className="size-4 shrink-0" aria-hidden />
+                            {!narrow && <span className="flex-1 truncate">{t.name}</span>}
+                            {!narrow && <ExternalLink className="size-3 text-subtle opacity-0 group-hover:opacity-100" aria-label="opent in nieuw tabblad" />}
+                          </a>
+                        </li>
+                      );
+                    })}
+                    {modules.map((mod) => {
+                      const Icon = ICONS[mod.icon];
+                      const isActive = active?.key === mod.key;
+                      const planned = mod.status === "gepland";
+                      return (
+                        <li key={mod.key}>
+                          <Link href={mod.href} onClick={onCloseMobile} title={narrow ? `${mod.label}${planned ? ` (fase ${mod.phase})` : ""}` : undefined}
+                            aria-current={isActive ? "page" : undefined}
+                            className={cn(
+                              "group flex h-8 items-center gap-2.5 rounded-md text-[13px] transition-colors",
+                              narrow ? "justify-center px-0" : "px-2.5",
+                              isActive ? "bg-accent-soft text-accent font-medium" : planned ? "text-subtle hover:bg-surface-2 hover:text-muted" : "text-muted hover:bg-surface-2 hover:text-text",
+                            )}>
+                            <Icon className="size-4 shrink-0" aria-hidden />
+                            {!narrow && <span className="flex-1 truncate">{mod.label}</span>}
+                            {!narrow && planned && <span className="text-[10px] font-medium text-subtle tabular">F{mod.phase}</span>}
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
                 )}
               </div>
             );
