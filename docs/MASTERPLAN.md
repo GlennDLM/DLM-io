@@ -5,7 +5,11 @@
 > **Vastgelegde besluiten bij versie 2**
 > - Rianne Schaper: basisrol *Medewerker* + aanvullende rol *Teamlead marketing* (§3).
 > - Technische stack gekozen in fase 1: zie `docs/ARCHITECTUUR.md`.
-> - Huisstijl: definitieve kleuren en logo nog aan te leveren; tokens staan centraal in `src/app/globals.css`.
+> - Fase 1 akkoord gegeven op 1 december 2026.
+> - Huisstijl volgens het brandbook doorgevoerd (kleuren, kleurgebruik, woordmerk, beeldmerk, vormen, Lufga met terugvaloptie): zie `docs/HUISSTIJL.md`.
+> - Transfertool (§19.2) wordt gebouwd op **transfer.deleomedia.nl** (fase 8).
+> - Code-repository: GitHub `GlennDLM/DLM-io`.
+> - **Hoofdmenu bewust klein (besluit 1 december 2026):** maximaal ~10 hoofdonderdelen (Dashboard, Mijn werk, Klanten, Sales, Projecten, Planning & uren, Werkplekken, Rapportages, Financiën, Team), met Tools en Instellingen apart. De volledige structuur uit §33 zit hieronder als subonderdelen of tabbladen. Standaard toont het menu alleen wat werkt.
 
 ## 1. Algemene opdracht
 

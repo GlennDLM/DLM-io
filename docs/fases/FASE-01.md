@@ -1,7 +1,7 @@
 # Fase 1 – Technisch fundament en definitief designsysteem
 
 **Masterplan:** versie 2 (20 fases), §36 fase 1.
-**Status:** gebouwd en getest. In de roadmap staat de fase pas op "afgerond" als de opdrachtgever akkoord geeft.
+**Status:** afgerond. Akkoord van de opdrachtgever op 1 december 2026. Daarna is de huisstijl doorgevoerd (zie §9).
 
 ## 1. Inventarisatie
 Ik ben uitgegaan van het fundament uit de eerste oplevering (v0.1.0). Ten opzichte van masterplan v2 ontbraken nog:
@@ -100,8 +100,8 @@ Geen wijzigingen ten opzichte van de migratie `fundament`. Bestaande gegevens zi
 
 ## 6. Beperkingen en openstaande punten
 1. **Er is nog geen login (fase 2).** Zet de app niet publiek online. Persoonlijke voorkeuren staan tot fase 3 in de browser.
-2. **Huisstijl:** het logo en de officiële kleuren ontbreken. deleomedia.nl is vanuit de ontwikkelomgeving niet bereikbaar, dus aanleveren is nodig. Aanpassen gebeurt op één plek: de tokens in `globals.css` en het logo in de sidebar.
-3. **Transfertool:** de URL is onbekend. Toevoegen kan via Instellingen → Tools. Volledig toolbeheer (categorieën, rollen, favorieten, tonen binnen het systeem) volgt in fase 8.
+2. **Huisstijl:** doorgevoerd volgens het brandbook (zie §9). Lufga is een commercieel lettertype; tot de licentiebestanden zijn geplaatst, valt de app terug op Outfit.
+3. **Transfertool:** wordt gebouwd op transfer.deleomedia.nl in fase 8. Pas als hij live is, komt hij in het menu.
 4. **Hosting en back-ups** moeten nog gekozen worden; zie de architectuurdocumentatie §8.
 
 ## 7. Gebruik
@@ -110,4 +110,26 @@ Geen wijzigingen ten opzichte van de migratie `fundament`. Bestaande gegevens zi
 - **Bedrijfsgegevens en tools:** via Instellingen.
 
 ## 8. Voortgang masterplan
-Fase 1 van 20 is gebouwd en wacht op akkoord. Fase 2 (authenticatie, rollen en rechten) start pas na expliciete opdracht.
+Fase 1 van 20 is afgerond. Fase 2 (authenticatie, rollen en rechten) start pas na expliciete opdracht.
+
+## 9. Huisstijl doorgevoerd (na akkoord)
+- **Tokens:** alle design tokens zijn omgezet naar het brandbook.
+  - Licht: Cotton als achtergrond, Prussian Blue als tekst, Raspberry als accent.
+  - Donker: Prussian-tinten met tekst in Soft Linen.
+- **Sidebar:** in Prussian Blue, met het officiële woordmerk. Ingeklapt toont hij het beeldmerk. Het actieve item is Berry Crush, de toegestane combinatie volgens het brandbook.
+- **Logo en icoon:** het woordmerk bestaat uit de exacte vectorpaden uit het brandbook. Het beeldmerk werkt als kleurbaar masker, en de favicon en het app-icoon zijn Berry op Prussian.
+- **Merkelementen:** een merkbanner op het dashboard (Raspberry met patroon en "stijlelement"-vorm) en een gemerkte 404-pagina en "gepland"-pagina.
+- **Vakgebiedkleuren als labels:** social & advertising, web & performance en content & branding, zoals op de website.
+- **Grafiekpalet:** gebaseerd op de merkkleuren en opnieuw gevalideerd op kleurenblindheid, in licht en donker.
+- **Huisstijl-tabblad op `/ontwerp`:** logo, beeldmerk, kleuren, kleurgebruik (toegestaan en niet toegestaan), typografie en vormen.
+- **Zoekfunctie:** treffers in de naam staan nu boven treffers in de omschrijving, zodat Enter altijd het verwachte resultaat opent.
+- **Tests:** alle 14 end-to-end-controles drie keer achter elkaar geslaagd, plus typecheck, lint, unit-tests en build.
+- **Documentatie:** `docs/HUISSTIJL.md`.
+
+## 10. Menu vereenvoudigd (na feedback)
+- **Kleiner hoofdmenu:** maximaal ~10 hoofdonderdelen in plaats van 45 items. Alle onderdelen uit §33 bestaan nog, maar als subonderdelen van hun hoofdonderdeel.
+- **Standaard alleen wat werkt:** nu zijn dat Dashboard, Tools (met de QR-generator, uitklapbaar) en Instellingen. Geplande onderdelen kun je tonen via het gebruikersmenu.
+- **Rustiger opmaak:** grotere items, geen sectiekoppen en geen fase-codes. Bovenaan staat een logoblok met het beeldmerk (Prussian op Peach) en het woordmerk.
+- **"Gepland"-pagina's:** een hoofdonderdeel toont welke subonderdelen eronder komen. Subonderdelen hebben een kruimelpad terug naar het hoofdonderdeel.
+- **Tests:** de end-to-end test is aangepast en uitgebreid (het menu toont standaard 2 items en maximaal 12 als geplande onderdelen aan staan). Typecheck, lint, unit-tests en build slagen.
+- **Open punt:** in ongeveer 1 op de 4 geautomatiseerde testruns staat het instellingenformulier na client-navigatie kort dubbel in de pagina. Handmatig (12 pogingen) en bij koude starts was het niet te reproduceren. Dit wordt aan het begin van fase 2 onderzocht.

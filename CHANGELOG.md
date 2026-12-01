@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.3.0] – 2026-12-01 – Fase 1 afgerond, huisstijl doorgevoerd
+
+### Toegevoegd
+- Huisstijl volgens het brandbook: kleuren, kleurgebruik, woordmerk (vector), beeldmerk, patroon en "stijlelement"-vorm (`rounded-leaf`).
+- Merkbanner op het dashboard, gemerkte 404-pagina en "gepland"-pagina, favicon en app-icoon.
+- Vakgebiedkleuren als labels (social & advertising, web & performance, content & branding).
+- Tabblad "Huisstijl" op `/ontwerp`; documentatie in `docs/HUISSTIJL.md`.
+
+### Gewijzigd
+- Hoofdmenu vereenvoudigd: max. ~10 hoofdonderdelen, standaard alleen werkende onderdelen; subonderdelen binnen hun hoofdonderdeel.
+- Sidebar in Prussian Blue, rustige opmaak met logoblok.
+- Lettertype Lufga (lokaal), met Outfit als terugvaloptie.
+- Grafiekpalet gebaseerd op de merkkleuren (gevalideerd, licht en donker).
+- Zoekresultaten: treffers in de naam eerst.
+- Fase 1 gemarkeerd als afgerond in de roadmap.
+
 ## [0.2.0] – 2026-12-01 – Fase 1 bijgewerkt naar masterplan v2
 
 ### Toegevoegd

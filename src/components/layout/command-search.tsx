@@ -50,7 +50,13 @@ export function CommandSearch({ tools }: { tools: SidebarTool[] }) {
       go: () => window.open(t.url, "_blank", "noopener,noreferrer"),
     }));
     const all = [...mods, ...tls];
-    return term ? all.filter((r) => r.label.toLowerCase().includes(term) || r.sub.toLowerCase().includes(term)) : all;
+    if (!term) return all;
+    // Rangorde: naam begint met zoekterm → naam bevat zoekterm → alleen omschrijving
+    const score = (r: Result) => {
+      const l = r.label.toLowerCase();
+      return l.startsWith(term) ? 0 : l.includes(term) ? 1 : r.sub.toLowerCase().includes(term) ? 2 : 3;
+    };
+    return all.map((r) => [score(r), r] as const).filter(([sc]) => sc < 3).sort((a, b) => a[0] - b[0]).map(([, r]) => r);
   }, [q, tools, router]);
 
   const choose = (r?: Result) => { if (!r) return; setOpen(false); r.go(); };

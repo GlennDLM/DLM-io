@@ -33,7 +33,7 @@ function Shell({ children, tools, envLabel }: Props) {
     <>
       <a href="#inhoud" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[70] focus:rounded focus:bg-surface focus:px-3 focus:py-2">Naar inhoud</a>
       <Sidebar mobileOpen={mobileOpen} onCloseMobile={() => setMobileOpen(false)} tools={tools} />
-      <div className={cn("flex min-h-full flex-col transition-[padding] duration-150", sidebarCollapsed ? "lg:pl-[60px]" : "lg:pl-[248px]")}>
+      <div className={cn("flex min-h-full flex-col transition-[padding] duration-150", sidebarCollapsed ? "lg:pl-[72px]" : "lg:pl-[248px]")}>
         <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-border bg-surface/90 px-3 backdrop-blur sm:gap-3 sm:px-6">
           <button onClick={() => setMobileOpen(true)} className="rounded-md p-1.5 text-muted hover:bg-surface-2 lg:hidden" aria-label="Menu openen">
             <Menu className="size-5" />

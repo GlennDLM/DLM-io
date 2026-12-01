@@ -1,13 +1,17 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
-export type Tone = "neutral" | "accent" | "success" | "warning" | "danger";
+/** Status-tonen + vakgebiedtonen (social & advertising, web & performance, content & branding). */
+export type Tone = "neutral" | "accent" | "success" | "warning" | "danger" | "social" | "web" | "content";
 const tones: Record<Tone, string> = {
   neutral: "bg-surface-2 text-muted border-border",
   accent: "bg-accent-soft text-accent border-transparent",
   success: "bg-success-soft text-success border-transparent",
   warning: "bg-warning-soft text-warning border-transparent",
   danger: "bg-danger-soft text-danger border-transparent",
+  social: "bg-domain-social-soft text-domain-social border-transparent",
+  web: "bg-domain-web-soft text-domain-web border-transparent",
+  content: "bg-domain-content-soft text-domain-content border-transparent",
 };
 
 /** Statuslabel. Altijd tekst + kleur, nooit alleen kleur. */

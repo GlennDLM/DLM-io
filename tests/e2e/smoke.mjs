@@ -8,28 +8,37 @@ const SHOTS = process.env.SHOTS;
 const browser = await chromium.launch();
 const shot = async (page, name) => SHOTS && page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true });
 const ok = (m) => console.log("✓", m);
+const TOOL = `Rooktest-${Date.now()}`; // unieke naam per run
 
 // Desktop
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
 const page = await ctx.newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
+page.on("console", (m) => { if (m.type() === "error") console.log("[browser]", m.text().slice(0, 300)); });
 
 await page.goto(BASE + "/");
-await page.getByRole("heading", { name: "Dashboard" }).waitFor();
-assert.ok(await page.getByRole("link", { name: /QR-generator/ }).isVisible());
-ok("dashboard laadt, QR-tool staat in menu");
+await page.getByRole("heading", { name: "Welkom in de Workspace" }).waitFor();
+const nav = page.getByRole("navigation", { name: "Hoofdmenu" });
+assert.equal(await nav.getByRole("link").count(), 2, "standaard alleen werkende onderdelen (Dashboard, Instellingen)");
+await nav.getByRole("button", { name: "Tools" }).click();
+assert.ok(await nav.getByRole("link", { name: /QR-generator/ }).isVisible());
+ok("dashboard laadt; menu toont alleen werkende onderdelen; QR-tool onder Tools");
 await shot(page, "01-dashboard");
 
-await page.getByRole("navigation", { name: "Hoofdmenu" }).getByRole("link", { name: /Klanten/ }).click();
-await page.getByText("Deze module is nog niet gebouwd").waitFor();
-ok("geplande module toont eerlijke fase-melding");
+await page.goto(BASE + "/sales");
+await page.getByText("Dit onderdeel is nog niet gebouwd").waitFor();
+await page.getByRole("link", { name: /Offertes/ }).click();
+await page.getByText("Dit onderdeel is nog niet gebouwd").waitFor();
+await page.getByRole("navigation", { name: "Kruimelpad" }).getByRole("link", { name: "Sales" }).waitFor();
+ok("gepland onderdeel toont fase en subonderdelen; kruimelpad naar hoofdonderdeel");
 await shot(page, "02-gepland");
 
 await page.keyboard.press("Control+k");
 await page.getByLabel("Zoeken", { exact: true }).fill("inst");
 await page.keyboard.press("Enter");
 await page.getByRole("heading", { name: "Instellingen", level: 1 }).waitFor();
+await page.waitForLoadState("networkidle");
 ok("zoekfunctie (Ctrl+K) navigeert");
 
 // Validatie
@@ -60,21 +69,22 @@ ok("opslaan is persistent, genormaliseerd en gelogd");
 
 // Tool toevoegen en verwijderen
 await page.getByRole("button", { name: "Tool toevoegen" }).click();
-await page.getByRole("textbox", { name: "Naam", exact: true }).fill("Rooktest-tool");
+await page.getByRole("textbox", { name: "Naam", exact: true }).fill(TOOL);
 await page.getByRole("textbox", { name: "Link", exact: true }).fill("http://onveilig.example");
 await page.getByRole("button", { name: "Tool toevoegen" }).click();
 await page.getByText("Alleen beveiligde links (https://)").waitFor();
-assert.equal(await page.getByRole("textbox", { name: "Naam", exact: true }).inputValue(), "Rooktest-tool", "invoer blijft behouden na fout");
+assert.equal(await page.getByRole("textbox", { name: "Naam", exact: true }).inputValue(), TOOL, "invoer blijft behouden na fout");
 await page.getByRole("textbox", { name: "Link", exact: true }).fill("https://example.com");
 await page.getByRole("button", { name: "Tool toevoegen" }).click();
 await page.getByText("Tool toegevoegd.").waitFor();
-await page.getByRole("navigation", { name: "Hoofdmenu" }).getByRole("link", { name: /Rooktest-tool/ }).waitFor();
+await page.getByRole("navigation", { name: "Hoofdmenu" }).getByRole("button", { name: "Tools" }).click();
+await page.getByRole("navigation", { name: "Hoofdmenu" }).getByRole("link", { name: new RegExp(TOOL) }).waitFor();
 ok("tool toevoegen werkt en verschijnt direct in het menu");
 await shot(page, "04-instellingen");
-await page.getByRole("button", { name: "Rooktest-tool verwijderen" }).click();
+await page.getByRole("button", { name: `${TOOL} verwijderen` }).click();
 await page.getByRole("dialog").getByRole("button", { name: "Verwijderen" }).click();
 await page.getByText("Tool verwijderd.").waitFor();
-assert.equal(await page.getByRole("navigation", { name: "Hoofdmenu" }).getByRole("link", { name: /Rooktest-tool/ }).count(), 0);
+assert.equal(await page.getByRole("navigation", { name: "Hoofdmenu" }).getByRole("link", { name: new RegExp(TOOL) }).count(), 0);
 ok("tool verwijderen (met bevestiging) werkt");
 
 // Bovenbalk: snelle acties, meldingen, gebruikersmenu
@@ -89,32 +99,32 @@ ok("snelle acties (geplande acties uitgeschakeld met fase) en meldingencentrum")
 await page.getByRole("button", { name: "Gebruikersmenu" }).click();
 await page.getByRole("radio", { name: "Donker" }).click();
 assert.ok(await page.evaluate(() => document.documentElement.classList.contains("dark")));
-await page.getByRole("switch", { name: /Geplande modules tonen/ }).click();
+await page.getByRole("switch", { name: /Geplande onderdelen tonen/ }).click();
 await page.keyboard.press("Escape");
-assert.equal(await page.getByRole("navigation", { name: "Hoofdmenu" }).getByRole("link", { name: /Klanten/ }).count(), 0);
-ok("voorkeuren: donker thema en geplande modules verbergen");
+assert.equal(await page.getByRole("navigation", { name: "Hoofdmenu" }).getByRole("link", { name: /Klanten/ }).count(), 1);
+assert.ok(await page.getByRole("navigation", { name: "Hoofdmenu" }).getByRole("link").count() <= 12, "hoofdmenu blijft klein");
+ok("voorkeuren: donker thema en geplande onderdelen tonen (max. 12 items)");
 await shot(page, "05b-donker-alleen-beschikbaar");
 await page.getByRole("button", { name: "Gebruikersmenu" }).click();
-await page.getByRole("switch", { name: /Geplande modules tonen/ }).click();
+await page.getByRole("switch", { name: /Geplande onderdelen tonen/ }).click();
 await page.keyboard.press("Escape");
 
-// Sectie inklappen en sidebar inklappen, blijft bewaard
-await page.getByRole("navigation", { name: "Hoofdmenu" }).getByRole("button", { name: "Werkplekken" }).click();
-assert.equal(await page.getByRole("navigation", { name: "Hoofdmenu" }).getByRole("link", { name: /^Drone/ }).count(), 0);
+// Sidebar inklappen, blijft bewaard
 await page.getByRole("button", { name: "Menu inklappen" }).click();
 await page.goto(BASE + "/");
 assert.ok(await page.evaluate(() => document.documentElement.classList.contains("dark")));
 await page.getByRole("button", { name: "Menu uitklappen" }).waitFor();
-ok("donkere modus, ingeklapte sidebar en menusecties blijven bewaard");
+ok("donkere modus en ingeklapte sidebar blijven bewaard");
 await shot(page, "05-dashboard-donker-ingeklapt");
 await page.getByRole("button", { name: "Menu uitklappen" }).click();
-await page.getByRole("navigation", { name: "Hoofdmenu" }).getByRole("button", { name: "Werkplekken" }).click();
 
 // Ontwerppagina
 await page.evaluate(() => localStorage.setItem("dlm-theme", "light"));
 await page.goto(BASE + "/ontwerp");
 await page.getByText("Ontwerpvoorbeeld met fictieve gegevens.").waitFor();
-await shot(page, "08-ontwerp-componenten");
+await shot(page, "08-ontwerp-huisstijl");
+await page.getByRole("tab", { name: "Componenten" }).click();
+await shot(page, "08b-ontwerp-componenten");
 for (const [tab, name] of [["Dashboard", "09-ontwerp-dashboard"], ["Klantkaart", "10-ontwerp-klantkaart"], ["Tabel & filters", "11-ontwerp-tabel"], ["Formulier", "12-ontwerp-formulier"], ["Projectpagina", "13-ontwerp-project"]]) {
   await page.getByRole("tab", { name: tab }).click();
   await page.waitForTimeout(150);
@@ -144,7 +154,7 @@ assert.equal(overflow, false, "geen horizontale scroll op mobiel");
 await shot(mp, "06-mobiel-instellingen");
 await mp.getByRole("button", { name: "Menu openen" }).click();
 await mp.getByRole("navigation", { name: "Hoofdmenu" }).getByRole("link", { name: /Dashboard/ }).click();
-await mp.getByRole("heading", { name: "Dashboard" }).waitFor();
+await mp.getByRole("heading", { name: "Welkom in de Workspace" }).waitFor();
 ok("mobiel: geen horizontale scroll, menu werkt");
 await mp.getByRole("button", { name: "Menu openen" }).click();
 await shot(mp, "07-mobiel-menu");

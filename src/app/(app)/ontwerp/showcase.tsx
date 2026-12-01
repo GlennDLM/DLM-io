@@ -26,6 +26,15 @@ import { useToast } from "@/components/ui/toast";
 import { formatCents, formatDateLong, formatNumber } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import { DEMO } from "./demo-data";
+import { BrandMark, BrandPattern, Wordmark } from "@/components/brand/logo";
+
+/** Dienst → vakgebiedkleur, zoals op deleomedia.nl. */
+const DOMAIN: Record<string, Tone> = {
+  Marketing: "social", Ads: "social", Social: "social",
+  Web: "web", Hosting: "web", SEO: "web",
+  Content: "content", Vormgeving: "content", Drone: "content", Fotografie: "content",
+};
+const DomainBadge = ({ name }: { name: string }) => <Badge tone={DOMAIN[name] ?? "neutral"}>{name}</Badge>;
 
 const eur = (v: number) => formatCents(v * 100, { rounded: true });
 const uur = (v: number) => `${formatNumber(v)} u`;
@@ -71,6 +80,9 @@ function ComponentsTab() {
           <div className="flex flex-wrap gap-2">
             <Badge>Concept</Badge><Badge tone="accent">In behandeling</Badge><Badge tone="success" dot>Goedgekeurd</Badge>
             <Badge tone="warning" dot>Wacht op klant</Badge><Badge tone="danger" dot>Over deadline</Badge>
+          </div>
+          <div className="flex flex-wrap gap-2 pt-1">
+            <Badge tone="social">Social & advertising</Badge><Badge tone="web">Web & performance</Badge><Badge tone="content">Content & branding</Badge>
           </div>
         </Section>
         <Section title="Dropdown, tooltip en avatars">
@@ -198,7 +210,7 @@ function DashboardTab() {
               return (
                 <div key={c.team}>
                   <div className="mb-1 flex justify-between text-[13px]"><span>{c.team}</span><span className={cn("tabular", pct > 100 ? "font-medium text-danger" : "text-muted")}>{c.gepland} / {c.beschikbaar} u</span></div>
-                  <div className="h-1.5 overflow-hidden rounded-full bg-surface-2"><div className={cn("h-full rounded-full", pct > 100 ? "bg-danger" : pct > 90 ? "bg-warning" : "bg-accent")} style={{ width: `${Math.min(100, pct)}%` }} /></div>
+                  <div className="h-1.5 overflow-hidden rounded-full bg-surface-2"><div className={cn("h-full rounded-full", pct > 100 ? "bg-danger" : pct > 90 ? "bg-warning" : "bg-[var(--series-1)]")} style={{ width: `${Math.min(100, pct)}%` }} /></div>
                 </div>
               );
             })}
@@ -241,7 +253,7 @@ function ClientCardTab() {
             <div>
               <div className="flex flex-wrap items-center gap-2"><h2 className="text-lg font-semibold">{k.naam}</h2><Badge tone="success" dot>Actieve klant</Badge></div>
               <p className="mt-0.5 text-[13px] text-muted">Klant sinds januari 2025 · {k.branche} · Klantnummer K-0042</p>
-              <div className="mt-2 flex flex-wrap gap-1.5">{k.diensten.map((d) => <Badge key={d}>{d}</Badge>)}</div>
+              <div className="mt-2 flex flex-wrap gap-1.5">{k.diensten.map((d) => <DomainBadge key={d} name={d} />)}</div>
             </div>
           </div>
           <div className="flex gap-2">
@@ -329,7 +341,7 @@ function TableTab() {
         empty={<EmptyState icon={Building2} title="Geen klanten gevonden" description="Pas je zoekopdracht of filters aan." action={<Button variant="secondary" size="sm" onClick={() => { setQ(""); setFilter("alle"); }}>Filters wissen</Button>} />}
         columns={[
           { key: "naam", header: "Klant", cell: (r) => <span><span className="block font-medium">{r.naam}</span><span className="block text-xs text-muted">{r.branche}</span></span> },
-          { key: "diensten", header: "Diensten", hideOnMobile: true, cell: (r) => <span className="flex flex-wrap gap-1">{r.diensten.map((d) => <Badge key={d}>{d}</Badge>)}</span> },
+          { key: "diensten", header: "Diensten", hideOnMobile: true, cell: (r) => <span className="flex flex-wrap gap-1">{r.diensten.map((d) => <DomainBadge key={d} name={d} />)}</span> },
           { key: "manager", header: "Accountmanager", hideOnMobile: true, cell: (r) => <span className="flex items-center gap-2"><Avatar name={r.manager} size="sm" />{r.manager}</span> },
           { key: "mrr", header: "Maandwaarde", align: "right", cell: (r) => r.mrr ? formatCents(r.mrr) : <span className="text-subtle">–</span> },
           { key: "gez", header: "Gezondheid", cell: (r) => <Badge tone={tone[r.gezondheid]} dot>{r.gezondheid}</Badge> },
@@ -415,7 +427,7 @@ function ProjectTab() {
                 {items.map((t) => (
                   <li key={t.t} className="rounded-md border border-border bg-surface p-3 shadow-[0_1px_0_rgba(0,0,0,0.02)]">
                     <p className="text-[13px] font-medium">{t.t}</p>
-                    <div className="mt-2 flex items-center justify-between"><Badge>{t.tag}</Badge><Avatar name={t.who} size="sm" /></div>
+                    <div className="mt-2 flex items-center justify-between"><Badge tone={({ Webdesign: "web", Vormgeving: "content", Fotografie: "content" } as Record<string, Tone>)[t.tag] ?? "neutral"}>{t.tag}</Badge><Avatar name={t.who} size="sm" /></div>
                   </li>
                 ))}
               </ul>
@@ -436,11 +448,97 @@ function ProjectTab() {
   );
 }
 
+/* ───────────── Huisstijl ───────────── */
+const SWATCHES = [
+  { name: "Soft Linen", hex: "#F0EEE8", use: "Vlakken, secundaire achtergrond", dark: true },
+  { name: "Cotton", hex: "#F9F7F2", use: "Pagina-achtergrond", dark: true },
+  { name: "Raspberry", hex: "#871247", use: "Primaire actie, accent" },
+  { name: "Berry Crush", hex: "#AA3365", use: "Actief in menu, social & advertising" },
+  { name: "Prussian Blue", hex: "#0E1428", use: "Tekst, sidebar" },
+  { name: "Dusk Blue", hex: "#384A75", use: "Web & performance" },
+  { name: "Burnt Peach", hex: "#E26D5A", use: "Content & branding" },
+];
+const COMBOS: { bg: string; fg: string; ok: boolean; label: string }[] = [
+  { bg: "#E26D5A", fg: "#0E1428", ok: true, label: "Prussian op Peach" },
+  { bg: "#0E1428", fg: "#AA3365", ok: true, label: "Berry op Prussian" },
+  { bg: "#871247", fg: "#E26D5A", ok: true, label: "Peach op Raspberry" },
+  { bg: "#384A75", fg: "#F0EEE8", ok: true, label: "Linen op Dusk" },
+  { bg: "#AA3365", fg: "#384A75", ok: false, label: "Dusk op Berry" },
+  { bg: "#0E1428", fg: "#871247", ok: false, label: "Raspberry op Prussian" },
+  { bg: "#871247", fg: "#0E1428", ok: false, label: "Prussian op Raspberry" },
+  { bg: "#384A75", fg: "#871247", ok: false, label: "Raspberry op Dusk" },
+];
+
+function BrandTab() {
+  return (
+    <div className="space-y-6">
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card><CardBody className="space-y-5">
+          <Section title="Logo">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="flex h-28 items-center justify-center rounded-lg bg-brand-linen text-brand-prussian"><Wordmark className="w-44" /></div>
+              <div className="flex h-28 items-center justify-center rounded-lg bg-brand-raspberry text-brand-linen"><Wordmark className="w-44" /></div>
+            </div>
+            <p className="text-xs text-muted">Altijd in één kleur. Niet vervormen, niet vet maken en niet in een kader plaatsen.</p>
+          </Section>
+          <Section title="Beeldmerk">
+            <div className="flex flex-wrap gap-3">
+              {COMBOS.filter((c) => c.ok).map((c) => (
+                <div key={c.label} className="flex size-16 items-center justify-center rounded-md" style={{ background: c.bg, color: c.fg }}><BrandMark className="size-9" /></div>
+              ))}
+            </div>
+          </Section>
+        </CardBody></Card>
+        <Card><CardBody className="space-y-5">
+          <Section title="Typografie – Lufga">
+            <p className="text-3xl font-semibold tracking-tight">Lufga Semibold</p>
+            <p className="text-2xl font-medium">Lufga Medium</p>
+            <p className="text-xl">Lufga Regular</p>
+            <p className="text-xs text-muted">Valt automatisch terug op Outfit wanneer Lufga niet beschikbaar is (zie docs/HUISSTIJL.md).</p>
+          </Section>
+          <Section title="Vormen">
+            <div className="flex flex-wrap items-end gap-3">
+              <div className="flex h-20 w-32 items-end rounded-leaf bg-surface-2 p-3 text-xs text-muted">stijlelement</div>
+              <div className="relative h-20 w-32 overflow-hidden rounded-leaf bg-brand-raspberry"><BrandPattern className="text-brand-berry opacity-60" /></div>
+              <Button>Knop</Button>
+            </div>
+          </Section>
+        </CardBody></Card>
+      </div>
+      <Card><CardBody className="space-y-5">
+        <Section title="Kleuren">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
+            {SWATCHES.map((c) => (
+              <div key={c.hex} className="overflow-hidden rounded-lg border border-border">
+                <div className="h-16" style={{ background: c.hex }} />
+                <div className="p-2.5"><p className="text-[13px] font-medium">{c.name}</p><p className="font-mono text-[11px] text-muted">{c.hex}</p><p className="mt-1 text-[11px] text-muted">{c.use}</p></div>
+              </div>
+            ))}
+          </div>
+        </Section>
+        <Section title="Kleurgebruik">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
+            {COMBOS.map((c) => (
+              <div key={c.label}>
+                <div className="flex h-16 items-center justify-center rounded-md" style={{ background: c.bg, color: c.fg }}><BrandMark className="size-8" /></div>
+                <p className={cn("mt-1 flex items-center gap-1 text-[11.5px]", c.ok ? "text-success" : "text-danger")}>
+                  {c.ok ? <Check className="size-3" aria-label="toegestaan" /> : <AlertTriangle className="size-3" aria-label="niet toegestaan" />}{c.label}
+                </p>
+              </div>
+            ))}
+          </div>
+        </Section>
+      </CardBody></Card>
+    </div>
+  );
+}
+
 export function DesignShowcase() {
   return (
     <>
       <DemoBanner />
       <Tabs items={[
+        { key: "huisstijl", label: "Huisstijl", content: <BrandTab /> },
         { key: "componenten", label: "Componenten", content: <ComponentsTab /> },
         { key: "dashboard", label: "Dashboard", content: <DashboardTab /> },
         { key: "klantkaart", label: "Klantkaart", content: <ClientCardTab /> },

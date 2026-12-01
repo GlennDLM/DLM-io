@@ -16,128 +16,115 @@ export type NavModule = {
   label: string;
   href: string;
   icon: IconKey;
-  phase: string; // "1", "10A", …
+  phase: string; // "1", "12A", …
   status: ModuleStatus;
   description: string;
+  /** Subonderdelen: verschijnen als tabbladen/subpagina's binnen het hoofdonderdeel, niet in de sidebar. */
+  children?: NavModule[];
 };
-
-export type NavSection = { key: string; label: string; modules: NavModule[] };
 
 const m = (
   key: string, label: string, icon: IconKey, phase: string, description: string,
-  status: ModuleStatus = "gepland", href = `/${key}`,
-): NavModule => ({ key, label, href, icon, phase, status, description });
+  opts: { status?: ModuleStatus; href?: string; children?: NavModule[] } = {},
+): NavModule => ({ key, label, icon, phase, description, status: opts.status ?? "gepland", href: opts.href ?? `/${key}`, children: opts.children });
 
-export const NAV_SECTIONS: NavSection[] = [
-  {
-    key: "algemeen",
-    label: "Algemeen",
-    modules: [
-      m("dashboard", "Dashboard", "dashboard", "1", "Persoonlijk startscherm en bedrijfsoverzicht.", "beschikbaar", "/"),
-      m("mijn-werk", "Mijn werk", "my-work", "5", "Je taken, deadlines, goedkeuringen en meldingen op één plek."),
-      m("agenda", "Agenda", "calendar", "7", "Persoonlijke, team- en bedrijfsagenda."),
-      m("meldingen", "Meldingen", "bell", "5", "Meldingen, @vermeldingen en notificatievoorkeuren."),
-    ],
-  },
-  {
-    key: "crm",
-    label: "CRM & Sales",
-    modules: [
-      m("klanten", "Klanten", "clients", "4", "Volledige klantdossiers met tabbladen, klantgezondheid en klantlogboek."),
-      m("contactpersonen", "Contactpersonen", "contacts", "4", "Alle contactpersonen met rol, voorkeuren en bevoegdheden."),
-      m("leads", "Leads", "leads", "9", "Leaddossiers met herkomst, verwachte waarde en opvolging."),
-      m("pipeline", "Salespipeline", "sales", "9", "Pipeline met aanpasbare fases en commerciële kansen."),
-      m("offertes", "Offertes", "quote", "9", "Offertebouwer met PDF, versies, interne goedkeuring en digitaal akkoord."),
-      m("contracten", "Contracten", "contract", "10", "Contracten, abonnementen, inbegrepen uren en verlengingen."),
-      m("diensten", "Diensten", "services", "9", "Diensten- en productenbibliotheek met prijzen en templates."),
-    ],
-  },
-  {
-    key: "projectmanagement",
-    label: "Projectmanagement",
-    modules: [
-      m("projecten", "Projecten", "projects", "6", "Projecten met fases, templates, mijlpalen en opleveringen."),
-      m("taken", "Taken", "tasks", "5", "Lijst, Kanban en kalender met checklists en afhankelijkheden."),
-      m("teamplanning", "Teamplanning", "planning", "7", "Capaciteit, beschikbaarheid, werkdruk en verlof."),
-      m("uren", "Urenregistratie", "clock", "7", "Timer, handmatige invoer en urengoedkeuring."),
-      m("losse-uren", "Losse uren & meerwerk", "extra-hours", "7", "Losse uren indienen; verwerking en facturatievoorbereiding door Arshed."),
-      m("support", "Support", "support", "14", "Support- en wijzigingsverzoeken."),
-      m("goedkeuringen", "Goedkeuringen", "approvals", "13", "Goedkeuringen per versie, met feedback en historie."),
-    ],
-  },
-  {
-    key: "werkplekken",
-    label: "Werkplekken",
-    modules: [
-      m("webdesign", "Webdesign", "web", "12A", "Websiteprojecten, briefings, staging en livegang."),
-      m("hosting", "Hosting & domeinen", "hosting", "12B", "Hosting-, domein- en licentie-inventaris met verlengingen."),
-      m("seo", "SEO & GEO", "seo", "12C", "Audits, zoekwoorden, posities en AI-zoekzichtbaarheid."),
-      m("marketing", "Online marketing", "marketing", "12D", "Strategieën, actieplannen en campagnes."),
-      m("content", "Contentcreatie", "content", "12E", "Contentkalender, opnames, montage en publicaties."),
-      m("advertising", "Advertising", "ads", "12F", "Campagnes, budgetten, uitgaven en resultaten."),
-      m("vormgeving", "Grafische vormgeving", "design", "12G", "Ontwerpaanvragen, revisies, proefdrukken en drukwerk."),
-      m("fotografie", "Fotografie & video", "camera", "12H", "Shoots, shotlists, beeldbanken en opleveringen."),
-      m("drone", "Drone", "drone", "12I", "Vluchtplanning, vergunningen, apparatuur en logboeken."),
-      m("ai-automatisering", "AI & automatisering", "ai", "12J", "AI-projecten, promptbibliotheek en workflows."),
-    ],
-  },
-  {
-    key: "rapportages",
-    label: "Rapportages",
-    modules: [
-      m("rapportages", "Rapportageoverzicht", "reports", "11", "Alle klantrapportages en hun status."),
-      m("rapportagebouwer", "Rapportagebouwer", "report-builder", "11", "Visuele bouwer met blokken, grafieken en live voorbeeld."),
-      m("rapportagesjablonen", "Rapportagesjablonen", "templates", "11", "Herbruikbare sjablonen per rapportagetype."),
-      m("rapportageplanning", "Rapportageplanning", "calendar-check", "11", "Welke rapportages wanneer gemaakt en gedeeld moeten worden."),
-      m("gedeelde-rapportages", "Gedeelde rapportages", "share", "11", "Gedeelde links, PDF's en deelhistorie."),
-      m("managementrapportages", "Managementrapportages", "chart-line", "15", "KPI's en managementrapportages voor de directie."),
-    ],
-  },
-  {
-    key: "bedrijfsvoering",
-    label: "Bedrijfsvoering",
-    modules: [
-      m("financien", "Financiën", "finance", "15", "Omzet, MRR/ARR, winstgevendheid en prognoses."),
-      m("facturatie", "Facturatieverzoeken", "invoice", "15", "Facturatieverzoeken van open tot betaald."),
-      m("kosten", "Kosten", "costs", "15", "Kosteninventarisatie per leverancier en klant."),
-      m("team", "Team", "team", "3", "Medewerkers, afdelingen, vakgebieden en teamstructuur."),
-      m("personeel", "Personeel", "personnel", "16", "Verlof, onboarding, stages, evaluaties en apparatuur."),
-      m("bestanden", "Bestanden", "files", "13", "Bestanden en beeldbanken met versies en rechten."),
-      m("kennisbank", "Kennisbank", "knowledge", "16", "Procedures, handleidingen, notulen en templates."),
-    ],
-  },
-  {
-    key: "tools",
-    label: "Tools",
-    modules: [
-      m("tools", "Alle tools", "toolbox", "8", "Toolsoverzicht met categorieën, favorieten en transfertool."),
-    ],
-  },
-  {
-    key: "systeem",
-    label: "Systeem",
-    modules: [
-      m("automatiseringen", "Automatiseringen", "automation", "17", "Trigger → voorwaarden → actie, met uitvoeringslogboek."),
-      m("koppelingen", "Koppelingen", "integrations", "18", "Verbindingen met agenda, e-mail, boekhouding en platforms."),
-      m("rollen", "Gebruikersrollen", "roles", "2", "Rollen en rechtenmatrix per module, handeling en bereik."),
-      m("instellingen", "Instellingen", "settings", "1", "Bedrijfsgegevens, standaarden en tools.", "beschikbaar"),
-      m("beveiliging", "Beveiliging", "security", "2", "2FA, sessies en beveiligingsinstellingen."),
-      m("auditlog", "Auditlog", "audit", "2", "Volledig, onwijzigbaar logboek van handelingen."),
-      m("prullenbak", "Prullenbak", "trash", "2", "Verwijderde gegevens herstellen binnen de bewaartermijn."),
-    ],
-  },
+/**
+ * Hoofdmenu: bewust klein (max. ~10 onderdelen). De volledige structuur uit
+ * masterplan §33 zit eronder als subonderdelen. Standaard toont de sidebar
+ * alleen wat beschikbaar is; geplande onderdelen zijn via de voorkeuren zichtbaar.
+ */
+export const NAV_MAIN: NavModule[] = [
+  m("dashboard", "Dashboard", "dashboard", "1", "Persoonlijk startscherm en bedrijfsoverzicht.", { status: "beschikbaar", href: "/" }),
+  m("mijn-werk", "Mijn werk", "my-work", "5", "Je taken, deadlines, goedkeuringen en meldingen op één plek."),
+  m("klanten", "Klanten", "clients", "4", "Klantdossiers met contactpersonen, klantgezondheid en klantlogboek.", { children: [
+    m("contactpersonen", "Contactpersonen", "contacts", "4", "Alle contactpersonen met rol, voorkeuren en bevoegdheden."),
+  ] }),
+  m("sales", "Sales", "sales", "9", "Leads, pipeline, offertes, diensten en contracten.", { children: [
+    m("leads", "Leads", "leads", "9", "Leaddossiers met herkomst, verwachte waarde en opvolging."),
+    m("pipeline", "Salespipeline", "sales", "9", "Pipeline met aanpasbare fases en commerciële kansen."),
+    m("offertes", "Offertes", "quote", "9", "Offertebouwer met PDF, versies, interne goedkeuring en digitaal akkoord."),
+    m("diensten", "Diensten", "services", "9", "Diensten- en productenbibliotheek met prijzen en templates."),
+    m("contracten", "Contracten", "contract", "10", "Contracten, abonnementen, inbegrepen uren en verlengingen."),
+  ] }),
+  m("projecten", "Projecten", "projects", "6", "Projecten, taken, bestanden, goedkeuringen en support.", { children: [
+    m("taken", "Taken", "tasks", "5", "Lijst, Kanban en kalender met checklists en afhankelijkheden."),
+    m("bestanden", "Bestanden", "files", "13", "Bestanden en beeldbanken met versies en rechten."),
+    m("goedkeuringen", "Goedkeuringen", "approvals", "13", "Goedkeuringen per versie, met feedback en historie."),
+    m("support", "Support", "support", "14", "Support- en wijzigingsverzoeken."),
+  ] }),
+  m("planning", "Planning & uren", "planning", "7", "Agenda, teamplanning, urenregistratie en losse uren.", { children: [
+    m("agenda", "Agenda", "calendar", "7", "Persoonlijke, team- en bedrijfsagenda."),
+    m("teamplanning", "Teamplanning", "planning", "7", "Capaciteit, beschikbaarheid, werkdruk en verlof."),
+    m("uren", "Urenregistratie", "clock", "7", "Timer, handmatige invoer en urengoedkeuring."),
+    m("losse-uren", "Losse uren & meerwerk", "extra-hours", "7", "Losse uren indienen; verwerking en facturatievoorbereiding door Arshed."),
+  ] }),
+  m("werkplekken", "Werkplekken", "web", "12", "Werkplekken per vakgebied.", { children: [
+    m("webdesign", "Webdesign", "web", "12A", "Websiteprojecten, briefings, staging en livegang."),
+    m("hosting", "Hosting & domeinen", "hosting", "12B", "Hosting-, domein- en licentie-inventaris met verlengingen."),
+    m("seo", "SEO & GEO", "seo", "12C", "Audits, zoekwoorden, posities en AI-zoekzichtbaarheid."),
+    m("marketing", "Online marketing", "marketing", "12D", "Strategieën, actieplannen en campagnes."),
+    m("content", "Contentcreatie", "content", "12E", "Contentkalender, opnames, montage en publicaties."),
+    m("advertising", "Advertising", "ads", "12F", "Campagnes, budgetten, uitgaven en resultaten."),
+    m("vormgeving", "Grafische vormgeving", "design", "12G", "Ontwerpaanvragen, revisies, proefdrukken en drukwerk."),
+    m("fotografie", "Fotografie & video", "camera", "12H", "Shoots, shotlists, beeldbanken en opleveringen."),
+    m("drone", "Drone", "drone", "12I", "Vluchtplanning, vergunningen, apparatuur en logboeken."),
+    m("ai-automatisering", "AI & automatisering", "ai", "12J", "AI-projecten, promptbibliotheek en workflows."),
+  ] }),
+  m("rapportages", "Rapportages", "reports", "11", "Klantrapportages bouwen, plannen en delen.", { children: [
+    m("rapportagebouwer", "Rapportagebouwer", "report-builder", "11", "Visuele bouwer met blokken, grafieken en live voorbeeld."),
+    m("rapportagesjablonen", "Sjablonen", "templates", "11", "Herbruikbare sjablonen per rapportagetype."),
+    m("rapportageplanning", "Planning", "calendar-check", "11", "Welke rapportages wanneer gemaakt en gedeeld moeten worden."),
+    m("gedeelde-rapportages", "Gedeeld", "share", "11", "Gedeelde links, PDF's en deelhistorie."),
+    m("managementrapportages", "Management", "chart-line", "15", "KPI's en managementrapportages voor de directie."),
+  ] }),
+  m("financien", "Financiën", "finance", "15", "Omzet, facturatieverzoeken en kosten.", { children: [
+    m("facturatie", "Facturatieverzoeken", "invoice", "15", "Facturatieverzoeken van open tot betaald."),
+    m("kosten", "Kosten", "costs", "15", "Kosteninventarisatie per leverancier en klant."),
+  ] }),
+  m("team", "Team", "team", "3", "Medewerkers, personeel en kennisbank.", { children: [
+    m("personeel", "Personeel", "personnel", "16", "Verlof, onboarding, stages, evaluaties en apparatuur."),
+    m("kennisbank", "Kennisbank", "knowledge", "16", "Procedures, handleidingen, notulen en templates."),
+  ] }),
 ];
 
-export const ALL_MODULES = NAV_SECTIONS.flatMap((s) => s.modules);
+/** Onderaan de sidebar: beheer. */
+export const NAV_FOOTER: NavModule[] = [
+  m("instellingen", "Instellingen", "settings", "1", "Bedrijfsgegevens, standaarden en tools.", { status: "beschikbaar", children: [
+    m("rollen", "Gebruikersrollen", "roles", "2", "Rollen en rechtenmatrix per module, handeling en bereik."),
+    m("beveiliging", "Beveiliging", "security", "2", "2FA, sessies en beveiligingsinstellingen."),
+    m("auditlog", "Auditlog", "audit", "2", "Volledig, onwijzigbaar logboek van handelingen."),
+    m("prullenbak", "Prullenbak", "trash", "2", "Verwijderde gegevens herstellen binnen de bewaartermijn."),
+    m("automatiseringen", "Automatiseringen", "automation", "17", "Trigger → voorwaarden → actie, met uitvoeringslogboek."),
+    m("koppelingen", "Koppelingen", "integrations", "18", "Verbindingen met agenda, e-mail, boekhouding en platforms."),
+  ] }),
+];
+
+/** Tools-overzicht (fase 8); externe tools zelf komen uit de database. */
+export const TOOLS_MODULE = m("tools", "Alle tools", "toolbox", "8", "Toolsoverzicht met categorieën, favorieten en transfertool.");
+
+const TOP = [...NAV_MAIN, ...NAV_FOOTER];
+export const ALL_MODULES: NavModule[] = [...TOP.flatMap((t) => [t, ...(t.children ?? [])]), TOOLS_MODULE];
+
+/** Hoofdonderdeel waar een (sub)module onder valt. */
+export function parentOf(mod: NavModule): NavModule | undefined {
+  return TOP.find((t) => t.children?.some((c) => c.key === mod.key));
+}
 
 export function findModuleByHref(pathname: string): NavModule | undefined {
   if (pathname === "/") return ALL_MODULES.find((x) => x.href === "/");
   return ALL_MODULES.filter((x) => x.href !== "/").find((x) => pathname === x.href || pathname.startsWith(x.href + "/"));
 }
 
+/** Het hoofdmenu-item dat actief moet zijn voor een pad. */
+export function findTopLevel(pathname: string): NavModule | undefined {
+  const mod = findModuleByHref(pathname);
+  if (!mod) return undefined;
+  return parentOf(mod) ?? mod;
+}
+
 /** Volledige roadmap (20 fases, masterplan v2) – bron voor de voortgangsweergave. */
 export const PHASES: { nr: number; title: string; group: string; done: boolean }[] = [
-  { nr: 1, title: "Technisch fundament & designsysteem", group: "Basis", done: false },
+  { nr: 1, title: "Technisch fundament & designsysteem", group: "Basis", done: true },
   { nr: 2, title: "Authenticatie, rollen en rechten", group: "Basis", done: false },
   { nr: 3, title: "Medewerkers & persoonlijke dashboards", group: "Basis", done: false },
   { nr: 4, title: "CRM & klantdossiers", group: "Kern", done: false },

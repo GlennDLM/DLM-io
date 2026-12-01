@@ -1,64 +1,119 @@
 @import "tailwindcss";
 
 /*
- * De Leo Media Workspace – design tokens
- * Alle kleuren lopen via deze variabelen. Huisstijlkleuren aanpassen = alleen hier.
- * Dark mode: class "dark" op <html> (handmatig) of systeemvoorkeur (standaard).
+ * De Leo Media Workspace – design tokens op basis van het brandbook.
+ *
+ * Merkkleuren (brandbook):
+ *   Soft Linen #F0EEE8 · Cotton #F9F7F2 · Berry Crush #AA3365 · Raspberry #871247
+ *   Prussian Blue #0E1428 · Burnt Peach #E26D5A · Dusk Blue #384A75
+ * Lettertype: Lufga (Regular / Medium / SemiBold).
+ *
+ * Alle kleuren lopen via deze variabelen; componenten gebruiken nooit losse hex-waarden.
+ * Kleurcombinaties volgen de "kleurgebruik"-regels uit het brandbook (zie docs/HUISSTIJL.md).
  */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Lufga wordt gebruikt als het lettertype lokaal is geïnstalleerd of als de
+   licentiebestanden in /public/fonts/lufga/ staan (zie docs/HUISSTIJL.md).
+   Anders valt de app terug op Outfit (vergelijkbaar geometrisch). */
+@font-face { font-family: "Lufga"; font-weight: 400; font-display: swap; src: local("Lufga Regular"), local("Lufga-Regular"); }
+@font-face { font-family: "Lufga"; font-weight: 500; font-display: swap; src: local("Lufga Medium"), local("Lufga-Medium"); }
+@font-face { font-family: "Lufga"; font-weight: 600; font-display: swap; src: local("Lufga SemiBold"), local("Lufga-SemiBold"); }
+
 :root {
-  --bg: #f6f6f3;
-  --surface: #ffffff;
-  --surface-2: #f0f0ec;
-  --border: #e3e3dd;
-  --border-strong: #cfcfc7;
-  --text: #1c1c1a;
-  --text-muted: #6a6a64;
-  --text-subtle: #96968f;
-  --accent: #23466a;
-  --accent-hover: #1b3753;
-  --accent-fg: #ffffff;
-  --accent-soft: #e7edf4;
-  --success: #2e7a4c;
-  --success-soft: #e5f2ea;
-  --warning: #9a6312;
-  --warning-soft: #f8eedc;
-  --danger: #b0372d;
-  --danger-soft: #f8e5e2;
-  --ring: #23466a55;
+  /* Merkpalet */
+  --brand-linen: #F0EEE8;
+  --brand-cotton: #F9F7F2;
+  --brand-berry: #AA3365;
+  --brand-raspberry: #871247;
+  --brand-prussian: #0E1428;
+  --brand-peach: #E26D5A;
+  --brand-dusk: #384A75;
+
+  /* Interface – licht */
+  --bg: #F9F7F2;            /* Cotton */
+  --surface: #FFFFFF;
+  --surface-2: #F0EEE8;     /* Soft Linen */
+  --border: #E5E1D7;
+  --border-strong: #D2CDBF;
+  --text: #0E1428;          /* Prussian Blue */
+  --text-muted: #565C6E;
+  --text-subtle: #8B8F9C;
+  --accent: #871247;        /* Raspberry */
+  --accent-hover: #6E0E3A;
+  --accent-fg: #FFFFFF;
+  --accent-soft: #F6E8EE;
+  --success: #2E7A4C;
+  --success-soft: #E4F1E8;
+  --warning: #9A6312;
+  --warning-soft: #F8EEDC;
+  --danger: #C2352B;
+  --danger-soft: #FBE7E4;
+  --ring: #87124750;
+
+  /* Vakgebiedkleuren (website: social & advertising / web & performance / content & branding) */
+  --domain-social: #AA3365;   --domain-social-soft: #F6E8EE;
+  --domain-web: #384A75;      --domain-web-soft: #E7EAF2;
+  --domain-content: #C4513F;  --domain-content-soft: #FBEAE6;
+
+  /* Sidebar – Prussian Blue met Berry Crush als actieve kleur (toegestane combinatie) */
+  --sidebar-bg: #0E1428;
+  --sidebar-border: #1D2540;
+  --sidebar-fg: #B9BDCA;
+  --sidebar-fg-strong: #F0EEE8;
+  --sidebar-subtle: #6E748A;
+  --sidebar-hover: #182039;
+  --sidebar-active: #AA336533;
+  --sidebar-indicator: #AA3365;
+
   /* Grafieken – gevalideerd categorisch palet (CVD-veilig, vaste volgorde) */
-  --series-1: #257de0;
-  --series-2: #f47230;
-  --series-3: #00b894;
-  --grid: #ececE7;
+  --series-1: #3F5DA6;      /* Dusk Blue, verzadigd voor leesbaarheid */
+  --series-2: #E26D5A;      /* Burnt Peach */
+  --series-3: #AA3365;      /* Berry Crush */
+  --grid: #EDEAE2;
+
+  --radius-leaf: 0.5rem 2.5rem 0.5rem 0.5rem; /* "stijlelement": één grote ronde hoek */
   color-scheme: light;
 }
 
 .dark {
-  --bg: #111211;
-  --surface: #191a19;
-  --surface-2: #212220;
-  --border: #2c2d2b;
-  --border-strong: #3a3b38;
-  --text: #ebebe8;
-  --text-muted: #a1a19a;
-  --text-subtle: #75756f;
-  --accent: #86acd4;
-  --accent-hover: #a2c1e2;
-  --accent-fg: #0e1824;
-  --accent-soft: #1c2835;
-  --success: #6fbf8e;
-  --success-soft: #17281e;
-  --warning: #e0ac5a;
-  --warning-soft: #2c2213;
-  --danger: #ec8a80;
-  --danger-soft: #331b18;
-  --ring: #86acd466;
-  --series-1: #338ced;
-  --series-2: #e76624;
-  --series-3: #00a888;
-  --grid: #262725;
+  --bg: #090D1A;
+  --surface: #10172B;
+  --surface-2: #182039;
+  --border: #222B45;
+  --border-strong: #323C5C;
+  --text: #F0EEE8;          /* Soft Linen */
+  --text-muted: #A6AAB8;
+  --text-subtle: #747A90;
+  --accent: #E2799F;        /* Berry Crush, opgelicht voor contrast op donker */
+  --accent-hover: #EC95B5;
+  --accent-fg: #1C0712;
+  --accent-soft: #2B1426;
+  --success: #6FBF8E;
+  --success-soft: #142A20;
+  --warning: #E0AC5A;
+  --warning-soft: #2C2213;
+  --danger: #F08A7E;
+  --danger-soft: #351A1A;
+  --ring: #E2799F55;
+
+  --domain-social: #E2799F;   --domain-social-soft: #2B1426;
+  --domain-web: #8FA4DA;      --domain-web-soft: #1A2440;
+  --domain-content: #F0927F;  --domain-content-soft: #33191A;
+
+  --sidebar-bg: #070B16;
+  --sidebar-border: #161D33;
+  --sidebar-fg: #A6AAB8;
+  --sidebar-fg-strong: #F0EEE8;
+  --sidebar-subtle: #626882;
+  --sidebar-hover: #121A2F;
+  --sidebar-active: #AA336538;
+  --sidebar-indicator: #C4457A;
+
+  --series-1: #6F8BD0;
+  --series-2: #E26D5A;
+  --series-3: #B8458A;
+  --grid: #1C2440;
   color-scheme: dark;
 }
 
@@ -82,16 +137,39 @@
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
   --color-ring: var(--ring);
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --color-domain-social: var(--domain-social);
+  --color-domain-social-soft: var(--domain-social-soft);
+  --color-domain-web: var(--domain-web);
+  --color-domain-web-soft: var(--domain-web-soft);
+  --color-domain-content: var(--domain-content);
+  --color-domain-content-soft: var(--domain-content-soft);
+  --color-sidebar: var(--sidebar-bg);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-fg: var(--sidebar-fg);
+  --color-sidebar-fg-strong: var(--sidebar-fg-strong);
+  --color-sidebar-subtle: var(--sidebar-subtle);
+  --color-sidebar-hover: var(--sidebar-hover);
+  --color-sidebar-active: var(--sidebar-active);
+  --color-sidebar-indicator: var(--sidebar-indicator);
+  --color-brand-linen: var(--brand-linen);
+  --color-brand-cotton: var(--brand-cotton);
+  --color-brand-berry: var(--brand-berry);
+  --color-brand-raspberry: var(--brand-raspberry);
+  --color-brand-prussian: var(--brand-prussian);
+  --color-brand-peach: var(--brand-peach);
+  --color-brand-dusk: var(--brand-dusk);
+  --radius-leaf: var(--radius-leaf);
+  --font-sans: "Lufga", var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
+
+@utility rounded-leaf { border-radius: var(--radius-leaf); }
 
 html, body { height: 100%; }
 body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-sans);
-  font-feature-settings: "tnum" 0;
   -webkit-font-smoothing: antialiased;
 }
 .tabular { font-variant-numeric: tabular-nums; }

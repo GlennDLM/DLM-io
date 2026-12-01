@@ -7,14 +7,14 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
  * Fase 3: per gebruiker opgeslagen in de database (zelfde interface).
  */
 export type Theme = "system" | "light" | "dark";
-type Prefs = { theme: Theme; showPlanned: boolean; sidebarCollapsed: boolean; collapsedSections: string[] };
-const DEFAULTS: Prefs = { theme: "system", showPlanned: true, sidebarCollapsed: false, collapsedSections: [] };
+type Prefs = { theme: Theme; showPlanned: boolean; sidebarCollapsed: boolean };
+// Standaard alleen werkende onderdelen in het menu (klein en behapbaar).
+const DEFAULTS: Prefs = { theme: "system", showPlanned: false, sidebarCollapsed: false };
 
 type Ctx = Prefs & {
   setTheme: (t: Theme) => void;
   setShowPlanned: (v: boolean) => void;
   toggleSidebar: () => void;
-  toggleSection: (key: string) => void;
 };
 const PrefsContext = createContext<Ctx | null>(null);
 
@@ -28,9 +28,10 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     try {
-      const stored = JSON.parse(localStorage.getItem("dlm-prefs") || "{}");
+      const stored = JSON.parse(localStorage.getItem("dlm-prefs-v2") || "{}");
       const theme = (localStorage.getItem("dlm-theme") as Theme) || "system";
-      setPrefs({ ...DEFAULTS, ...stored, theme });
+      const { showPlanned, sidebarCollapsed } = stored;
+      setPrefs({ theme, showPlanned: showPlanned ?? DEFAULTS.showPlanned, sidebarCollapsed: sidebarCollapsed ?? DEFAULTS.sidebarCollapsed });
     } catch {}
   }, []);
 
@@ -39,7 +40,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       const next = { ...p, ...patch };
       try {
         const { theme, ...rest } = next;
-        localStorage.setItem("dlm-prefs", JSON.stringify(rest));
+        localStorage.setItem("dlm-prefs-v2", JSON.stringify(rest));
         localStorage.setItem("dlm-theme", theme);
       } catch {}
       return next;
@@ -59,9 +60,6 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     setTheme: (theme) => { applyTheme(theme); update({ theme }); },
     setShowPlanned: (showPlanned) => update({ showPlanned }),
     toggleSidebar: () => update({ sidebarCollapsed: !prefs.sidebarCollapsed }),
-    toggleSection: (key) => update({
-      collapsedSections: prefs.collapsedSections.includes(key) ? prefs.collapsedSections.filter((k) => k !== key) : [...prefs.collapsedSections, key],
-    }),
   }), [prefs, update]);
 
   return <PrefsContext.Provider value={value}>{children}</PrefsContext.Provider>;

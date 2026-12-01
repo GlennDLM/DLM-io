@@ -81,7 +81,7 @@ export function UserMenu({ showDesignLink }: { showDesignLink: boolean }) {
               <Segmented<Theme> label="Thema" value={theme} onChange={setTheme}
                 options={[{ value: "system", label: "Systeem" }, { value: "light", label: "Licht" }, { value: "dark", label: "Donker" }]} />
             </div>
-            <Switch checked={showPlanned} onChange={setShowPlanned} label="Geplande modules tonen" description="Nog niet gebouwde onderdelen in het menu" />
+            <Switch checked={showPlanned} onChange={setShowPlanned} label="Geplande onderdelen tonen" description="Ook nog niet gebouwde onderdelen in het menu" />
           </div>
           <MenuSeparator />
           <MenuItem icon={Settings} href="/instellingen" onSelect={close}>Instellingen</MenuItem>

@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { ArrowRight, CircleDashed, CheckCircle2 } from "lucide-react";
-import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { BrandMark, BrandPattern } from "@/components/brand/logo";
 import { ALL_MODULES, PHASES } from "@/lib/navigation";
 import { ICONS } from "@/lib/icons";
 import { formatDateLong } from "@/lib/format";
@@ -11,25 +11,42 @@ import { getCompanySettings } from "@/server/settings";
 export const metadata = { title: "Dashboard" };
 
 /**
- * Fase 1: het dashboard toont alleen wat echt bestaat (beschikbare modules en
- * de roadmapstatus). Persoonlijke widgets per medewerker komen in fase 3;
+ * Het dashboard toont alleen wat echt bestaat (beschikbare modules en de
+ * roadmapstatus). Persoonlijke widgets per medewerker komen in fase 3;
  * bedrijfscijfers pas zodra de onderliggende modules gegevens registreren.
  */
 export default async function DashboardPage() {
   const settings = await getCompanySettings();
   const done = PHASES.filter((p) => p.done).length;
   const pct = Math.round((done / PHASES.length) * 100);
+  const next = PHASES.find((p) => !p.done);
   const available = ALL_MODULES.filter((m) => m.status === "beschikbaar");
   const groups = [...new Set(PHASES.map((p) => p.group))];
 
   return (
     <>
-      <PageHeader title="Dashboard" description={`${settings.companyName} · ${formatDateLong(new Date())}`} />
+      <section className="relative mb-6 overflow-hidden rounded-leaf bg-brand-raspberry px-6 py-7 text-brand-linen sm:px-8">
+        <BrandPattern className="text-brand-berry opacity-40 [mask-position:right_top]" />
+        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="text-[13px] text-brand-linen/75">{formatDateLong(new Date())}</p>
+            <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-[28px]">Welkom in de Workspace</h1>
+            <p className="mt-1 max-w-xl text-sm text-brand-linen/80">De centrale werkomgeving van {settings.companyName}. Nieuwe onderdelen verschijnen hier zodra ze per fase zijn opgeleverd.</p>
+          </div>
+          <div className="flex items-center gap-3 rounded-lg bg-brand-prussian/25 px-4 py-3 backdrop-blur-sm">
+            <BrandMark className="size-8 text-brand-linen" />
+            <div className="text-[13px] leading-tight">
+              <p className="font-semibold">{done} van {PHASES.length} fases afgerond</p>
+              {next && <p className="text-brand-linen/75">Volgende: fase {next.nr} – {next.title}</p>}
+            </div>
+          </div>
+        </div>
+      </section>
 
       <div className="grid gap-6 xl:grid-cols-3">
         <Card className="xl:col-span-2">
           <CardHeader title="Ontwikkelroadmap" description={`${done} van de ${PHASES.length} fases afgerond`}
-            actions={<Badge tone="accent">Fase 1 in ontwikkeling</Badge>} />
+            actions={next ? <Badge tone="accent">Fase {next.nr} start na opdracht</Badge> : undefined} />
           <CardBody>
             <div className="mb-5 h-2 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Voortgang roadmap">
               <div className="h-full rounded-full bg-accent" style={{ width: `${pct}%` }} />
@@ -41,9 +58,9 @@ export default async function DashboardPage() {
                   <ul className="space-y-1">
                     {PHASES.filter((p) => p.group === g).map((p) => (
                       <li key={p.nr} className="flex items-center gap-2 text-[13px]">
-                        {p.done ? <CheckCircle2 className="size-3.5 text-success" aria-label="afgerond" /> : <CircleDashed className={`size-3.5 ${p.nr === 1 ? "text-accent" : "text-subtle"}`} aria-label="open" />}
+                        {p.done ? <CheckCircle2 className="size-3.5 text-success" aria-label="afgerond" /> : <CircleDashed className={`size-3.5 ${p.nr === next?.nr ? "text-accent" : "text-subtle"}`} aria-label="open" />}
                         <span className="w-5 tabular text-subtle">{p.nr}</span>
-                        <span className={p.nr === 1 ? "font-medium text-text" : "text-muted"}>{p.title}</span>
+                        <span className={p.done ? "text-text" : p.nr === next?.nr ? "font-medium text-text" : "text-muted"}>{p.title}</span>
                       </li>
                     ))}
                   </ul>
