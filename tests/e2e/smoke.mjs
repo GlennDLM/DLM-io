@@ -46,12 +46,16 @@ await shot(page, "03-validatie");
 // Opslaan
 await page.getByLabel("KvK-nummer").fill("12345678");
 await page.getByLabel("Postcode").fill("9711ab");
+const phone = "050-" + String(Date.now()).slice(-7); // unieke wijziging per run
+await page.getByLabel("Telefoonnummer").fill(phone);
 await page.getByRole("button", { name: "Opslaan" }).click();
 await page.getByText("Bedrijfsgegevens opgeslagen.").waitFor();
 await page.reload();
 assert.equal(await page.getByLabel("Postcode").inputValue(), "9711 AB");
 assert.equal(await page.getByLabel("Plaats").inputValue(), "Groningen");
-await page.getByRole("cell", { name: /Bedrijfsgegevens gewijzigd/ }).first().waitFor();
+assert.equal(await page.getByLabel("Telefoonnummer").inputValue(), phone);
+const firstLogRow = page.getByRole("table", { name: "Wijzigingshistorie" }).getByRole("row").nth(1);
+assert.match(await firstLogRow.innerText(), /Bedrijfsgegevens gewijzigd/);
 ok("opslaan is persistent, genormaliseerd en gelogd");
 
 // Tool toevoegen en verwijderen
