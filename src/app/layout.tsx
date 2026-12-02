@@ -1,9 +1,18 @@
 import type { Metadata, Viewport } from "next";
-import { Outfit, Geist_Mono } from "next/font/google";
+import localFont from "next/font/local";
+import { Geist_Mono } from "next/font/google";
 import "./globals.css";
 
-// Outfit is de open terugvaloptie voor het merklettertype Lufga (zie globals.css).
-const outfit = Outfit({ variable: "--font-outfit", subsets: ["latin"], weight: ["400", "500", "600"] });
+// Merklettertype Lufga (brandbook), zelf gehost als woff2.
+const lufga = localFont({
+  variable: "--font-lufga",
+  display: "swap",
+  src: [
+    { path: "../fonts/lufga/Lufga-Regular.woff2", weight: "400", style: "normal" },
+    { path: "../fonts/lufga/Lufga-Medium.woff2", weight: "500", style: "normal" },
+    { path: "../fonts/lufga/Lufga-SemiBold.woff2", weight: "600", style: "normal" },
+  ],
+});
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
@@ -28,7 +37,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body className={`${outfit.variable} ${geistMono.variable} antialiased`}>{children}</body>
+      <body className={`${lufga.variable} ${geistMono.variable} antialiased`}>{children}</body>
     </html>
   );
 }

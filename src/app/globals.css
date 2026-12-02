@@ -6,19 +6,12 @@
  * Merkkleuren (brandbook):
  *   Soft Linen #F0EEE8 · Cotton #F9F7F2 · Berry Crush #AA3365 · Raspberry #871247
  *   Prussian Blue #0E1428 · Burnt Peach #E26D5A · Dusk Blue #384A75
- * Lettertype: Lufga (Regular / Medium / SemiBold).
+ * Lettertype: Lufga (Regular / Medium / SemiBold), zelf gehost in src/fonts/lufga.
  *
  * Alle kleuren lopen via deze variabelen; componenten gebruiken nooit losse hex-waarden.
  * Kleurcombinaties volgen de "kleurgebruik"-regels uit het brandbook (zie docs/HUISSTIJL.md).
  */
 @custom-variant dark (&:where(.dark, .dark *));
-
-/* Lufga wordt gebruikt als het lettertype lokaal is geïnstalleerd of als de
-   licentiebestanden in /public/fonts/lufga/ staan (zie docs/HUISSTIJL.md).
-   Anders valt de app terug op Outfit (vergelijkbaar geometrisch). */
-@font-face { font-family: "Lufga"; font-weight: 400; font-display: swap; src: local("Lufga Regular"), local("Lufga-Regular"); }
-@font-face { font-family: "Lufga"; font-weight: 500; font-display: swap; src: local("Lufga Medium"), local("Lufga-Medium"); }
-@font-face { font-family: "Lufga"; font-weight: 600; font-display: swap; src: local("Lufga SemiBold"), local("Lufga-SemiBold"); }
 
 :root {
   /* Merkpalet */
@@ -205,17 +198,19 @@
   --color-brand-peach: var(--brand-peach);
   --color-brand-dusk: var(--brand-dusk);
   --radius-leaf: var(--radius-leaf);
-  --font-sans: "Lufga", var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-lufga), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
 @utility rounded-leaf { border-radius: var(--radius-leaf); }
 
 html, body { height: 100%; }
+html { font-family: var(--font-lufga), ui-sans-serif, system-ui, sans-serif; }
 body {
   background: var(--bg);
   color: var(--text);
-  font-family: var(--font-sans);
+  /* Rechtstreeks naar de next/font-variabele: @theme inline maakt geen echte --font-sans-variabele aan */
+  font-family: var(--font-lufga), ui-sans-serif, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 .tabular { font-variant-numeric: tabular-nums; }

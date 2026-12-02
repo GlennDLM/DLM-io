@@ -494,7 +494,7 @@ function BrandTab() {
             <p className="text-3xl font-semibold tracking-tight">Lufga Semibold</p>
             <p className="text-2xl font-medium">Lufga Medium</p>
             <p className="text-xl">Lufga Regular</p>
-            <p className="text-xs text-muted">Valt automatisch terug op Outfit wanneer Lufga niet beschikbaar is (zie docs/HUISSTIJL.md).</p>
+            <p className="text-xs text-muted">Zelf gehost (woff2), voor iedereen zichtbaar.</p>
           </Section>
           <Section title="Vormen">
             <div className="flex flex-wrap items-end gap-3">

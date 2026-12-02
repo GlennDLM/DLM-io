@@ -92,9 +92,8 @@ Het *stijlelement* is een vlak met één grote afgeronde hoek. In de code is dat
 
 ## Typografie: Lufga
 
-Het brandbook schrijft **Lufga** voor, in Regular, Medium en SemiBold. Lufga is een commercieel lettertype en kan niet vrij worden meegeleverd.
+Het brandbook schrijft **Lufga** voor: Regular (400), Medium (500) en SemiBold (600). De fonts staan als woff2 in `src/fonts/lufga/` en worden via `next/font/local` geladen. Ze worden zelf gehost, zonder externe diensten, en zijn voor iedereen zichtbaar.
 
-- Is Lufga op een computer geïnstalleerd, dan gebruikt de app het automatisch (via `local()`).
-- Is het niet geïnstalleerd, dan valt de app terug op **Outfit**, een vrij en vergelijkbaar geometrisch lettertype.
-
-**Lufga voor iedereen inschakelen:** plaats de webfontbestanden waarvoor een licentie is, bijvoorbeeld `Lufga-Regular.woff2`, `Lufga-Medium.woff2` en `Lufga-SemiBold.woff2`, in `public/fonts/lufga/`. Voeg daarna in de `@font-face`-regels van `globals.css` toe: `url("/fonts/lufga/Lufga-Regular.woff2") format("woff2")`. Controleer vooraf of de licentie webgebruik toestaat.
+- **Bron:** de OTF-bestanden die De Leo Media heeft aangeleverd (1 december 2026), omgezet naar woff2.
+- **Embedding-vlag:** "bewerkbaar" (fsType 8), dus insluiten in een applicatie is toegestaan.
+- **Licentie:** controleer bij de licentie dat webgebruik is toegestaan. Houd de GitHub-repository privé, zodat de fontbestanden niet openbaar te downloaden zijn.

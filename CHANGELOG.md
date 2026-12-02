@@ -11,7 +11,11 @@
 - Beheerschermen: Gebruikers, Rollen & rechten, Beveiliging (sessies), Logboek (wijzigingen en beveiliging apart), Prullenbak (herstellen; definitief verwijderen na bewaartermijn).
 - End-to-end test fase 2 en unit-tests voor rechten en beleid.
 
+### Gewijzigd
+- Merklettertype Lufga (Regular, Medium, SemiBold) zelf gehost via `next/font/local`; Outfit verwijderd.
+
 ### Opgelost
+- Lettertype werd niet op de body toegepast (`@theme inline` maakt geen echte `--font-sans`-variabele); body verwijst nu rechtstreeks naar Lufga.
 - Open punt fase 1: dubbele weergave van een pagina na doorverwijzing/snelle navigatie (oorzaak: `loading.tsx` van de routegroep, verwijderd).
 
 ## [0.5.0] – 2026-12-01 – Automatisch online zetten

@@ -117,7 +117,7 @@ De seed maakt ontbrekende standaardrollen aan, maar overschrijft nooit rollen di
 4. **Persoonlijke voorkeuren** (thema, kleurindeling) staan nog in de browser; in fase 3 komen ze per gebruiker in de database.
 5. **Wachtwoordpoort (HTTP Basic):** kan weg zodra de eerste super admin is aangemaakt. Verwijder daarvoor in Vercel de variabelen `BASIC_AUTH_USER` en `BASIC_AUTH_PASSWORD`.
 6. **Previews delen de database met productie.** Een preview-build voert migraties uit op dezelfde Neon-database. De migraties van deze fase voegen alleen toe, dus de huidige live-versie blijft werken. Advies voor later: een aparte Neon-branch voor previews.
-7. **Lettertype Lufga:** wacht op de fontbestanden (licentie). Tot die tijd wordt Outfit gebruikt.
+7. **Lettertype Lufga:** ingebouwd (zelf gehost, woff2). Houd de repository privé vanwege de fontlicentie.
 
 ## 7. Livegang van deze fase
 1. Zet in Vercel *Environment Variables* (Production en Preview): `AUTH_SECRET` (nieuw, willekeurig), `SETUP_TOKEN` (willekeurig, minimaal 16 tekens) en `APP_URL`.
