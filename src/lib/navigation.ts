@@ -146,7 +146,7 @@ export const PHASES: { nr: number; title: string; group: string; done: boolean }
   { nr: 1, title: "Technisch fundament & designsysteem", group: "Basis", done: true },
   { nr: 2, title: "Authenticatie, rollen en rechten", group: "Basis", done: true },
   { nr: 3, title: "Medewerkers & persoonlijke dashboards", group: "Basis", done: true },
-  { nr: 4, title: "CRM & klantdossiers", group: "Kern", done: false },
+  { nr: 4, title: "CRM & klantdossiers", group: "Kern", done: true },
   { nr: 5, title: "Takenmanagement & communicatie", group: "Kern", done: false },
   { nr: 6, title: "Projectmanagement", group: "Kern", done: false },
   { nr: 7, title: "Planning, uren & losse uren", group: "Kern", done: false },

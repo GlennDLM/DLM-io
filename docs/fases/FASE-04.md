@@ -1,7 +1,7 @@
 # Fase 4 – CRM en klantdossiers
 
 **Masterplan:** v2 §7 (CRM en klantbeheer), §4 (rechten per bereik), §36 fase 4.
-**Status:** gebouwd en getest. Wacht op akkoord.
+**Status:** goedgekeurd en live (2 december 2026).
 
 ## 1. Inventarisatie
 - Na fase 3 waren er medewerkers, afdelingen en vakgebieden, maar nog geen klanten.
