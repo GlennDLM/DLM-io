@@ -12,7 +12,7 @@ import { saveClient } from "./actions";
 export type ClientValues = {
   id: string; name: string; legalName: string | null; industry: string | null; kvkNumber: string | null; vatNumber: string | null;
   website: string | null; phone: string | null; email: string | null; addressLine: string | null; postalCode: string | null; city: string | null;
-  country: string; status: string; accountManagerId: string | null; memberIds: string[]; startDate: string | null; source: string | null;
+  country: string; status: string; accountManagerId: string | null; startDate: string | null; source: string | null;
   tags: string[]; internalNotes: string | null;
 };
 export type StaffOption = { value: string; label: string };
@@ -82,14 +82,7 @@ export function ClientFormModal({ open, onClose, values, staff, canAssign, meId,
             </div>
             <TextField name="tags" label="Tags" defaultValue={v?.tags.join(", ") ?? ""} error={err("tags")} hint="Gescheiden door komma's" placeholder="Bijv. hosting, lokaal" />
           </div>
-          {canAssign ? (
-            <div>
-              <p className="mb-1.5 text-[13px] font-medium">Betrokken medewerkers</p>
-              <div className="grid max-h-40 gap-1.5 overflow-y-auto rounded-md border border-border p-2.5 sm:grid-cols-2">
-                {staff.map((s) => <Checkbox key={s.value} name="memberIds" value={s.value} label={s.label} defaultChecked={v?.memberIds.includes(s.value)} />)}
-              </div>
-            </div>
-          ) : v?.memberIds.map((m) => <input key={m} type="hidden" name="memberIds" value={m} />)}
+          {isNew && <p className="text-xs text-muted">Wie wat doet bij deze klant (socials, ads, webdesign …) stel je na het aanmaken in onder “Team bij deze klant”.</p>}
         </Section>
         <Section title="Intern">
           <TextAreaField name="internalNotes" label="Interne opmerkingen" rows={3} defaultValue={v?.internalNotes ?? ""} error={err("internalNotes")} hint="Alleen zichtbaar voor collega's met toegang tot deze klant" />

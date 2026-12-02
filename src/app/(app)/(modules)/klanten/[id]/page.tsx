@@ -3,7 +3,6 @@ import { Globe, Mail, MapPin, Phone } from "lucide-react";
 import { PageHeader } from "@/components/ui/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader } from "@/components/ui/card";
-import { Avatar } from "@/components/ui/avatar";
 import { Tabs } from "@/components/ui/tabs";
 import { db } from "@/lib/db";
 import { formatDate, formatDateTime } from "@/lib/format";
@@ -11,7 +10,7 @@ import { CLIENT_HEALTH, CLIENT_STATUS, formatClientNumber, healthSignals, NOTE_T
 import { can, requirePagePermission } from "@/server/auth/current-user";
 import { avatarUrl } from "@/server/team";
 import { findClientFor, scopeFor, staffOptions } from "@/server/clients";
-import { ClientActions, ContactsPanel, HealthPanel, LocationsPanel, NotesPanel, WebsitesPanel } from "./client-card";
+import { ClientActions, ContactsPanel, HealthPanel, LocationsPanel, NotesPanel, TeamPanel, WebsitesPanel } from "./client-card";
 
 /** Titel alleen binnen het eigen bereik (anders zou de klantnaam via de paginatitel uitlekken). */
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
@@ -38,7 +37,13 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
     include: {
       accountManager: { select: { id: true, name: true, jobTitle: true, avatarUpdatedAt: true } },
       healthUpdatedBy: { select: { name: true } },
-      members: { include: { user: { select: { id: true, name: true, jobTitle: true, avatarUpdatedAt: true } } }, orderBy: { createdAt: "asc" } },
+      members: {
+        include: {
+          user: { select: { id: true, name: true, jobTitle: true, avatarUpdatedAt: true } },
+          disciplines: { include: { discipline: true }, orderBy: { discipline: { sortOrder: "asc" } } },
+        },
+        orderBy: { createdAt: "asc" },
+      },
       contacts: { where: { deletedAt: null }, orderBy: [{ isPrimary: "desc" }, { firstName: "asc" }] },
       locations: { orderBy: { createdAt: "asc" } },
       websites: { orderBy: { createdAt: "asc" } },
@@ -50,8 +55,17 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
   const editScope = scopeFor(me, "klanten.bewerken");
   const canEdit = !!editScope && !!(await findClientFor(me, id, "klanten.bewerken").catch(() => null));
   const canDelete = can(me, "klanten.verwijderen") && !!(await findClientFor(me, id, "klanten.verwijderen").catch(() => null));
-  const canAssign = can(me, "klanten.toewijzen");
-  const staff = canEdit ? await staffOptions() : [];
+  const canAssign = can(me, "klanten.toewijzen") && !!(await findClientFor(me, id, "klanten.toewijzen").catch(() => null));
+  const staff = canEdit || canAssign ? await staffOptions() : [];
+  const disciplineOptions = canAssign ? (await db.discipline.findMany({ orderBy: [{ sortOrder: "asc" }, { name: "asc" }] })).map((d) => ({ id: d.id, name: d.name, domain: d.domain as "social" | "web" | "content" | null })) : [];
+  // Team: accountmanager bovenaan (ook zonder vakgebieden), daarna de overige teamleden.
+  const team = [
+    ...(c.accountManager && !c.members.some((m) => m.userId === c.accountManagerId) ? [{ userId: c.accountManager.id, name: c.accountManager.name, jobTitle: c.accountManager.jobTitle, avatar: avatarUrl(c.accountManager), isAccountManager: true, role: null, disciplines: [] }] : []),
+    ...c.members.map((m) => ({
+      userId: m.userId, name: m.user.name, jobTitle: m.user.jobTitle, avatar: avatarUrl(m.user), isAccountManager: m.userId === c.accountManagerId, role: m.role,
+      disciplines: m.disciplines.map((d) => ({ id: d.disciplineId, name: d.discipline.name, domain: d.discipline.domain as "social" | "web" | "content" | null })),
+    })),
+  ].sort((a, b) => Number(b.isAccountManager) - Number(a.isAccountManager));
 
   const lastContact = c.notes.filter((n) => NOTE_TYPES[n.type].contact).sort((a, b) => b.occurredAt.getTime() - a.occurredAt.getTime())[0] ?? null;
   const primary = c.contacts.find((x) => x.isPrimary) ?? null;
@@ -62,14 +76,9 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
   const values = {
     id: c.id, name: c.name, legalName: c.legalName, industry: c.industry, kvkNumber: c.kvkNumber, vatNumber: c.vatNumber, website: c.website,
     phone: c.phone, email: c.email, addressLine: c.addressLine, postalCode: c.postalCode, city: c.city, country: c.country, status: c.status,
-    accountManagerId: c.accountManagerId, memberIds: c.members.map((m) => m.userId), startDate: c.startDate?.toISOString().slice(0, 10) ?? null,
+    accountManagerId: c.accountManagerId, startDate: c.startDate?.toISOString().slice(0, 10) ?? null,
     source: c.source, tags: c.tags, internalNotes: c.internalNotes,
   };
-  const person = (u: { id: string; name: string; jobTitle: string | null; avatarUpdatedAt: Date | null }) => (
-    <Link href={`/team/${u.id}`} className="inline-flex items-center gap-2 hover:text-accent">
-      <Avatar name={u.name} src={avatarUrl(u)} size="sm" /><span>{u.name}</span>{u.jobTitle && <span className="text-xs text-muted">· {u.jobTitle}</span>}
-    </Link>
-  );
   const contacts = c.contacts.map((x) => ({
     id: x.id, firstName: x.firstName, lastName: x.lastName, jobTitle: x.jobTitle, email: x.email, phone: x.phone, responsibilities: x.responsibilities,
     preferredChannel: x.preferredChannel, decisionAuthority: x.decisionAuthority, isPrimary: x.isPrimary, isFinancial: x.isFinancial,
@@ -87,8 +96,6 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
         <Card>
           <CardHeader title="Samenvatting" />
           <dl className="divide-y divide-border px-5 pb-3">
-            <Row label="Accountmanager">{c.accountManager ? person(c.accountManager) : null}</Row>
-            <Row label="Betrokken medewerkers">{c.members.length ? <span className="flex flex-col gap-1.5">{c.members.map((m) => <span key={m.userId}>{person(m.user)}</span>)}</span> : null}</Row>
             <Row label="Primaire contactpersoon">{primary ? <span>{`${primary.firstName} ${primary.lastName}`.trim()}{primary.jobTitle && <span className="text-muted"> · {primary.jobTitle}</span>}{primary.email && <> · <a className="text-accent hover:underline" href={`mailto:${primary.email}`}>{primary.email}</a></>}</span> : null}</Row>
             <Row label="Klant sinds">{c.startDate ? formatDate(c.startDate) : null}</Row>
             <Row label="Herkomst">{c.source}</Row>
@@ -96,6 +103,7 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
             <Row label="Interne opmerkingen">{c.internalNotes ? <span className="whitespace-pre-line">{c.internalNotes}</span> : null}</Row>
           </dl>
         </Card>
+        <TeamPanel clientId={c.id} canAssign={canAssign} team={team} staff={staff} disciplines={disciplineOptions} />
         <Card>
           <CardHeader title="Recente activiteit" description="De laatste gebeurtenissen uit het klantlogboek." />
           <EventList events={c.events.slice(0, 6)} />

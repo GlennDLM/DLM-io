@@ -10,7 +10,7 @@ import { requireActionPermission } from "@/server/auth/current-user";
 import { guard, UserFacingError } from "@/server/auth/guard";
 import { emailSchema } from "@/server/auth/policy";
 import {
-  createClient, FieldError, findClientFor, logClientEvent, parseClientForm, setClientHealth, softDeleteClient, updateClient,
+  createClient, FieldError, findClientFor, logClientEvent, parseClientForm, removeClientMember, saveClientMember, setClientHealth, softDeleteClient, updateClient,
 } from "@/server/clients";
 import { importClients as runImport, type ImportReport } from "@/server/client-import";
 
@@ -67,6 +67,30 @@ export async function saveHealth(_p: ActionResult, fd: FormData): Promise<Action
     refresh(id);
     return { ok: true, message: "Klantgezondheid bijgewerkt." };
   }));
+}
+
+// ───────────────────────── Team bij de klant ─────────────────────────
+
+export async function saveMember(_p: ActionResult, fd: FormData): Promise<ActionResult> {
+  return guard(() => withFieldErrors(async () => {
+    const actor = await requireActionPermission("klanten.toewijzen");
+    const clientId = String(fd.get("clientId") ?? "");
+    const userId = String(fd.get("userId") ?? "");
+    if (!userId) return { ok: false, message: "Controleer de gemarkeerde velden.", fieldErrors: { userId: "Kies een medewerker" } };
+    const role = String(fd.get("role") ?? "").trim().slice(0, 60) || null;
+    const u = await saveClientMember(actor, clientId, { userId, role, disciplineIds: fd.getAll("disciplineIds").map(String) });
+    refresh(clientId);
+    return { ok: true, message: `Team bijgewerkt: ${u.name}.` };
+  }));
+}
+
+export async function removeMember(clientId: string, userId: string): Promise<ActionResult> {
+  return guard(async () => {
+    const actor = await requireActionPermission("klanten.toewijzen");
+    const u = await removeClientMember(actor, clientId, userId);
+    refresh(clientId);
+    return { ok: true, message: `${u.name} is uit het team gehaald.` };
+  });
 }
 
 // ───────────────────────── Contactpersonen ─────────────────────────

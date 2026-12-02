@@ -101,7 +101,6 @@ export const clientSchema = z.object({
   country: z.string().trim().max(60).transform((v) => v || "Nederland"),
   status: z.enum(CLIENT_STATUS_KEYS as [ClientStatusKey, ...ClientStatusKey[]], { message: "Kies een status" }),
   accountManagerId: z.string().trim().transform((v) => v || null),
-  memberIds: z.array(z.string()).default([]),
   startDate: optDate,
   source: optText(80),
   tags: z.string().default("").transform((v) => normalizeTags(v)),
@@ -110,7 +109,7 @@ export const clientSchema = z.object({
 export type ClientInput = z.infer<typeof clientSchema>;
 
 export function parseClientForm(fd: FormData) {
-  return clientSchema.safeParse({ ...Object.fromEntries(fd), memberIds: fd.getAll("memberIds").map(String) });
+  return clientSchema.safeParse(Object.fromEntries(fd));
 }
 
 const AUDIT_FIELDS = ["name", "legalName", "industry", "kvkNumber", "vatNumber", "website", "phone", "email", "addressLine", "postalCode", "city", "country", "status", "accountManagerId", "source", "internalNotes"] as const;
@@ -146,14 +145,13 @@ export class FieldError extends Error { constructor(public field: string, messag
 export async function createClient(actor: CurrentUser, v: ClientInput, opts: { allowDuplicate?: boolean } = {}) {
   const canAssign = !!scopeFor(actor, "klanten.toewijzen");
   const accountManagerId = canAssign ? v.accountManagerId : actor.id;
-  const memberIds = canAssign ? v.memberIds : [];
-  await assertActiveUsers([accountManagerId, ...memberIds]);
+  await assertActiveUsers([accountManagerId]);
   if (!opts.allowDuplicate) {
     const dup = await findDuplicate(v);
     if (dup) throw new FieldError(v.kvkNumber && dup.name.toLowerCase() !== v.name.toLowerCase() ? "kvkNumber" : "name", `Bestaat al: ${dup.name} (${formatClientNumber(dup.number)})`);
   }
   // Wie alleen eigen/toegewezen klanten mag zien, blijft betrokken bij wat hij aanmaakt.
-  const members = new Set(memberIds.filter((id) => id !== accountManagerId));
+  const members = new Set<string>();
   if (!hasWideScope(actor, "klanten.bekijken") && accountManagerId !== actor.id) members.add(actor.id);
 
   return db.$transaction(async (tx) => {
@@ -171,22 +169,16 @@ export async function createClient(actor: CurrentUser, v: ClientInput, opts: { a
 
 export async function updateClient(actor: CurrentUser, id: string, v: ClientInput) {
   const before = await findClientFor(actor, id, "klanten.bewerken");
-  const beforeMembers = (await db.clientMember.findMany({ where: { clientId: id } })).map((m) => m.userId).sort();
   const canAssign = !!scopeFor(actor, "klanten.toewijzen");
-  const newMembers = [...new Set(v.memberIds.filter((m) => m !== v.accountManagerId))].sort();
-  const assignChanged = before.accountManagerId !== v.accountManagerId || JSON.stringify(beforeMembers) !== JSON.stringify(newMembers);
-  if (assignChanged && !canAssign) throw new UserFacingError("Je hebt geen rechten om de accountmanager of betrokken medewerkers te wijzigen.");
-  if (assignChanged) await assertActiveUsers([v.accountManagerId, ...newMembers]);
+  const assignChanged = before.accountManagerId !== v.accountManagerId;
+  if (assignChanged && !canAssign) throw new UserFacingError("Je hebt geen rechten om de accountmanager te wijzigen.");
+  if (assignChanged) await assertActiveUsers([v.accountManagerId]);
   const dup = await findDuplicate(v, id);
   if (dup) throw new FieldError(v.kvkNumber && dup.name.toLowerCase() !== v.name.toLowerCase() ? "kvkNumber" : "name", `Bestaat al: ${dup.name} (${formatClientNumber(dup.number)})`);
 
   const data = { ...clientData(v), ...(canAssign ? { accountManagerId: v.accountManagerId } : {}) };
   await db.$transaction(async (tx) => {
     await tx.client.update({ where: { id }, data });
-    if (assignChanged) {
-      await tx.clientMember.deleteMany({ where: { clientId: id } });
-      if (newMembers.length) await tx.clientMember.createMany({ data: newMembers.map((userId) => ({ clientId: id, userId })) });
-    }
     const changes = diff(before as unknown as Record<string, unknown>, { ...before, ...data } as unknown as Record<string, unknown>, [...AUDIT_FIELDS]);
     const tagsChanged = before.tags.join("|") !== v.tags.join("|");
     if (tagsChanged) changes.tags = { van: before.tags.join(", "), naar: v.tags.join(", ") };
@@ -200,16 +192,54 @@ export async function updateClient(actor: CurrentUser, id: string, v: ClientInpu
       const am = v.accountManagerId ? await tx.user.findUnique({ where: { id: v.accountManagerId }, select: { name: true } }) : null;
       await logClientEvent(tx, id, actor, "account_manager", am ? `Accountmanager: ${am.name}` : "Accountmanager verwijderd");
     }
-    if (assignChanged && JSON.stringify(beforeMembers) !== JSON.stringify(newMembers)) {
-      const names = (await tx.user.findMany({ where: { id: { in: newMembers } }, select: { name: true }, orderBy: { name: "asc" } })).map((u) => u.name);
-      await logClientEvent(tx, id, actor, "members", names.length ? `Betrokken medewerkers: ${names.join(", ")}` : "Geen betrokken medewerkers meer");
-    }
     const other = Object.keys(changes).filter((k) => k !== "status" && k !== "accountManagerId");
     if (other.length) await logClientEvent(tx, id, actor, "updated", "Klantgegevens bijgewerkt");
     if (Object.keys(changes).length || assignChanged) {
       await writeAudit({ action: "client.update", entityType: "client", entityId: id, actor, summary: `Klant ${v.name} bijgewerkt`, changes }, tx);
     }
   });
+}
+
+// ───────────────────────── Team bij de klant ─────────────────────────
+
+/**
+ * Medewerker aan het klantteam toevoegen of bijwerken: vakgebieden (in de dienstkleur)
+ * en een vrije rol. De accountmanager mag hier ook in staan, met de eigen vakgebieden.
+ */
+export async function saveClientMember(actor: CurrentUser, clientId: string, v: { userId: string; disciplineIds: string[]; role: string | null }) {
+  await findClientFor(actor, clientId, "klanten.toewijzen");
+  const user = await db.user.findFirst({ where: { id: v.userId, status: { not: "DEACTIVATED" } }, select: { id: true, name: true } });
+  if (!user) throw new UserFacingError("Deze medewerker bestaat niet (meer).");
+  const ids = [...new Set(v.disciplineIds)];
+  const disciplines = ids.length ? await db.discipline.findMany({ where: { id: { in: ids } }, orderBy: [{ sortOrder: "asc" }, { name: "asc" }] }) : [];
+  if (disciplines.length !== ids.length) throw new UserFacingError("Een gekozen vakgebied bestaat niet (meer).");
+  if (!disciplines.length && !v.role) throw new FieldError("role", "Kies minstens één vakgebied of vul een rol in");
+  const existing = await db.clientMember.findUnique({ where: { clientId_userId: { clientId, userId: user.id } } });
+  const what = [...disciplines.map((d) => d.name), ...(v.role ? [v.role] : [])].join(", ");
+  await db.$transaction(async (tx) => {
+    await tx.clientMember.upsert({
+      where: { clientId_userId: { clientId, userId: user.id } },
+      create: { clientId, userId: user.id, role: v.role },
+      update: { role: v.role },
+    });
+    await tx.clientMemberDiscipline.deleteMany({ where: { clientId, userId: user.id } });
+    if (ids.length) await tx.clientMemberDiscipline.createMany({ data: ids.map((disciplineId) => ({ clientId, userId: user.id, disciplineId })) });
+    await logClientEvent(tx, clientId, actor, existing ? "member.updated" : "member.added", `${user.name} ${existing ? "doet nu" : "toegevoegd aan het team:"} ${what}`);
+    await writeAudit({ action: "client.member", entityType: "client", entityId: clientId, actor, summary: `Klantteam: ${user.name} – ${what}`, changes: existing ? { rol: { van: existing.role, naar: v.role } } : undefined }, tx);
+  });
+  return user;
+}
+
+export async function removeClientMember(actor: CurrentUser, clientId: string, userId: string) {
+  await findClientFor(actor, clientId, "klanten.toewijzen");
+  const m = await db.clientMember.findUnique({ where: { clientId_userId: { clientId, userId } }, include: { user: { select: { name: true } } } });
+  if (!m) throw new UserFacingError("Deze medewerker staat niet (meer) in het team.");
+  await db.$transaction(async (tx) => {
+    await tx.clientMember.delete({ where: { clientId_userId: { clientId, userId } } });
+    await logClientEvent(tx, clientId, actor, "member.removed", `${m.user.name} uit het team gehaald`);
+    await writeAudit({ action: "client.member", entityType: "client", entityId: clientId, actor, summary: `Klantteam: ${m.user.name} verwijderd` }, tx);
+  });
+  return m.user;
 }
 
 export async function setClientHealth(actor: CurrentUser, id: string, health: ClientHealthKey | null, reason: string) {

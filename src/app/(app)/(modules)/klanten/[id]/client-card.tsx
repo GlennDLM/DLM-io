@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Globe, Mail, MapPin, MessageSquare, Pencil, Phone, Pin, PinOff, Plus, Trash2, UserRound } from "lucide-react";
+import { Globe, Mail, MapPin, MessageSquare, Pencil, Phone, Pin, PinOff, Plus, Trash2, UserRound, Users } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -21,9 +21,10 @@ import {
   type ClientHealthKey, type DecisionAuthorityKey, type HealthSignal, type NoteTypeKey,
 } from "@/lib/clients";
 import type { ActionResult } from "@/lib/action-result";
+import Link from "next/link";
 import { ClientFormModal, type ClientValues, type StaffOption } from "../client-form";
 import {
-  addNote, deleteClient, deleteContact, deleteLocation, deleteNote, deleteWebsite, saveContact, saveHealth, saveLocation, saveWebsite, toggleNotePin,
+  addNote, deleteClient, removeMember, saveMember, deleteContact, deleteLocation, deleteNote, deleteWebsite, saveContact, saveHealth, saveLocation, saveWebsite, toggleNotePin,
 } from "../actions";
 
 /** Voert een serveractie uit met melding en verversen. */
@@ -397,6 +398,99 @@ export function WebsitesPanel({ clientId, canEdit, websites }: { clientId: strin
           </div>
         </form>
       </Modal>
+    </Card>
+  );
+}
+
+// ───────────────────────── Team bij de klant ─────────────────────────
+
+type Domain = "social" | "web" | "content" | null;
+type TeamMember = {
+  userId: string; name: string; jobTitle: string | null; avatar: string | null; isAccountManager: boolean; role: string | null;
+  disciplines: { id: string; name: string; domain: Domain }[];
+};
+const DOMAIN_CHIP: Record<string, string> = {
+  social: "peer-checked:border-domain-social peer-checked:bg-domain-social-soft peer-checked:text-domain-social",
+  web: "peer-checked:border-domain-web peer-checked:bg-domain-web-soft peer-checked:text-domain-web",
+  content: "peer-checked:border-domain-content peer-checked:bg-domain-content-soft peer-checked:text-domain-content",
+};
+
+/** Wie doet wat bij deze klant: vakgebieden in de vaste dienstkleur, plus een vrije rol. */
+export function TeamPanel({ clientId, canAssign, team, staff, disciplines }: {
+  clientId: string; canAssign: boolean; team: TeamMember[]; staff: StaffOption[]; disciplines: { id: string; name: string; domain: Domain }[];
+}) {
+  const [editing, setEditing] = useState<TeamMember | "new" | null>(null);
+  const [formKey, setFormKey] = useState(0);
+  const [removing, setRemoving] = useState<TeamMember | null>(null);
+  const { pending, run } = useRun();
+  const save = useFormAction(saveMember, { onSuccess: () => setEditing(null) });
+  const m = editing && editing !== "new" ? editing : null;
+  const open = (x: TeamMember | "new") => { setFormKey((k) => k + 1); setEditing(x); };
+  const available = staff.filter((s) => !team.some((t) => t.userId === s.value && (t.disciplines.length || t.role)));
+
+  return (
+    <Card>
+      <CardHeader title="Team bij deze klant" description="Wie doet wat voor deze klant."
+        actions={canAssign ? <Button variant="ghost" size="sm" onClick={() => open("new")}><Plus className="size-4" />Toevoegen</Button> : undefined} />
+      {team.length === 0 ? (
+        <EmptyState icon={Users} title="Nog geen team" description="Voeg collega's toe met wat ze voor deze klant doen, bijv. social media, ads of webdesign." />
+      ) : (
+        <ul className="divide-y divide-border px-5 pb-2" aria-label="Team bij deze klant">
+          {team.map((t) => (
+            <li key={t.userId} className="flex items-start gap-3 py-3">
+              <Avatar name={t.name} src={t.avatar} />
+              <div className="min-w-0 flex-1">
+                <p className="text-[13.5px]">
+                  <Link href={`/team/${t.userId}`} className="font-medium hover:text-accent">{t.name}</Link>
+                  {t.isAccountManager && <span className="ml-2 text-xs font-medium text-accent">Accountmanager</span>}
+                </p>
+                <div className="mt-1 flex flex-wrap items-center gap-1">
+                  {t.disciplines.map((d) => <Badge key={d.id} tone={d.domain ?? "neutral"}>{d.name}</Badge>)}
+                  {t.role && <Badge>{t.role}</Badge>}
+                  {!t.disciplines.length && !t.role && <span className="text-xs text-muted">{t.jobTitle ? `${t.jobTitle} · nog niet ingevuld bij deze klant` : "Nog niet ingevuld bij deze klant"}</span>}
+                </div>
+              </div>
+              {canAssign && (
+                <span className="flex shrink-0">
+                  <Button variant="ghost" size="sm" onClick={() => open(t)} aria-label={`Rol van ${t.name} bewerken`}><Pencil className="size-3.5" /></Button>
+                  {(t.disciplines.length > 0 || t.role || !t.isAccountManager) && (
+                    <Button variant="ghost" size="sm" onClick={() => setRemoving(t)} aria-label={`${t.name} uit het team halen`}><Trash2 className="size-3.5" /></Button>
+                  )}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      <Modal open={!!editing} onClose={() => setEditing(null)} title={m ? `${m.name} bij deze klant` : "Teamlid toevoegen"} description="Kies de vakgebieden en/of vul een rol in.">
+        <form key={formKey} onSubmit={save.onSubmit} noValidate className="space-y-4">
+          <input type="hidden" name="clientId" value={clientId} />
+          {m ? <input type="hidden" name="userId" value={m.userId} /> : (
+            <SelectField name="userId" label="Medewerker" required error={save.fieldError("userId")}
+              options={[{ value: "", label: "Kies een collega" }, ...available]} />
+          )}
+          <div>
+            <p className="mb-1.5 text-[13px] font-medium">Vakgebieden bij deze klant</p>
+            <div className="flex flex-wrap gap-2">
+              {disciplines.map((d) => (
+                <label key={d.id} className="cursor-pointer">
+                  <input type="checkbox" name="disciplineIds" value={d.id} defaultChecked={m?.disciplines.some((x) => x.id === d.id)} className="peer sr-only" />
+                  <span className={cn("inline-flex h-8 items-center rounded-full border border-border px-3 text-[12.5px] text-muted transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-ring",
+                    d.domain ? DOMAIN_CHIP[d.domain] : "peer-checked:border-accent peer-checked:bg-accent-soft peer-checked:text-accent")}>{d.name}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+          <TextField name="role" label="Rol (optioneel)" defaultValue={m?.role ?? ""} maxLength={60} error={save.fieldError("role")} placeholder="Bijv. Strateeg" />
+          <div className="flex justify-end gap-2 border-t border-border pt-4">
+            <Button variant="secondary" onClick={() => setEditing(null)}>Annuleren</Button>
+            <Button type="submit" loading={save.pending}>Opslaan</Button>
+          </div>
+        </form>
+      </Modal>
+      <ConfirmDialog open={!!removing} title={`${removing?.name ?? ""} uit het team halen?`} confirmLabel="Uit team halen" loading={pending}
+        description={removing?.isAccountManager ? "De accountmanager blijft accountmanager; alleen de vakgebieden en rol bij deze klant worden verwijderd." : "Deze collega is daarna niet meer betrokken bij deze klant."}
+        onCancel={() => setRemoving(null)} onConfirm={() => run(() => removeMember(clientId, removing!.userId), () => setRemoving(null))} />
     </Card>
   );
 }

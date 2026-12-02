@@ -143,3 +143,17 @@ Migratie `crm_klantdossiers` (alleen nieuwe tabellen, er verandert niets aan bes
 ## 7. Livegang
 1. Voeg de branch `fase-4-crm` samen met `main`. De migratie draait automatisch en voegt alleen tabellen toe.
 2. Importeer je bestaande klantenlijst via **Klanten → Importeren**. Download eventueel eerst het sjabloon.
+
+## Uitbreiding: team bij de klant (rollen per klant)
+
+Op verzoek, na de livegang van fase 4:
+- **Kaart "Team bij deze klant"** op het tabblad Overzicht: wie doet wat voor deze klant.
+- **Per teamlid:**
+  - één of meer **vakgebieden**, getoond in de vaste dienstkleur (social & advertising roze, web blauw, content & branding oranje);
+  - en/of een **vrije rol**, bijvoorbeeld "Strateeg".
+- **De accountmanager** staat bovenaan en kan zelf ook vakgebieden krijgen (bijv. Rianne: Social media en Grafische vormgeving).
+- **Betrokkenen beheer je hier**, niet meer in het klantformulier. Daarvoor is `klanten.toewijzen` nodig, binnen het eigen bereik.
+- **Klantlogboek en auditlog:** toevoegen, wijzigen en verwijderen worden vastgelegd ("Dean Vermaas toegevoegd aan het team: Advertising").
+- **Vakgebied verwijderen:** dat kan niet zolang het nog in een klantteam gebruikt wordt.
+- **Migratie `rollen_per_klant`:** voegt de kolom `client_members.role` en de tabel `client_member_disciplines` toe. Bestaande betrokkenen blijven staan.
+- **Test:** `tests/e2e/klanten.mjs` heeft nu 15 stappen. Stap 6b controleert vakgebieden, de verplichte keuze, de vrije rol en de vastlegging in het logboek.

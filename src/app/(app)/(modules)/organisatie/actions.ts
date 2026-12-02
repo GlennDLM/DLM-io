@@ -72,9 +72,10 @@ export async function saveDiscipline(_p: ActionResult, fd: FormData): Promise<Ac
 export async function deleteDiscipline(id: string): Promise<ActionResult> {
   return guard(async () => {
     const actor = await requireActionPermission("instellingen.bewerken");
-    const d = await db.discipline.findUnique({ where: { id }, include: { _count: { select: { users: true } } } });
+    const d = await db.discipline.findUnique({ where: { id }, include: { _count: { select: { users: true, clientWork: true } } } });
     if (!d) return { ok: false, message: "Dit vakgebied bestaat niet meer." };
     if (d._count.users) throw new UserFacingError(`Dit vakgebied is nog aan ${d._count.users} medewerker(s) gekoppeld.`);
+    if (d._count.clientWork) throw new UserFacingError(`Dit vakgebied wordt nog gebruikt in ${d._count.clientWork} klantteam(s).`);
     await db.discipline.delete({ where: { id } });
     await writeAudit({ action: "org.discipline_delete", entityType: "discipline", entityId: id, actor, summary: `Vakgebied ${d.name} verwijderd` });
     refresh();

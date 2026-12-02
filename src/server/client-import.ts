@@ -58,7 +58,7 @@ export async function importClients(actor: CurrentUser, text: string, commit: bo
     const parsed = clientSchema.safeParse({
       name, legalName: r.legalName ?? "", industry: r.industry ?? "", kvkNumber: r.kvkNumber ?? "", vatNumber: r.vatNumber ?? "",
       website: r.website ?? "", phone: r.phone ?? "", email: r.email ?? "", addressLine: r.addressLine ?? "", postalCode: r.postalCode ?? "",
-      city: r.city ?? "", country: r.country ?? "", status, accountManagerId: "", memberIds: [],
+      city: r.city ?? "", country: r.country ?? "", status, accountManagerId: "",
       startDate: start ? start.toISOString().slice(0, 10) : "", source: r.source ?? "", tags: r.tags ?? "", internalNotes: "",
     });
     if (!parsed.success) {

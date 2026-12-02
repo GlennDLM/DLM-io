@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.8.1] – 2026-12-02 – Fase 4: team bij de klant
+
+### Toegevoegd
+- "Team bij deze klant": per teamlid vakgebieden (in dienstkleur) en/of een vrije rol (bijv. Strateeg); accountmanager kan ook vakgebieden hebben. Vastgelegd in klantlogboek en auditlog.
+
+### Gewijzigd
+- Betrokken medewerkers worden niet meer in het klantformulier gekozen maar in de teamkaart.
+- Een vakgebied dat in een klantteam gebruikt wordt, kan niet worden verwijderd.
+
 ## [0.8.0] – 2026-12-02 – Fase 4: CRM en klantdossiers
 
 ### Toegevoegd

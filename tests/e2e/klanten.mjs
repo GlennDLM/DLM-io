@@ -100,7 +100,7 @@ await shot(page, "f4-01-klantkaart");
 ok("klantgezondheid met verplichte, zichtbare reden");
 
 // 6. Bewerken: status wijzigen wordt gelogd
-await page.getByRole("button", { name: "Bewerken" }).click();
+await page.getByRole("button", { name: "Bewerken", exact: true }).click();
 dlg = page.getByRole("dialog", { name: "Bakkerij Noord bewerken" });
 await dlg.getByLabel("Klantstatus").selectOption({ label: "Gepauzeerd" });
 await dlg.getByRole("button", { name: "Opslaan" }).click();
@@ -109,6 +109,38 @@ await page.getByRole("tab", { name: "Historie" }).click();
 await page.getByText("Status gewijzigd: Actief → Gepauzeerd").first().waitFor();
 await page.getByText("Klant aangemaakt").first().waitFor();
 ok("status gewijzigd en vastgelegd in het klantlogboek");
+
+// 6b. Team bij de klant: wie doet wat (vakgebieden in dienstkleur + vrije rol)
+await page.getByRole("tab", { name: "Overzicht" }).click();
+const team = page.getByRole("list", { name: "Team bij deze klant" });
+await team.getByText("Accountmanager").waitFor();
+await page.getByRole("button", { name: "Rol van Remke Huisman bewerken" }).click();
+dlg = page.getByRole("dialog", { name: "Remke Huisman bij deze klant" });
+await dlg.getByText("Social media", { exact: true }).click();
+await dlg.getByText("Grafische vormgeving", { exact: true }).click();
+await dlg.getByRole("button", { name: "Opslaan" }).click();
+await toast("Team bijgewerkt: Remke Huisman.");
+await page.getByRole("button", { name: "Toevoegen" }).first().click();
+dlg = page.getByRole("dialog", { name: "Teamlid toevoegen" });
+await dlg.getByLabel("Medewerker").selectOption({ label: "Serena de Leo" });
+await dlg.getByRole("button", { name: "Opslaan" }).click();
+await dlg.getByText("Kies minstens één vakgebied of vul een rol in").waitFor();
+await dlg.getByLabel("Rol (optioneel)").fill("Strateeg");
+await dlg.getByRole("button", { name: "Opslaan" }).click();
+await toast("Team bijgewerkt: Serena de Leo.");
+await page.getByRole("button", { name: "Toevoegen" }).first().click();
+dlg = page.getByRole("dialog", { name: "Teamlid toevoegen" });
+await dlg.getByLabel("Medewerker").selectOption({ label: "Dean Vermaas" });
+await dlg.getByText("Advertising", { exact: true }).click();
+await dlg.getByRole("button", { name: "Opslaan" }).click();
+await toast("Team bijgewerkt: Dean Vermaas.");
+for (const t of ["Social media", "Grafische vormgeving", "Strateeg", "Advertising"]) await team.getByText(t, { exact: true }).waitFor();
+assert.equal(await team.getByRole("listitem").count(), 3, "Remke, Serena en Dean");
+await page.getByRole("tab", { name: "Historie" }).click();
+await page.getByText("Dean Vermaas toegevoegd aan het team: Advertising").first().waitFor();
+await page.getByRole("tab", { name: "Overzicht" }).click();
+await shot(page, "f4-04-team");
+ok("team bij de klant: vakgebieden in dienstkleur en vrije rol, vastgelegd in het logboek");
 
 // 7. CSV-import: controleren, dan importeren (dubbel en fout worden overgeslagen)
 const csv = "﻿Bedrijfsnaam;Plaats;KvK-nummer;Status;Accountmanager;Contactpersoon;E-mail contactpersoon;Tags\r\n" +
@@ -188,11 +220,12 @@ await page.goto(BASE + "/klanten?q=Studio");
 await page.getByRole("link", { name: /Studio Oost/ }).click();
 await page.getByRole("heading", { name: "Studio Oost", level: 1 }).waitFor();
 const studioUrl = page.url();
-await page.getByRole("button", { name: "Bewerken" }).click();
-dlg = page.getByRole("dialog", { name: "Studio Oost bewerken" });
-await dlg.getByLabel("Klant Tester").check();
+await page.getByRole("button", { name: "Toevoegen" }).first().click();
+dlg = page.getByRole("dialog", { name: "Teamlid toevoegen" });
+await dlg.getByLabel("Medewerker").selectOption({ label: "Klant Tester" });
+await dlg.getByText("Contentcreatie", { exact: true }).click();
 await dlg.getByRole("button", { name: "Opslaan" }).click();
-await toast("Klantgegevens opgeslagen.");
+await toast("Team bijgewerkt: Klant Tester.");
 await page.goto(BASE + "/klanten?q=Bakkerij");
 await page.getByRole("link", { name: /Bakkerij Noord/ }).click();
 await page.getByRole("heading", { name: "Bakkerij Noord", level: 1 }).waitFor();

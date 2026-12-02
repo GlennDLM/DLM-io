@@ -226,14 +226,15 @@ model Department {
 
 /// Vakgebied. `domain` koppelt aan de vaste dienstkleur (social / web / content).
 model Discipline {
-  id        String           @id @default(cuid())
-  key       String           @unique
-  name      String           @unique
-  domain    String? // "social" | "web" | "content" | null
-  sortOrder Int              @default(100) @map("sort_order")
-  createdAt DateTime         @default(now()) @map("created_at")
-  updatedAt DateTime         @updatedAt @map("updated_at")
-  users     UserDiscipline[]
+  id         String                   @id @default(cuid())
+  key        String                   @unique
+  name       String                   @unique
+  domain     String? // "social" | "web" | "content" | null
+  sortOrder  Int                      @default(100) @map("sort_order")
+  createdAt  DateTime                 @default(now()) @map("created_at")
+  updatedAt  DateTime                 @updatedAt @map("updated_at")
+  users      UserDiscipline[]
+  clientWork ClientMemberDiscipline[]
 
   @@map("disciplines")
 }
@@ -313,17 +314,32 @@ model Client {
   @@map("clients")
 }
 
-/// Betrokken medewerkers bij een klant (naast de accountmanager).
+/// Team bij een klant: wie doet wat. De accountmanager kan hier ook in staan (met vakgebieden).
 model ClientMember {
-  clientId  String   @map("client_id")
-  userId    String   @map("user_id")
-  createdAt DateTime @default(now()) @map("created_at")
-  client    Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clientId    String                   @map("client_id")
+  userId      String                   @map("user_id")
+  role        String? // vrije omschrijving, bijv. "Strateeg"
+  createdAt   DateTime                 @default(now()) @map("created_at")
+  client      Client                   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  user        User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  disciplines ClientMemberDiscipline[]
 
   @@id([clientId, userId])
   @@index([userId])
   @@map("client_members")
+}
+
+/// Vakgebieden die een medewerker bij een specifieke klant uitvoert (bijv. Social media, Advertising).
+model ClientMemberDiscipline {
+  clientId     String       @map("client_id")
+  userId       String       @map("user_id")
+  disciplineId String       @map("discipline_id")
+  member       ClientMember @relation(fields: [clientId, userId], references: [clientId, userId], onDelete: Cascade)
+  discipline   Discipline   @relation(fields: [disciplineId], references: [id], onDelete: Restrict)
+
+  @@id([clientId, userId, disciplineId])
+  @@index([disciplineId])
+  @@map("client_member_disciplines")
 }
 
 enum DecisionAuthority {
