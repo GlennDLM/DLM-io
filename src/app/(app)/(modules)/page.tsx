@@ -25,7 +25,7 @@ export default async function DashboardPage() {
   const now = Date.now();
   const self = await db.user.findUniqueOrThrow({
     where: { id: me.id },
-    include: { manager: true, supervisor: true, department: true, disciplines: true },
+    include: { supervisor: true, department: true, disciplines: true },
   });
   const [colleagues, newcomers, myActivity, sessionCount, tools, teamStats] = await Promise.all([
     self.departmentId ? db.user.findMany({ where: { departmentId: self.departmentId, status: "ACTIVE", id: { not: me.id } }, orderBy: { name: "asc" }, take: 12 }) : Promise.resolve([]),
@@ -78,19 +78,16 @@ export default async function DashboardPage() {
       ),
     },
     {
-      key: "team", title: "Mijn team", description: "Leidinggevende, begeleider en afdelingsgenoten",
+      key: "team", title: "Mijn team", description: "Afdelingsgenoten (en eventueel je begeleider)",
       node: (
         <Widget title="Mijn team" subtitle={self.department?.name ?? "Geen afdeling"} actions={link("/team", "Iedereen")}>
           <div className="space-y-3">
-            {(self.manager || self.supervisor) && (
-              <div className="grid gap-1 sm:grid-cols-2">
-                {self.manager && <div><p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-subtle">Leidinggevende</p>{person(self.manager)}</div>}
-                {self.supervisor && <div><p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-subtle">Begeleider</p>{person(self.supervisor)}</div>}
-              </div>
+            {self.supervisor && (
+              <div><p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-subtle">Begeleider</p>{person(self.supervisor)}</div>
             )}
             {colleagues.length > 0 ? (
               <div><p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-subtle">Afdelingsgenoten</p><div className="grid gap-1 sm:grid-cols-2">{colleagues.map((c) => <div key={c.id}>{person(c)}</div>)}</div></div>
-            ) : !self.manager && !self.supervisor ? <p className="text-sm text-muted">Nog geen afdeling of leidinggevende gekoppeld.</p> : null}
+            ) : <p className="text-sm text-muted">{self.department ? "Nog geen andere collega's in je afdeling." : "Nog geen afdeling gekoppeld."}</p>}
           </div>
         </Widget>
       ),

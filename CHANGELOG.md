@@ -3,7 +3,8 @@
 ## [0.7.0] – 2026-12-02 – Fase 3: medewerkers en persoonlijke dashboards
 
 ### Toegevoegd
-- Medewerkersprofielen (voor/achternaam, telefoon, foto, functie, afdeling, vakgebieden, leidinggevende, begeleider, contracturen, werkdagen, start/eind) en status "Voorbereid".
+- Geen leidinggevenden: gelijkwaardige cultuur, zeggenschap loopt via rollen en rechten (migratie `geen_leidinggevenden`).
+- Medewerkersprofielen (voor/achternaam, telefoon, foto, functie, afdeling, vakgebieden, begeleider, contracturen, werkdagen, start/eind) en status "Voorbereid".
 - Team: overzicht van collega's met zoeken/filters, profielpagina, medewerker toevoegen/bewerken/uitnodigen, "Huidige medewerkers voorbereiden".
 - Profielfoto's (WebP 256×256, alleen voor ingelogde gebruikers).
 - Instellingen → Organisatie: afdelingen en vakgebieden (met dienstkleur).

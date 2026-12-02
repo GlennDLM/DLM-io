@@ -22,7 +22,6 @@ export const employeeSchema = z.object({
   phone: optText(30).refine((v) => v === null || /^[+\d][\d\s()-]{5,}$/.test(v), "Ongeldig telefoonnummer"),
   jobTitle: optText(120),
   departmentId: optId,
-  managerId: optId,
   supervisorId: optId,
   weeklyHours: z.string().trim().transform((v, ctx) => {
     if (!v) return null;
@@ -53,12 +52,11 @@ export function parseEmployeeForm(fd: FormData) {
 const endOfDay = (d: Date | null) => (d ? new Date(d.getTime() + 86_399_000) : null);
 const profileData = (v: EmployeeInput) => ({
   firstName: v.firstName, lastName: v.lastName, name: fullName(v.firstName, v.lastName), email: v.email, phone: v.phone,
-  jobTitle: v.jobTitle, departmentId: v.departmentId, managerId: v.managerId, supervisorId: v.supervisorId,
+  jobTitle: v.jobTitle, departmentId: v.departmentId, supervisorId: v.supervisorId,
   weeklyMinutes: v.weeklyHours, workDays: [...new Set(v.workDays)].sort(), accessStartsAt: v.accessStartsAt, accessEndsAt: endOfDay(v.accessEndsAt),
 });
 
 async function checkRefs(v: EmployeeInput, selfId?: string) {
-  if (v.managerId && v.managerId === selfId) throw new UserFacingError("Iemand kan niet zijn eigen leidinggevende zijn.");
   if (v.supervisorId && v.supervisorId === selfId) throw new UserFacingError("Iemand kan niet zijn eigen begeleider zijn.");
   if (v.email && (await db.user.findFirst({ where: { email: v.email, ...(selfId ? { id: { not: selfId } } : {}) } }))) {
     throw new FieldError("email", "Er bestaat al een medewerker met dit e-mailadres");
@@ -119,7 +117,7 @@ export async function updateEmployee(actor: CurrentUser, id: string, v: Employee
       await tx.userRole.createMany({ data: newRoleIds.map((roleId) => ({ userId: id, roleId })) });
     }
     const changes = diff(before as unknown as Record<string, unknown>, data as unknown as Record<string, unknown>,
-      ["name", "email", "phone", "jobTitle", "departmentId", "managerId", "supervisorId", "weeklyMinutes"]);
+      ["name", "email", "phone", "jobTitle", "departmentId", "supervisorId", "weeklyMinutes"]);
     if (rolesChanged) changes.rollen = { van: before.roles.map((r) => r.role.name).join(", "), naar: roleNames.join(", ") };
     await writeAudit({ action: rolesChanged ? "security.roles_assigned" : "user.update", entityType: "user", entityId: id, actor, changes, summary: `Medewerker ${data.name} bijgewerkt` }, tx);
   });
@@ -167,13 +165,6 @@ export async function prepareCurrentEmployees(actor: CurrentUser) {
     });
     byName.set(name.toLowerCase(), u.id);
     created.push(name);
-  }
-  // Leidinggevenden koppelen (pas nu bestaan alle profielen)
-  for (const e of CURRENT_EMPLOYEES) {
-    if (!e.manager) continue;
-    const id = byName.get(fullName(e.firstName, e.lastName).toLowerCase());
-    const managerId = byName.get(e.manager.toLowerCase());
-    if (id && managerId) await db.user.updateMany({ where: { id, managerId: null }, data: { managerId } });
   }
   if (created.length) await writeAudit({ action: "user.prepare", entityType: "user", actor, summary: `${created.length} huidige medewerkers voorbereid: ${created.join(", ")}` });
   return { created, skipped };

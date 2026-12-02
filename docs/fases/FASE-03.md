@@ -5,17 +5,17 @@
 
 ## 1. Inventarisatie
 - Na fase 2 waren er accounts met rollen, maar nog geen profielen.
-- Er waren geen afdelingen, vakgebieden, leidinggevenden of werkuren.
+- Er waren geen afdelingen, vakgebieden of werkuren.
 - Het dashboard was voor iedereen gelijk.
 - Voorkeuren stonden nog in de browser.
 
 ## 2. Gebouwd
 
 ### Medewerkers
-- **Profielvelden:** voornaam en achternaam (apart), zakelijk e-mailadres, telefoon, profielfoto, functie, afdeling, vakgebieden (meerdere), leidinggevende, begeleider, contracturen per week, werkdagen, start- en einddatum, basisrol en aanvullende rollen.
+- **Profielvelden:** voornaam en achternaam (apart), zakelijk e-mailadres, telefoon, profielfoto, functie, afdeling, vakgebieden (meerdere), begeleider (bijv. voor stagiairs), contracturen per week, werkdagen, start- en einddatum, basisrol en aanvullende rollen.
 - **Functie en rol zijn los van elkaar.** De rol bepaalt de rechten.
 - **Voorbereide profielen:** een nieuwe status. Zo'n profiel kan nog niet inloggen; een e-mailadres is dan nog niet verplicht. Het account wordt pas actief na een uitnodiging (masterplan §36).
-- **Huidige medewerkers voorbereiden:** één knop op Team zet de negen medewerkers uit masterplan §3 klaar, met functie, afdeling, vakgebieden, rollen en leidinggevenden. Wie al bestaat (zelfde naam) of een rol heeft die je niet mag toekennen, wordt overgeslagen. Je kunt de knop veilig vaker gebruiken.
+- **Huidige medewerkers voorbereiden:** één knop op Team zet de negen medewerkers uit masterplan §3 klaar, met functie, afdeling, vakgebieden, rollen. Wie al bestaat (zelfde naam) of een rol heeft die je niet mag toekennen, wordt overgeslagen. Je kunt de knop veilig vaker gebruiken.
 - **Einddatum:** na deze dag is inloggen automatisch niet meer mogelijk (bijvoorbeeld bij het einde van een stage). Werk en historie blijven bewaard.
 
 ### Team
@@ -23,7 +23,7 @@
 - **Wie ziet wat:**
   - collega's zien alleen actieve profielen;
   - beheerders zien ook voorbereide, uitgenodigde en inactieve profielen, met status.
-- **Profielpagina:** contact en organisatie, met leidinggevende, begeleider en wie aan iemand rapporteert. Werk en account (uren, werkdagen, data, rollen, laatste login) zie je alleen bij jezelf of met beheerrechten.
+- **Profielpagina:** contact en organisatie, met begeleider en wie iemand begeleidt. Werk en account (uren, werkdagen, data, rollen, laatste login) zie je alleen bij jezelf of met beheerrechten.
 - **Medewerker toevoegen:** voorbereid, of direct uitnodigen. Bewerken gaat in een zijpaneel en gebruikt dezelfde regels als fase 2: alleen een super admin beheert super admins, de laatste super admin is beschermd, en niemand kent rechten toe die hoger zijn dan de eigen rechten.
 - **Uitnodigen vanaf het profiel.** Zonder e-mailadres staat de knop uit, met uitleg.
 
@@ -44,7 +44,7 @@
 | Widget | Wat het toont | Voor wie |
 |---|---|---|
 | Mijn profiel | wat er aan je profiel ontbreekt | iedereen |
-| Mijn team | leidinggevende, begeleider en afdelingsgenoten | iedereen |
+| Mijn team | afdelingsgenoten en eventueel je begeleider | iedereen |
 | Persoonlijke notities | eigen notities, automatisch opgeslagen, alleen zichtbaar voor jou | iedereen |
 | Beveiliging | 2FA-status en ingelogde apparaten | iedereen |
 | Mijn recente activiteit | je eigen wijzigingen | iedereen |
@@ -81,7 +81,7 @@ Migratie `medewerkers_organisatie`:
 - `tests/e2e/team.mjs` (nieuw, fase 3): **9/9**:
   - medewerkers voorbereiden;
   - filteren op afdeling;
-  - profiel met leidinggevende en status;
+  - profiel met afdeling en status, zonder leidinggevende;
   - uitnodigen vereist een e-mailadres;
   - bewerken met validatie, uren, werkdagen en contact;
   - uitnodigen;
@@ -103,3 +103,7 @@ Migratie `medewerkers_organisatie`:
 1. Voeg de branch `fase-3-medewerkers` samen met `main`. De migratie draait automatisch.
 2. **Controleer je eigen naam** onder Team. "Huidige medewerkers voorbereiden" slaat iedereen over wiens naam exact overeenkomt (bijvoorbeeld "Glenn Mulder"). Wijkt je naam af, pas hem dan eerst aan via Mijn account, anders ontstaat een dubbel profiel.
 3. Klik op Team op **Huidige medewerkers voorbereiden**, vul per medewerker het e-mailadres aan en klik op **Uitnodigen**.
+
+## Aanpassing: geen leidinggevenden
+
+De Leo Media werkt zonder hiërarchie: niemand is iemands leidinggevende. Het veld "leidinggevende" (en "rapporteert aan") is daarom verwijderd. Migratie `geen_leidinggevenden` verwijdert de kolom `manager_id`; die stond nog niet in productie, er gaan dus geen echte gegevens verloren. De **begeleider** blijft bestaan (bijv. voor stagiairs). Wie meer mag bepalen, regel je via **rollen en rechten**, niet via een organisatieboom.

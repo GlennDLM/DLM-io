@@ -96,7 +96,6 @@ model User {
   avatar           Bytes?                        // profielfoto (WebP, max. 256×256)
   avatarUpdatedAt  DateTime?  @map("avatar_updated_at")
   departmentId     String?    @map("department_id")
-  managerId        String?    @map("manager_id")     // leidinggevende
   supervisorId     String?    @map("supervisor_id")  // begeleider (stagiairs)
   weeklyMinutes    Int?       @map("weekly_minutes") // contracturen per week, in minuten
   workDays         Int[]      @default([]) @map("work_days") // 1 = maandag … 7 = zondag
@@ -119,8 +118,6 @@ model User {
   sessions    Session[]
   tokens      AuthToken[]
   department  Department?      @relation(fields: [departmentId], references: [id], onDelete: SetNull)
-  manager     User?            @relation("Manager", fields: [managerId], references: [id], onDelete: SetNull)
-  reports     User[]           @relation("Manager")
   supervisor  User?            @relation("Supervisor", fields: [supervisorId], references: [id], onDelete: SetNull)
   supervisees User[]           @relation("Supervisor")
   disciplines UserDiscipline[]

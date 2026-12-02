@@ -33,13 +33,14 @@ const cards = page.getByRole("list", { name: "Collega's" }).getByRole("listitem"
 assert.equal(await cards.count(), 4, "Rianne, Remke, Julia en Isa");
 ok("filteren op afdeling");
 
-// 3. Profiel van Remke: leidinggevende Rianne, voorbereid, nog niet uit te nodigen
+// 3. Profiel van Remke: afdeling, voorbereid, geen leidinggevende (gelijkwaardige cultuur), nog niet uit te nodigen
 await page.getByRole("link", { name: /Remke Huisman/ }).click();
 await page.getByRole("heading", { name: "Remke Huisman", level: 1 }).waitFor();
-await page.getByRole("link", { name: /Rianne Schaper/ }).first().waitFor();
+await page.getByText("Marketing & content").first().waitFor();
+assert.equal(await page.getByText("Leidinggevende").count(), 0, "geen leidinggevenden");
 await page.getByText("Voorbereid").first().waitFor();
 assert.ok(await page.getByRole("button", { name: "Uitnodigen" }).isDisabled(), "zonder e-mail niet uit te nodigen");
-ok("profiel toont leidinggevende en status; uitnodigen vereist e-mail");
+ok("profiel toont afdeling en status, zonder leidinggevende; uitnodigen vereist e-mail");
 
 // 4. Bewerken met validatie, daarna uitnodigen
 await page.getByRole("button", { name: "Bewerken" }).click();

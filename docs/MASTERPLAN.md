@@ -413,7 +413,7 @@ Hierbij worden minimaal de volgende gegevens ingevuld:
 - Gebruikersrol
 - Afdeling
 - Vakgebied of vakgebieden
-- Leidinggevende
+- ~~Leidinggevende~~ (vervallen december 2026: geen hiërarchie, zeggenschap via rollen en rechten)
 - Eventuele begeleider
 - Contracturen per week
 - Werkdagen

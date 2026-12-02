@@ -30,8 +30,8 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
   const u = await db.user.findUnique({
     where: { id },
     include: {
-      department: true, manager: true, supervisor: true,
-      reports: { where: { status: { not: "DEACTIVATED" } }, orderBy: { name: "asc" } },
+      department: true, supervisor: true,
+      supervisees: { where: { status: { not: "DEACTIVATED" } }, orderBy: { name: "asc" } },
       disciplines: { include: { discipline: true } }, roles: { include: { role: true } },
     },
   });
@@ -68,7 +68,7 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
                 options={canEdit ? await employeeFormOptions(me) : null}
                 values={{
                   id: u.id, firstName: u.firstName, lastName: u.lastName, email: u.email, phone: u.phone, jobTitle: u.jobTitle,
-                  departmentId: u.departmentId, managerId: u.managerId, supervisorId: u.supervisorId, weeklyMinutes: u.weeklyMinutes,
+                  departmentId: u.departmentId, supervisorId: u.supervisorId, weeklyMinutes: u.weeklyMinutes,
                   workDays: u.workDays, disciplineIds: u.disciplines.map((d) => d.disciplineId), roleIds: u.roles.map((r) => r.roleId),
                   accessStartsAt: u.accessStartsAt?.toISOString() ?? null, accessEndsAt: u.accessEndsAt?.toISOString() ?? null, status: u.status,
                 }}
@@ -85,9 +85,8 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
             <Row label="E-mailadres">{u.email ? <a className="text-accent hover:underline" href={`mailto:${u.email}`}>{u.email}</a> : <span className="text-subtle">–</span>}</Row>
             <Row label="Telefoon">{u.phone ?? <span className="text-subtle">–</span>}</Row>
             <Row label="Afdeling">{u.department?.name ?? <span className="text-subtle">–</span>}</Row>
-            <Row label="Leidinggevende">{person(u.manager)}</Row>
             <Row label="Begeleider">{person(u.supervisor)}</Row>
-            <Row label="Rapporteert aan hem/haar">{u.reports.length ? <span className="flex flex-col gap-1.5">{u.reports.map((r) => <span key={r.id}>{person(r)}</span>)}</span> : <span className="text-subtle">–</span>}</Row>
+            {u.supervisees.length > 0 && <Row label="Begeleidt">{<span className="flex flex-col gap-1.5">{u.supervisees.map((r) => <span key={r.id}>{person(r)}</span>)}</span>}</Row>}
           </dl></CardBody>
         </Card>
         {work && (

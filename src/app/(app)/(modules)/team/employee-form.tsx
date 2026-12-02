@@ -9,7 +9,7 @@ import type { EmployeeFormOptions } from "@/server/team";
 
 export type EmployeeValues = {
   id?: string; firstName: string; lastName: string; email: string | null; phone: string | null; jobTitle: string | null;
-  departmentId: string | null; managerId: string | null; supervisorId: string | null; weeklyMinutes: number | null; workDays: number[];
+  departmentId: string | null; supervisorId: string | null; weeklyMinutes: number | null; workDays: number[];
   disciplineIds: string[]; roleIds: string[]; accessStartsAt: string | null; accessEndsAt: string | null; status?: string;
 };
 
@@ -50,8 +50,6 @@ export function EmployeeForm({ values, options, err, pending, onCancel, isNew }:
           <TextField name="jobTitle" label="Functie" defaultValue={v?.jobTitle ?? ""} error={err("jobTitle")} placeholder="Bijv. Content creator" />
           <SelectField name="departmentId" label="Afdeling" defaultValue={v?.departmentId ?? ""} error={err("departmentId")}
             options={[{ value: "", label: "Geen afdeling" }, ...options.departments.map((d) => ({ value: d.id, label: d.name }))]} />
-          <SelectField name="managerId" label="Leidinggevende" defaultValue={v?.managerId ?? ""} error={err("managerId")}
-            options={[{ value: "", label: "Geen" }, ...people.map((p) => ({ value: p.id, label: p.name }))]} />
           <SelectField name="supervisorId" label="Begeleider" defaultValue={v?.supervisorId ?? ""} error={err("supervisorId")} hint="Voor stagiairs: controleert werk voordat het naar de klant gaat"
             options={[{ value: "", label: "Geen" }, ...people.map((p) => ({ value: p.id, label: p.name }))]} />
         </div>
