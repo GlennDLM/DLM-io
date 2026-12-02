@@ -2,6 +2,8 @@ import { db } from "@/lib/db";
 import { formatClientNumber, parseClientNumber } from "@/lib/clients";
 import { getCurrentUser } from "@/server/auth/current-user";
 import { clientScopeWhere, contactSearchWhere } from "@/server/clients";
+import { taskScopeWhere } from "@/server/tasks";
+import { formatTaskNumber, parseTaskNumber } from "@/lib/tasks";
 
 /** Server-side zoeken voor Ctrl+K: alleen gegevens binnen de eigen rechten. */
 export async function GET(req: Request) {
@@ -10,7 +12,14 @@ export async function GET(req: Request) {
   const q = (new URL(req.url).searchParams.get("q") ?? "").trim().slice(0, 80);
   if (q.length < 2) return Response.json({ results: [] });
   const scope = await clientScopeWhere(me, "klanten.bekijken");
-  if (!scope) return Response.json({ results: [] });
+  const taskScope = await taskScopeWhere(me, "taken.bekijken");
+  const tnum = parseTaskNumber(q);
+  const tasks = taskScope ? await db.task.findMany({
+    where: { AND: [{ deletedAt: null }, taskScope, { OR: [{ title: { contains: q, mode: "insensitive" } }, ...(tnum !== null ? [{ number: tnum }] : [])] }] },
+    orderBy: [{ completedAt: { sort: "asc", nulls: "first" } }, { updatedAt: "desc" }], take: 5, select: { id: true, number: true, title: true, client: { select: { name: true } } },
+  }) : [];
+  const taskResults = tasks.map((t) => ({ id: `task-${t.id}`, kind: "task", label: t.title, sub: `Taak · ${formatTaskNumber(t.number)}${t.client ? ` · ${t.client.name}` : ""}`, href: `/taken/${t.id}` }));
+  if (!scope) return Response.json({ results: taskResults }, { headers: { "Cache-Control": "no-store" } });
 
   const contains = { contains: q, mode: "insensitive" as const };
   const num = parseClientNumber(q);
@@ -27,6 +36,7 @@ export async function GET(req: Request) {
   return Response.json({
     results: [
       ...clients.map((c) => ({ id: `client-${c.id}`, kind: "client", label: c.name, sub: `Klant · ${formatClientNumber(c.number)}${c.city ? ` · ${c.city}` : ""}`, href: `/klanten/${c.id}` })),
+      ...taskResults,
       ...contacts.map((c) => ({ id: `contact-${c.id}`, kind: "contact", label: `${c.firstName} ${c.lastName}`.trim(), sub: `Contactpersoon · ${c.client.name}${c.jobTitle ? ` · ${c.jobTitle}` : ""}`, href: `/klanten/${c.client.id}` })),
     ],
   }, { headers: { "Cache-Control": "no-store" } });

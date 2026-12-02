@@ -15,6 +15,7 @@ import { can, requireUser } from "@/server/auth/current-user";
 import { avatarUrl } from "@/server/team";
 import { clientScopeWhere } from "@/server/clients";
 import { CLIENT_HEALTH, formatClientNumber } from "@/lib/clients";
+import { describeDue, formatTaskNumber, todayAmsterdam } from "@/lib/tasks";
 
 export const metadata = { title: "Dashboard" };
 
@@ -54,6 +55,15 @@ export default async function DashboardPage() {
       orderBy: [{ health: "desc" }, { healthUpdatedAt: "desc" }], take: 5, select: { id: true, name: true, health: true, healthReason: true },
     }),
   ]) : null;
+
+  // Mijn taken: open, eerst te laat/vandaag
+  const taskToday = todayAmsterdam();
+  const myTasks = can(me, "taken.bekijken") ? await db.task.findMany({
+    where: { assigneeId: me.id, deletedAt: null, status: { notIn: ["DONE", "CANCELLED"] } },
+    orderBy: [{ dueDate: { sort: "asc", nulls: "last" } }, { priority: "desc" }, { createdAt: "desc" }], take: 6,
+    select: { id: true, number: true, title: true, dueDate: true, client: { select: { name: true } } },
+  }) : null;
+  const myTaskCount = myTasks ? await db.task.count({ where: { assigneeId: me.id, deletedAt: null, status: { notIn: ["DONE", "CANCELLED"] } } }) : 0;
 
   const hour = Number(new Intl.DateTimeFormat("nl-NL", { timeZone: "Europe/Amsterdam", hour: "numeric" }).format(new Date()));
   const greeting = hour < 12 ? "Goedemorgen" : hour < 18 ? "Goedemiddag" : "Goedenavond";
@@ -158,6 +168,24 @@ export default async function DashboardPage() {
       </Widget>
     ),
   });
+  if (myTasks) widgets.push({
+    key: "taken", title: "Mijn taken", description: "Je open taken, eerst wat te laat is of vandaag af moet",
+    node: (
+      <Widget title="Mijn taken" subtitle={`${myTaskCount} open`} actions={link("/mijn-werk", "Mijn werk")} bodyClassName="px-2 pb-2">
+        {myTasks.length ? (
+          <ul>{myTasks.map((t) => {
+            const late = t.dueDate && t.dueDate < taskToday;
+            return (
+              <li key={t.id}><Link href={`/taken/${t.id}`} className="flex items-center gap-3 rounded-md px-2 py-1.5 hover:bg-surface-2">
+                <span className="min-w-0 flex-1"><span className="block truncate text-sm">{t.title}</span><span className="block truncate text-xs text-muted">{formatTaskNumber(t.number)}{t.client ? ` · ${t.client.name}` : ""}</span></span>
+                {t.dueDate && <span className={`whitespace-nowrap text-xs ${late ? "font-medium text-danger" : "text-muted"}`}>{describeDue(t.dueDate, taskToday)}</span>}
+              </Link></li>
+            );
+          })}</ul>
+        ) : <p className="px-2 pb-2 text-sm text-muted">Geen open taken. Lekker bezig!</p>}
+      </Widget>
+    ),
+  });
   if (clientData) {
     const [mine, attention] = clientData;
     widgets.push({
@@ -224,8 +252,8 @@ export default async function DashboardPage() {
   });
 
   const defaultOrder = isManager
-    ? ["teamoverzicht", "klanten", "roadmap", "team", "notities", "activiteit", "beveiliging", "tools", "nieuw", "profiel"]
-    : ["klanten", "profiel", "team", "notities", "tools", "nieuw", "beveiliging", "activiteit"];
+    ? ["teamoverzicht", "taken", "klanten", "roadmap", "team", "notities", "activiteit", "beveiliging", "tools", "nieuw", "profiel"]
+    : ["taken", "klanten", "profiel", "team", "notities", "tools", "nieuw", "beveiliging", "activiteit"];
 
   return (
     <>

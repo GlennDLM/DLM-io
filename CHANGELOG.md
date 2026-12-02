@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.9.0] – 2026-12-02 – Fase 5: takenmanagement en communicatie
+
+### Toegevoegd
+- Mijn werk: eigen taken per deadline, tellers, ter controle bij jou, recente meldingen, snel toevoegen.
+- Taken: lijst en kanbanbord (slepen tussen kolommen), weergaven (mijn, betrokken, alle, zonder verantwoordelijke, terugkerend), filters in de URL.
+- Taakpagina: 10 statussen, prioriteit, soort werk, klant, deadline, geschatte tijd, subtaken, checklist, betrokkenen, reacties met @vermeldingen, taaklogboek, oppakken.
+- Terugkerende taken (week, maand, kwartaal, jaar): volgende wordt bij afronden aangemaakt.
+- Rechten: toewijzen aan anderen alleen met `taken.toewijzen`, Goedgekeurd alleen met `taken.goedkeuren`, bereik per rol overal toegepast.
+- Meldingen: bel met teller, pagina `/meldingen`, meldingen voor toewijzing, vermelding, reactie, ter controle, afgerond en deadlines; e-mailvoorkeuren per soort in Mijn account.
+- Tabblad Taken op de klantkaart, dashboardwidget Mijn taken, Nieuwe taak in + Nieuw, taken in Ctrl+K en in de prullenbak.
+
+### Opgelost
+- Thema of kleur wijzigen zou meldingsvoorkeuren wissen (voorkeurenschema filterde onbekende velden).
+
 ## [0.8.1] – 2026-12-02 – Fase 4: team bij de klant
 
 ### Toegevoegd

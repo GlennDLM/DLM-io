@@ -9,7 +9,7 @@ import { clientIp, guard, UserFacingError } from "@/server/auth/guard";
 import { POLICY } from "@/server/auth/policy";
 import { logClientEvent } from "@/server/clients";
 
-export type TrashKind = "tool" | "client";
+export type TrashKind = "tool" | "client" | "task";
 
 /** Eén plek per soort: ophalen, herstellen en definitief verwijderen. */
 const KINDS = {
@@ -30,6 +30,18 @@ const KINDS = {
     },
     // Verwijdert ook contactpersonen, notities en het klantlogboek (cascade). Het auditlog blijft.
     purge: async (id: string) => { await db.client.delete({ where: { id } }); },
+  },
+  task: {
+    label: "Taak", entityType: "task",
+    find: (id: string) => db.task.findFirst({ where: { id, deletedAt: { not: null } }, select: { title: true, deletedAt: true } }).then((t) => (t ? { name: t.title, deletedAt: t.deletedAt } : null)),
+    restore: async (id: string, actor: { id: string; name: string }) => {
+      await db.$transaction(async (tx) => {
+        await tx.task.update({ where: { id }, data: { deletedAt: null } });
+        await tx.taskEvent.create({ data: { taskId: id, type: "restored", summary: "Hersteld uit de prullenbak", actorId: actor.id, actorLabel: actor.name } });
+      });
+    },
+    // Verwijdert ook subtaken, checklist, reacties en het taaklogboek (cascade). Het auditlog blijft.
+    purge: async (id: string) => { await db.task.delete({ where: { id } }); },
   },
 } as const;
 

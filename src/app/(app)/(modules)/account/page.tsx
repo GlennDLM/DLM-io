@@ -8,6 +8,9 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/server/auth/current-user";
 import { PasswordForm, ProfileForm, SessionsList, TotpManage } from "./account-forms";
 import { AvatarUploader } from "@/components/avatar-uploader";
+import { emailPrefs } from "@/server/notifications";
+import { mailConfigured } from "@/server/mail";
+import { NotificationPrefs } from "./notification-prefs";
 
 export const metadata = { title: "Mijn account" };
 
@@ -19,7 +22,7 @@ export default async function AccountPage() {
   });
   return (
     <>
-      <PageHeader title="Mijn account" description="Je profiel, wachtwoord, tweestapsverificatie en ingelogde apparaten." breadcrumbs={[{ label: "Mijn account" }]} />
+      <PageHeader title="Mijn account" description="Je profiel, wachtwoord, tweestapsverificatie, ingelogde apparaten en meldingen." breadcrumbs={[{ label: "Mijn account" }]} />
       <div className="grid gap-6 xl:grid-cols-2">
         <div className="space-y-6">
           <Card>
@@ -56,6 +59,10 @@ export default async function AccountPage() {
             <CardBody>
               <SessionsList sessions={sessions.map((s) => ({ id: s.id, current: s.id === me.sessionId, userAgent: s.userAgent, ipAddress: s.ipAddress, createdAt: s.createdAt.toISOString(), lastSeenAt: s.lastSeenAt.toISOString() }))} />
             </CardBody>
+          </Card>
+          <Card>
+            <CardHeader title="Meldingen" description="In de Workspace krijg je altijd alle meldingen. Kies hier welke je ook per e-mail wilt ontvangen." />
+            <CardBody><NotificationPrefs initial={emailPrefs(me.preferences)} mailReady={mailConfigured()} /></CardBody>
           </Card>
         </div>
       </div>

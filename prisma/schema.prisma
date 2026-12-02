@@ -114,18 +114,24 @@ model User {
   createdAt        DateTime   @default(now()) @map("created_at")
   updatedAt        DateTime   @updatedAt @map("updated_at")
 
-  roles             UserRole[]
-  sessions          Session[]
-  tokens            AuthToken[]
-  department        Department?      @relation(fields: [departmentId], references: [id], onDelete: SetNull)
-  supervisor        User?            @relation("Supervisor", fields: [supervisorId], references: [id], onDelete: SetNull)
-  supervisees       User[]           @relation("Supervisor")
-  disciplines       UserDiscipline[]
-  managedClients    Client[]         @relation("ClientAccountManager")
-  healthUpdates     Client[]         @relation("ClientHealthUpdatedBy")
-  createdClients    Client[]         @relation("ClientCreatedBy")
-  clientMemberships ClientMember[]
-  clientNotes       ClientNote[]     @relation("ClientNoteAuthor")
+  roles               UserRole[]
+  sessions            Session[]
+  tokens              AuthToken[]
+  department          Department?      @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  supervisor          User?            @relation("Supervisor", fields: [supervisorId], references: [id], onDelete: SetNull)
+  supervisees         User[]           @relation("Supervisor")
+  disciplines         UserDiscipline[]
+  managedClients      Client[]         @relation("ClientAccountManager")
+  healthUpdates       Client[]         @relation("ClientHealthUpdatedBy")
+  createdClients      Client[]         @relation("ClientCreatedBy")
+  clientMemberships   ClientMember[]
+  clientNotes         ClientNote[]     @relation("ClientNoteAuthor")
+  assignedTasks       Task[]           @relation("TaskAssignee")
+  createdTasks        Task[]           @relation("TaskCreatedBy")
+  watchedTasks        TaskWatcher[]
+  taskComments        TaskComment[]    @relation("TaskCommentAuthor")
+  notifications       Notification[]   @relation("NotificationUser")
+  causedNotifications Notification[]   @relation("NotificationActor")
 
   @@index([status])
   @@index([departmentId])
@@ -307,6 +313,7 @@ model Client {
   websites        ClientWebsite[]
   notes           ClientNote[]
   events          ClientEvent[]
+  tasks           Task[]
 
   @@index([deletedAt, status])
   @@index([accountManagerId])
@@ -445,4 +452,159 @@ model ClientEvent {
 
   @@index([clientId, occurredAt])
   @@map("client_events")
+}
+
+// ───────────────────────── Fase 5: taken en meldingen ─────────────────────────
+
+enum TaskStatus {
+  NEW // Nieuw
+  TODO // Te doen
+  PLANNED // Ingepland
+  IN_PROGRESS // Mee bezig
+  WAITING_COLLEAGUE
+  WAITING_CLIENT
+  REVIEW // Ter controle
+  APPROVED // Goedgekeurd
+  DONE // Afgerond
+  CANCELLED // Geannuleerd
+}
+
+enum TaskPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+/// Soort werk (masterplan §13): intern, klantwerk, contractwerk, los te factureren.
+enum TaskKind {
+  INTERNAL
+  CLIENT
+  CONTRACT
+  BILLABLE
+}
+
+enum TaskRecurrence {
+  NONE
+  WEEKLY
+  MONTHLY
+  QUARTERLY
+  YEARLY
+}
+
+model Task {
+  id                String         @id @default(cuid())
+  number            Int            @unique @default(autoincrement()) // getoond als T-0001
+  title             String
+  description       String?
+  status            TaskStatus     @default(TODO)
+  priority          TaskPriority   @default(NORMAL)
+  kind              TaskKind       @default(INTERNAL)
+  clientId          String?        @map("client_id")
+  assigneeId        String?        @map("assignee_id")
+  createdById       String?        @map("created_by_id")
+  parentId          String?        @map("parent_id") // subtaak van
+  dueDate           DateTime?      @map("due_date") @db.Date
+  estimateMinutes   Int?           @map("estimate_minutes")
+  recurrence        TaskRecurrence @default(NONE)
+  recurrenceSpawned Boolean        @default(false) @map("recurrence_spawned") // volgende herhaling al aangemaakt
+  sortOrder         Float          @default(0) @map("sort_order") // volgorde binnen een kolom van het bord
+  completedAt       DateTime?      @map("completed_at")
+  createdAt         DateTime       @default(now()) @map("created_at")
+  updatedAt         DateTime       @updatedAt @map("updated_at")
+  deletedAt         DateTime?      @map("deleted_at")
+
+  client    Client?             @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  assignee  User?               @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  createdBy User?               @relation("TaskCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  parent    Task?               @relation("Subtasks", fields: [parentId], references: [id], onDelete: Cascade)
+  subtasks  Task[]              @relation("Subtasks")
+  watchers  TaskWatcher[]
+  checklist TaskChecklistItem[]
+  comments  TaskComment[]
+  events    TaskEvent[]
+
+  @@index([deletedAt, status])
+  @@index([assigneeId, status])
+  @@index([clientId])
+  @@index([parentId])
+  @@index([dueDate])
+  @@map("tasks")
+}
+
+/// Betrokken medewerkers bij een taak (krijgen meldingen bij reacties en wijzigingen).
+model TaskWatcher {
+  taskId    String   @map("task_id")
+  userId    String   @map("user_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([taskId, userId])
+  @@index([userId])
+  @@map("task_watchers")
+}
+
+model TaskChecklistItem {
+  id        String   @id @default(cuid())
+  taskId    String   @map("task_id")
+  text      String
+  done      Boolean  @default(false)
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@index([taskId])
+  @@map("task_checklist_items")
+}
+
+model TaskComment {
+  id        String    @id @default(cuid())
+  taskId    String    @map("task_id")
+  authorId  String?   @map("author_id")
+  body      String
+  mentions  String[]  @default([]) // user-id's die met @ zijn genoemd
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+  task      Task      @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  author    User?     @relation("TaskCommentAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([taskId, createdAt])
+  @@map("task_comments")
+}
+
+/// Taaklogboek: wie veranderde wat en wanneer.
+model TaskEvent {
+  id         String   @id @default(cuid())
+  taskId     String   @map("task_id")
+  occurredAt DateTime @default(now()) @map("occurred_at")
+  type       String
+  summary    String
+  actorId    String?  @map("actor_id")
+  actorLabel String   @map("actor_label")
+  task       Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@index([taskId, occurredAt])
+  @@map("task_events")
+}
+
+/// Interne melding voor één gebruiker (meldingencentrum, eventueel ook per e-mail).
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String    @map("user_id")
+  type      String // task.assigned, task.mention, task.comment, task.review, task.done, task.due, task.overdue
+  title     String
+  body      String?
+  href      String?
+  actorId   String?   @map("actor_id")
+  dedupeKey String?   @unique @map("dedupe_key") // voorkomt dubbele deadline-meldingen
+  readAt    DateTime? @map("read_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+  user      User      @relation("NotificationUser", fields: [userId], references: [id], onDelete: Cascade)
+  actor     User?     @relation("NotificationActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([userId, readAt, createdAt])
+  @@map("notifications")
 }

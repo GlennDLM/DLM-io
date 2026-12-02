@@ -43,7 +43,10 @@ const m = (
  */
 export const NAV_MAIN: NavModule[] = [
   m("dashboard", "Dashboard", "dashboard", "1", "Persoonlijk startscherm en bedrijfsoverzicht.", { status: "beschikbaar", href: "/" }),
-  m("mijn-werk", "Mijn werk", "my-work", "5", "Je taken, deadlines, goedkeuringen en meldingen op één plek."),
+  m("mijn-werk", "Mijn werk", "my-work", "5", "Je taken, deadlines, goedkeuringen en meldingen op één plek.", { status: "beschikbaar", children: [
+    m("taken", "Taken", "tasks", "5", "Lijst en kanbanbord met subtaken, checklists, reacties en terugkerende taken.", { status: "beschikbaar", permissions: ["taken.bekijken"] }),
+    m("meldingen", "Meldingen", "bell", "5", "Toewijzingen, @vermeldingen, reacties en deadlines.", { status: "beschikbaar" }),
+  ] }),
   m("klanten", "Klanten", "clients", "4", "Klantdossiers met contactpersonen, klantgezondheid en klantlogboek.", { status: "beschikbaar", permissions: ["klanten.bekijken"], children: [
     m("contactpersonen", "Contactpersonen", "contacts", "4", "Alle contactpersonen met rol, voorkeuren en bevoegdheden.", { status: "beschikbaar", href: "/klanten/contactpersonen", permissions: ["klanten.bekijken"] }),
   ] }),
@@ -55,7 +58,6 @@ export const NAV_MAIN: NavModule[] = [
     m("contracten", "Contracten", "contract", "10", "Contracten, abonnementen, inbegrepen uren en verlengingen."),
   ] }),
   m("projecten", "Projecten", "projects", "6", "Projecten, taken, bestanden, goedkeuringen en support.", { permissions: ["projecten.bekijken", "taken.bekijken"], children: [
-    m("taken", "Taken", "tasks", "5", "Lijst, Kanban en kalender met checklists en afhankelijkheden."),
     m("bestanden", "Bestanden", "files", "13", "Bestanden en beeldbanken met versies en rechten."),
     m("goedkeuringen", "Goedkeuringen", "approvals", "13", "Goedkeuringen per versie, met feedback en historie."),
     m("support", "Support", "support", "14", "Support- en wijzigingsverzoeken."),

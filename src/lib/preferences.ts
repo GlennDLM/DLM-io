@@ -7,6 +7,8 @@ export const preferencesSchema = z.object({
   showPlanned: z.boolean().default(false),
   sidebarCollapsed: z.boolean().default(false),
   dashboard: z.object({ order: z.array(z.string().max(40)).max(30).default([]), hidden: z.array(z.string().max(40)).max(30).default([]) }).optional(),
+  /** E-mail per soort melding (fase 5); ontbrekend = standaardwaarde (zie EMAIL_DEFAULTS). */
+  notifications: z.object({ email: z.record(z.string().max(40), z.boolean()) }).optional(),
 });
 export type Preferences = z.infer<typeof preferencesSchema>;
 /**

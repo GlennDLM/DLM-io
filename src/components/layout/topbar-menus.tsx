@@ -1,8 +1,12 @@
 "use client";
 
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { Bell, BellOff, Building2, ListPlus, LogOut, Palette, Plus, Settings, SquareCheckBig, Timer, UserCog, UserPlus, Wrench } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { logout } from "@/server/auth/actions";
+import { markRead } from "@/app/(app)/(modules)/meldingen/actions";
 import type { ShellUser } from "./types";
 import { Dropdown, MenuItem, MenuLabel, MenuSeparator } from "@/components/ui/dropdown-menu";
 import { Segmented, Switch } from "@/components/ui/controls";
@@ -29,7 +33,7 @@ export function QuickActions({ permissions }: { permissions: string[] }) {
         <>
           <MenuLabel>Snelle acties</MenuLabel>
           <MenuItem icon={Timer} disabled hint="fase 7">Losse uren registreren</MenuItem>
-          <MenuItem icon={SquareCheckBig} disabled hint="fase 5">Nieuwe taak</MenuItem>
+          {has("taken.aanmaken") && <MenuItem icon={SquareCheckBig} href="/taken?nieuw=1" onSelect={close}>Nieuwe taak</MenuItem>}
           {has("klanten.aanmaken") && <MenuItem icon={Building2} href="/klanten?nieuw=1" onSelect={close}>Nieuwe klant</MenuItem>}
           <MenuItem icon={ListPlus} disabled hint="fase 9">Nieuwe lead</MenuItem>
           {(has("gebruikers.aanmaken") || has("tools.aanmaken") || has("instellingen.bewerken")) && <MenuSeparator />}
@@ -42,22 +46,71 @@ export function QuickActions({ permissions }: { permissions: string[] }) {
   );
 }
 
-/** Meldingencentrum. Meldingen worden gegenereerd vanaf fase 5; tot die tijd een eerlijke lege toestand. */
+type Note = { id: string; title: string; body: string | null; href: string | null; read: boolean; createdAt: string; actor: { name: string; avatar: string | null } | null };
+
+/** Meldingencentrum: laatste meldingen met teller; ververst bij openen, bij navigeren en elke minuut. */
 export function NotificationCenter() {
+  const [items, setItems] = useState<Note[]>([]);
+  const [unread, setUnread] = useState(0);
+  const [loaded, setLoaded] = useState(false);
+  const pathname = usePathname();
+  const load = useCallback(() => {
+    fetch("/api/meldingen", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((d) => {
+      if (!d) return;
+      setItems(d.items); setUnread(d.unread); setLoaded(true);
+    }).catch(() => {});
+  }, []);
+  useEffect(() => { load(); }, [load, pathname]);
+  useEffect(() => { const t = setInterval(load, 60_000); return () => clearInterval(t); }, [load]);
+  const open = (n: Note) => {
+    if (!n.read) {
+      void markRead(n.id).then(load);
+    }
+  };
+  const ago = (iso: string) => {
+    const m = Math.round((Date.now() - new Date(iso).getTime()) / 60_000);
+    return m < 1 ? "zojuist" : m < 60 ? `${m} min geleden` : m < 1440 ? `${Math.round(m / 60)} uur geleden` : `${Math.round(m / 1440)} d geleden`;
+  };
   return (
-    <Dropdown label="Meldingen" width="w-80" trigger={({ open, toggle }) => (
+    <Dropdown label="Meldingen" width="w-80" trigger={({ open: isOpen, toggle }) => (
       <Tooltip content="Meldingen" side="bottom">
-        <button onClick={toggle} aria-expanded={open} aria-haspopup="menu" aria-label="Meldingen" className={iconBtn}><Bell className="size-4" /></button>
+        <button onClick={() => { if (!isOpen) load(); toggle(); }} aria-expanded={isOpen} aria-haspopup="menu" aria-label={unread ? `Meldingen (${unread} ongelezen)` : "Meldingen"} className={cn(iconBtn, "relative")}>
+          <Bell className="size-4" />
+          {unread > 0 && <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-semibold text-accent-fg tabular">{unread > 99 ? "99+" : unread}</span>}
+        </button>
       </Tooltip>
     )}>
-      <div className="flex items-center justify-between px-2.5 pb-1 pt-1.5">
-        <p className="text-[13px] font-semibold text-text">Meldingen</p>
-      </div>
-      <div className="flex flex-col items-center px-4 py-8 text-center">
-        <span className="mb-2 flex size-9 items-center justify-center rounded-full bg-surface-2 text-muted"><BellOff className="size-4" /></span>
-        <p className="text-[13px] font-medium text-text">Geen meldingen</p>
-        <p className="mt-0.5 text-xs text-muted">Toewijzingen, @vermeldingen en deadlines verschijnen hier vanaf fase 5.</p>
-      </div>
+      {(close) => (
+        <>
+          <div className="flex items-center justify-between px-2.5 pb-1 pt-1.5">
+            <p className="text-[13px] font-semibold text-text">Meldingen</p>
+            <Link href="/meldingen" onClick={close} className="text-xs text-accent hover:underline">Alle meldingen</Link>
+          </div>
+          {loaded && items.length === 0 ? (
+            <div className="flex flex-col items-center px-4 py-8 text-center">
+              <span className="mb-2 flex size-9 items-center justify-center rounded-full bg-surface-2 text-muted"><BellOff className="size-4" /></span>
+              <p className="text-[13px] font-medium text-text">Geen meldingen</p>
+              <p className="mt-0.5 text-xs text-muted">Toewijzingen, @vermeldingen en deadlines verschijnen hier.</p>
+            </div>
+          ) : (
+            <ul className="max-h-96 overflow-y-auto" aria-label="Laatste meldingen">
+              {items.map((n) => (
+                <li key={n.id}>
+                  <Link href={n.href ?? "/meldingen"} onClick={() => { void open(n); close(); }} className={cn("flex gap-2.5 rounded-md px-2.5 py-2 hover:bg-surface-2", !n.read && "bg-accent-soft/30")}>
+                    <Avatar name={n.actor?.name ?? "Workspace"} src={n.actor?.avatar} size="sm" />
+                    <span className="min-w-0 flex-1">
+                      <span className={cn("block text-[13px] text-text", !n.read && "font-medium")}>{n.title}</span>
+                      {n.body && <span className="block truncate text-xs text-muted">{n.body}</span>}
+                      <span className="text-[11px] text-subtle">{ago(n.createdAt)}</span>
+                    </span>
+                    {!n.read && <span className="mt-1.5 size-2 shrink-0 rounded-full bg-accent" aria-label="ongelezen" />}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
     </Dropdown>
   );
 }

@@ -23,7 +23,7 @@ page.on("console", (m) => { if (m.type() === "error") console.log("[browser]", m
 await page.goto(BASE + "/");
 await page.getByRole("heading", { name: /^Goede(morgen|middag|navond), / }).waitFor();
 const nav = page.getByRole("navigation", { name: "Hoofdmenu" });
-assert.equal(await nav.getByRole("link").count(), 4, "standaard alleen werkende onderdelen (Dashboard, Klanten, Team, Instellingen)");
+assert.equal(await nav.getByRole("link").count(), 5, "standaard alleen werkende onderdelen (Dashboard, Mijn werk, Klanten, Team, Instellingen)");
 await nav.getByRole("button", { name: "Tools" }).click();
 assert.ok(await nav.getByRole("link", { name: /QR-generator/ }).isVisible());
 ok("dashboard laadt; menu toont alleen werkende onderdelen; QR-tool onder Tools");
@@ -97,8 +97,8 @@ ok("tool verwijderen (met bevestiging) werkt");
 await page.getByRole("button", { name: "Nieuw" }).click();
 assert.equal(await page.getByRole("menuitem", { name: /Losse uren registreren/ }).getAttribute("aria-disabled"), "true");
 await page.keyboard.press("Escape");
-await page.getByRole("button", { name: "Meldingen" }).click();
-await page.getByText("Geen meldingen").waitFor();
+await page.getByRole("button", { name: /^Meldingen/ }).click();
+await page.getByRole("link", { name: "Alle meldingen" }).waitFor();
 await page.keyboard.press("Escape");
 ok("snelle acties (geplande acties uitgeschakeld met fase) en meldingencentrum");
 
