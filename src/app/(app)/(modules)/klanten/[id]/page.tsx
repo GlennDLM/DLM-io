@@ -1,0 +1,172 @@
+import Link from "next/link";
+import { Globe, Mail, MapPin, Phone } from "lucide-react";
+import { PageHeader } from "@/components/ui/page-header";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardHeader } from "@/components/ui/card";
+import { Avatar } from "@/components/ui/avatar";
+import { Tabs } from "@/components/ui/tabs";
+import { db } from "@/lib/db";
+import { formatDate, formatDateTime } from "@/lib/format";
+import { CLIENT_HEALTH, CLIENT_STATUS, formatClientNumber, healthSignals, NOTE_TYPES } from "@/lib/clients";
+import { can, requirePagePermission } from "@/server/auth/current-user";
+import { avatarUrl } from "@/server/team";
+import { findClientFor, scopeFor, staffOptions } from "@/server/clients";
+import { ClientActions, ContactsPanel, HealthPanel, LocationsPanel, NotesPanel, WebsitesPanel } from "./client-card";
+
+/** Titel alleen binnen het eigen bereik (anders zou de klantnaam via de paginatitel uitlekken). */
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const me = await requirePagePermission("klanten.bekijken");
+  const c = await findClientFor(me, (await params).id, "klanten.bekijken", "page");
+  return { title: c.name };
+}
+
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="grid gap-1 py-2 sm:grid-cols-[11rem_1fr] sm:gap-4">
+      <dt className="text-[13px] text-muted">{label}</dt>
+      <dd className="min-w-0 text-[13.5px] break-words">{children ?? <span className="text-subtle">–</span>}</dd>
+    </div>
+  );
+}
+
+export default async function ClientPage({ params }: { params: Promise<{ id: string }> }) {
+  const me = await requirePagePermission("klanten.bekijken");
+  const { id } = await params;
+  await findClientFor(me, id, "klanten.bekijken", "page");
+  const c = await db.client.findUniqueOrThrow({
+    where: { id },
+    include: {
+      accountManager: { select: { id: true, name: true, jobTitle: true, avatarUpdatedAt: true } },
+      healthUpdatedBy: { select: { name: true } },
+      members: { include: { user: { select: { id: true, name: true, jobTitle: true, avatarUpdatedAt: true } } }, orderBy: { createdAt: "asc" } },
+      contacts: { where: { deletedAt: null }, orderBy: [{ isPrimary: "desc" }, { firstName: "asc" }] },
+      locations: { orderBy: { createdAt: "asc" } },
+      websites: { orderBy: { createdAt: "asc" } },
+      notes: { where: { deletedAt: null }, orderBy: [{ pinned: "desc" }, { occurredAt: "desc" }], take: 200, include: { author: { select: { id: true, name: true, avatarUpdatedAt: true } }, contact: { select: { firstName: true, lastName: true } } } },
+      events: { orderBy: { occurredAt: "desc" }, take: 300 },
+    },
+  });
+
+  const editScope = scopeFor(me, "klanten.bewerken");
+  const canEdit = !!editScope && !!(await findClientFor(me, id, "klanten.bewerken").catch(() => null));
+  const canDelete = can(me, "klanten.verwijderen") && !!(await findClientFor(me, id, "klanten.verwijderen").catch(() => null));
+  const canAssign = can(me, "klanten.toewijzen");
+  const staff = canEdit ? await staffOptions() : [];
+
+  const lastContact = c.notes.filter((n) => NOTE_TYPES[n.type].contact).sort((a, b) => b.occurredAt.getTime() - a.occurredAt.getTime())[0] ?? null;
+  const primary = c.contacts.find((x) => x.isPrimary) ?? null;
+  const signals = healthSignals({ status: c.status, lastContactAt: lastContact?.occurredAt ?? null, hasPrimaryContact: !!primary, hasAccountManager: !!c.accountManagerId });
+  const st = CLIENT_STATUS[c.status];
+  const address = [c.addressLine, [c.postalCode, c.city].filter(Boolean).join(" "), c.country !== "Nederland" ? c.country : null].filter(Boolean).join(", ");
+
+  const values = {
+    id: c.id, name: c.name, legalName: c.legalName, industry: c.industry, kvkNumber: c.kvkNumber, vatNumber: c.vatNumber, website: c.website,
+    phone: c.phone, email: c.email, addressLine: c.addressLine, postalCode: c.postalCode, city: c.city, country: c.country, status: c.status,
+    accountManagerId: c.accountManagerId, memberIds: c.members.map((m) => m.userId), startDate: c.startDate?.toISOString().slice(0, 10) ?? null,
+    source: c.source, tags: c.tags, internalNotes: c.internalNotes,
+  };
+  const person = (u: { id: string; name: string; jobTitle: string | null; avatarUpdatedAt: Date | null }) => (
+    <Link href={`/team/${u.id}`} className="inline-flex items-center gap-2 hover:text-accent">
+      <Avatar name={u.name} src={avatarUrl(u)} size="sm" /><span>{u.name}</span>{u.jobTitle && <span className="text-xs text-muted">· {u.jobTitle}</span>}
+    </Link>
+  );
+  const contacts = c.contacts.map((x) => ({
+    id: x.id, firstName: x.firstName, lastName: x.lastName, jobTitle: x.jobTitle, email: x.email, phone: x.phone, responsibilities: x.responsibilities,
+    preferredChannel: x.preferredChannel, decisionAuthority: x.decisionAuthority, isPrimary: x.isPrimary, isFinancial: x.isFinancial,
+    isMarketing: x.isMarketing, canApprove: x.canApprove, notes: x.notes,
+  }));
+  const notes = c.notes.map((n) => ({
+    id: n.id, type: n.type, body: n.body, occurredAt: n.occurredAt.toISOString(), pinned: n.pinned,
+    author: n.author ? { id: n.author.id, name: n.author.name, avatar: avatarUrl(n.author) } : null,
+    contact: n.contact ? `${n.contact.firstName} ${n.contact.lastName}`.trim() : null,
+  }));
+
+  const overview = (
+    <div className="grid gap-5 xl:grid-cols-3">
+      <div className="space-y-5 xl:col-span-2">
+        <Card>
+          <CardHeader title="Samenvatting" />
+          <dl className="divide-y divide-border px-5 pb-3">
+            <Row label="Accountmanager">{c.accountManager ? person(c.accountManager) : null}</Row>
+            <Row label="Betrokken medewerkers">{c.members.length ? <span className="flex flex-col gap-1.5">{c.members.map((m) => <span key={m.userId}>{person(m.user)}</span>)}</span> : null}</Row>
+            <Row label="Primaire contactpersoon">{primary ? <span>{`${primary.firstName} ${primary.lastName}`.trim()}{primary.jobTitle && <span className="text-muted"> · {primary.jobTitle}</span>}{primary.email && <> · <a className="text-accent hover:underline" href={`mailto:${primary.email}`}>{primary.email}</a></>}</span> : null}</Row>
+            <Row label="Klant sinds">{c.startDate ? formatDate(c.startDate) : null}</Row>
+            <Row label="Herkomst">{c.source}</Row>
+            <Row label="Tags">{c.tags.length ? <span className="flex flex-wrap gap-1">{c.tags.map((t) => <Link key={t} href={`/klanten?tag=${encodeURIComponent(t)}`}><Badge>{t}</Badge></Link>)}</span> : null}</Row>
+            <Row label="Interne opmerkingen">{c.internalNotes ? <span className="whitespace-pre-line">{c.internalNotes}</span> : null}</Row>
+          </dl>
+        </Card>
+        <Card>
+          <CardHeader title="Recente activiteit" description="De laatste gebeurtenissen uit het klantlogboek." />
+          <EventList events={c.events.slice(0, 6)} />
+        </Card>
+      </div>
+      <HealthPanel clientId={c.id} canEdit={canEdit} health={c.health} reason={c.healthReason}
+        updated={c.healthUpdatedAt ? { at: c.healthUpdatedAt.toISOString(), by: c.healthUpdatedBy?.name ?? null } : null} signals={signals} />
+    </div>
+  );
+
+  const company = (
+    <div className="grid gap-5 xl:grid-cols-2">
+      <Card>
+        <CardHeader title="Bedrijfsgegevens" />
+        <dl className="divide-y divide-border px-5 pb-3">
+          <Row label="Bedrijfsnaam">{c.name}</Row>
+          <Row label="Statutaire naam">{c.legalName}</Row>
+          <Row label="Klantnummer"><span className="tabular">{formatClientNumber(c.number)}</span></Row>
+          <Row label="Branche">{c.industry}</Row>
+          <Row label="KvK-nummer">{c.kvkNumber && <span className="tabular">{c.kvkNumber}</span>}</Row>
+          <Row label="Btw-nummer">{c.vatNumber && <span className="tabular">{c.vatNumber}</span>}</Row>
+          <Row label="Adres">{address || null}</Row>
+          <Row label="Website">{c.website && <a className="text-accent hover:underline" href={c.website} target="_blank" rel="noopener noreferrer">{c.website.replace(/^https?:\/\//, "")}</a>}</Row>
+          <Row label="Telefoon">{c.phone && <a className="text-accent hover:underline" href={`tel:${c.phone.replace(/\s/g, "")}`}>{c.phone}</a>}</Row>
+          <Row label="E-mail">{c.email && <a className="text-accent hover:underline" href={`mailto:${c.email}`}>{c.email}</a>}</Row>
+        </dl>
+      </Card>
+      <div className="space-y-5">
+        <LocationsPanel clientId={c.id} canEdit={canEdit} locations={c.locations.map((l) => ({ id: l.id, name: l.name, addressLine: l.addressLine, postalCode: l.postalCode, city: l.city, phone: l.phone }))} />
+        <WebsitesPanel clientId={c.id} canEdit={canEdit} websites={c.websites.map((w) => ({ id: w.id, url: w.url, label: w.label }))} />
+      </div>
+    </div>
+  );
+
+  return (
+    <>
+      <PageHeader title={c.name} breadcrumbs={[{ label: "Klanten", href: "/klanten" }, { label: c.name }]}
+        description={
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="tabular">{formatClientNumber(c.number)}</span>
+            <Badge tone={st.tone}>{st.label}</Badge>
+            {c.health && <Badge dot tone={CLIENT_HEALTH[c.health].tone}>{CLIENT_HEALTH[c.health].label}</Badge>}
+            {c.city && <span className="inline-flex items-center gap-1"><MapPin className="size-3.5" />{c.city}</span>}
+            {c.website && <a href={c.website} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:text-accent"><Globe className="size-3.5" />{c.website.replace(/^https?:\/\//, "")}</a>}
+            {c.phone && <a href={`tel:${c.phone.replace(/\s/g, "")}`} className="inline-flex items-center gap-1 hover:text-accent"><Phone className="size-3.5" />{c.phone}</a>}
+            {c.email && <a href={`mailto:${c.email}`} className="inline-flex items-center gap-1 hover:text-accent"><Mail className="size-3.5" />{c.email}</a>}
+          </span>
+        }
+        actions={(canEdit || canDelete) ? <ClientActions values={values} staff={staff} canEdit={canEdit} canDelete={canDelete} canAssign={canAssign} meId={me.id} /> : undefined} />
+      <Tabs items={[
+        { key: "overzicht", label: "Overzicht", content: overview },
+        { key: "bedrijf", label: "Bedrijfsgegevens", content: company },
+        { key: "contactpersonen", label: "Contactpersonen", count: contacts.length, content: <ContactsPanel clientId={c.id} canEdit={canEdit} contacts={contacts} /> },
+        { key: "communicatie", label: "Communicatie", count: notes.length, content: <NotesPanel clientId={c.id} canEdit={canEdit} canDeleteAny={canDelete} meId={me.id} notes={notes} contacts={contacts.map((x) => ({ id: x.id, name: `${x.firstName} ${x.lastName}`.trim() }))} /> },
+        { key: "historie", label: "Historie", content: <Card><CardHeader title="Klantlogboek" description="Alle belangrijke gebeurtenissen, nieuwste eerst." /><EventList events={c.events} /></Card> },
+      ]} className="[&>[role=tablist]]:mb-5" />
+    </>
+  );
+}
+
+function EventList({ events }: { events: { id: string; occurredAt: Date; summary: string; actorLabel: string }[] }) {
+  if (!events.length) return <p className="px-5 pb-5 text-sm text-muted">Nog geen gebeurtenissen.</p>;
+  return (
+    <ol className="px-5 pb-4" aria-label="Klantlogboek">
+      {events.map((e) => (
+        <li key={e.id} className="relative border-l border-border pb-3 pl-4 last:pb-0">
+          <span className="absolute -left-[4.5px] top-1.5 size-2 rounded-full bg-border-strong" aria-hidden />
+          <p className="text-[13.5px]">{e.summary}</p>
+          <p className="text-xs text-muted">{formatDateTime(e.occurredAt)} · {e.actorLabel}</p>
+        </li>
+      ))}
+    </ol>
+  );
+}

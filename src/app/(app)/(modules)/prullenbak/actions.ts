@@ -7,29 +7,58 @@ import type { ActionResult } from "@/lib/action-result";
 import { requireActionPermission } from "@/server/auth/current-user";
 import { clientIp, guard, UserFacingError } from "@/server/auth/guard";
 import { POLICY } from "@/server/auth/policy";
+import { logClientEvent } from "@/server/clients";
 
-export async function restoreTool(id: string): Promise<ActionResult> {
+export type TrashKind = "tool" | "client";
+
+/** Eén plek per soort: ophalen, herstellen en definitief verwijderen. */
+const KINDS = {
+  tool: {
+    label: "Tool", entityType: "external_tool",
+    find: (id: string) => db.externalTool.findFirst({ where: { id, deletedAt: { not: null } }, select: { name: true, deletedAt: true } }),
+    restore: async (id: string) => { await db.externalTool.update({ where: { id }, data: { deletedAt: null } }); },
+    purge: async (id: string) => { await db.externalTool.delete({ where: { id } }); },
+  },
+  client: {
+    label: "Klant", entityType: "client",
+    find: (id: string) => db.client.findFirst({ where: { id, deletedAt: { not: null } }, select: { name: true, deletedAt: true } }),
+    restore: async (id: string, actor: { id: string; name: string }) => {
+      await db.$transaction(async (tx) => {
+        await tx.client.update({ where: { id }, data: { deletedAt: null } });
+        await logClientEvent(tx, id, actor, "restored", "Klant hersteld uit de prullenbak");
+      });
+    },
+    // Verwijdert ook contactpersonen, notities en het klantlogboek (cascade). Het auditlog blijft.
+    purge: async (id: string) => { await db.client.delete({ where: { id } }); },
+  },
+} as const;
+
+export async function restoreItem(kind: TrashKind, id: string): Promise<ActionResult> {
   return guard(async () => {
     const actor = await requireActionPermission("prullenbak.herstellen");
-    const t = await db.externalTool.findFirst({ where: { id, deletedAt: { not: null } } });
+    const k = KINDS[kind];
+    if (!k) throw new UserFacingError("Onbekend type.");
+    const t = await k.find(id);
     if (!t) return { ok: false, message: "Dit item staat niet (meer) in de prullenbak." };
-    await db.externalTool.update({ where: { id }, data: { deletedAt: null } });
-    await writeAudit({ action: "tool.restore", entityType: "external_tool", entityId: id, actor, summary: `Tool “${t.name}” hersteld uit de prullenbak` });
+    await k.restore(id, actor);
+    await writeAudit({ action: `${kind}.restore`, entityType: k.entityType, entityId: id, actor, summary: `${k.label} “${t.name}” hersteld uit de prullenbak` });
     revalidatePath("/", "layout");
     return { ok: true, message: `“${t.name}” is hersteld.` };
   });
 }
 
 /** Definitief verwijderen: alleen met apart recht, na de bewaartermijn en met getypte bevestiging. */
-export async function purgeTool(id: string, confirmation: string): Promise<ActionResult> {
+export async function purgeItem(kind: TrashKind, id: string, confirmation: string): Promise<ActionResult> {
   return guard(async () => {
     const actor = await requireActionPermission("definitief_verwijderen.verwijderen");
     if (confirmation !== "VERWIJDEREN") throw new UserFacingError("Typ VERWIJDEREN om te bevestigen.");
-    const t = await db.externalTool.findFirst({ where: { id, deletedAt: { not: null } } });
+    const k = KINDS[kind];
+    if (!k) throw new UserFacingError("Onbekend type.");
+    const t = await k.find(id);
     if (!t?.deletedAt) return { ok: false, message: "Dit item staat niet (meer) in de prullenbak." };
     if (Date.now() - t.deletedAt.getTime() < POLICY.trashRetentionDays * 86_400_000) throw new UserFacingError(`Definitief verwijderen kan pas na de bewaartermijn van ${POLICY.trashRetentionDays} dagen.`);
-    await db.externalTool.delete({ where: { id } });
-    await writeAudit({ action: "security.purged", entityType: "external_tool", entityId: id, actor, ipAddress: await clientIp(), summary: `Tool “${t.name}” definitief verwijderd` });
+    await k.purge(id);
+    await writeAudit({ action: "security.purged", entityType: k.entityType, entityId: id, actor, ipAddress: await clientIp(), summary: `${k.label} “${t.name}” definitief verwijderd` });
     revalidatePath("/prullenbak");
     return { ok: true, message: "Definitief verwijderd." };
   });

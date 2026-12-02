@@ -10,8 +10,15 @@ export const metadata = { title: "Prullenbak" };
 
 export default async function TrashPage() {
   const me = await requirePagePermission("prullenbak.bekijken");
-  const tools = await db.externalTool.findMany({ where: { deletedAt: { not: null } }, orderBy: { deletedAt: "desc" } });
+  const [tools, clients] = await Promise.all([
+    db.externalTool.findMany({ where: { deletedAt: { not: null } }, select: { id: true, name: true, deletedAt: true } }),
+    db.client.findMany({ where: { deletedAt: { not: null } }, select: { id: true, name: true, deletedAt: true } }),
+  ]);
   const ms = POLICY.trashRetentionDays * 86_400_000;
+  const items = [
+    ...tools.map((t) => ({ ...t, kind: "tool" as const, type: "Tool" })),
+    ...clients.map((c) => ({ ...c, kind: "client" as const, type: "Klant" })),
+  ].sort((a, b) => b.deletedAt!.getTime() - a.deletedAt!.getTime());
   return (
     <>
       <PageHeader title="Instellingen" breadcrumbs={[{ label: "Instellingen", href: "/instellingen" }, { label: "Prullenbak" }]} />
@@ -19,7 +26,7 @@ export default async function TrashPage() {
       <Card>
         <CardHeader title="Prullenbak" description={`Verwijderde items zijn te herstellen. Definitief verwijderen kan pas na ${POLICY.trashRetentionDays} dagen en alleen met een apart recht.`} />
         <TrashTable canRestore={can(me, "prullenbak.herstellen")} canPurge={can(me, "definitief_verwijderen.verwijderen")}
-          rows={tools.map((t) => ({ id: t.id, name: t.name, type: "Tool", deletedAt: t.deletedAt!.toISOString(), purgeFrom: new Date(t.deletedAt!.getTime() + ms).toISOString(), purgeable: Date.now() - t.deletedAt!.getTime() >= ms }))} />
+          rows={items.map((t) => ({ id: t.id, kind: t.kind, name: t.name, type: t.type, deletedAt: t.deletedAt!.toISOString(), purgeFrom: new Date(t.deletedAt!.getTime() + ms).toISOString(), purgeable: Date.now() - t.deletedAt!.getTime() >= ms }))} />
       </Card>
     </>
   );

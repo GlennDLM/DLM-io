@@ -11,28 +11,28 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider  = "postgresql"
   url       = env("DATABASE_URL") // runtime: bij Neon de "pooled" verbinding
-  directUrl = env("DIRECT_URL")   // migraties: directe verbinding (lokaal gelijk aan DATABASE_URL)
+  directUrl = env("DIRECT_URL") // migraties: directe verbinding (lokaal gelijk aan DATABASE_URL)
 }
 
 /// Algemene bedrijfsinstellingen. Precies één rij (id = "default").
 model CompanySettings {
-  id                  String   @id @default("default")
-  companyName         String   @map("company_name")
-  legalName           String?  @map("legal_name")
-  kvkNumber           String?  @map("kvk_number")
-  vatNumber           String?  @map("vat_number")
-  email               String?
-  phone               String?
-  website             String?
-  addressLine         String?  @map("address_line")
-  postalCode          String?  @map("postal_code")
-  city                String?
-  defaultVatRate      Int      @default(21) @map("default_vat_rate") // procent
-  defaultWeeklyHours  Int      @default(40) @map("default_weekly_hours")
-  createdAt           DateTime @default(now()) @map("created_at")
-  updatedAt           DateTime @updatedAt @map("updated_at")
+  id                 String   @id @default("default")
+  companyName        String   @map("company_name")
+  legalName          String?  @map("legal_name")
+  kvkNumber          String?  @map("kvk_number")
+  vatNumber          String?  @map("vat_number")
+  email              String?
+  phone              String?
+  website            String?
+  addressLine        String?  @map("address_line")
+  postalCode         String?  @map("postal_code")
+  city               String?
+  defaultVatRate     Int      @default(21) @map("default_vat_rate") // procent
+  defaultWeeklyHours Int      @default(40) @map("default_weekly_hours")
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
 
   @@map("company_settings")
 }
@@ -60,13 +60,13 @@ model ExternalTool {
 model AuditLog {
   id         String   @id @default(cuid())
   occurredAt DateTime @default(now()) @map("occurred_at")
-  actorId    String?  @map("actor_id")   // gebruiker (vanaf fase 2); null = systeem
+  actorId    String?  @map("actor_id") // gebruiker (vanaf fase 2); null = systeem
   actorLabel String   @map("actor_label")
-  action     String                       // bijv. "settings.update", "tool.create"
+  action     String // bijv. "settings.update", "tool.create"
   entityType String   @map("entity_type")
   entityId   String?  @map("entity_id")
   summary    String
-  changes    Json?                        // { veld: { van, naar } }
+  changes    Json? // { veld: { van, naar } }
   ipAddress  String?  @map("ip_address")
 
   @@index([entityType, entityId])
@@ -77,36 +77,36 @@ model AuditLog {
 // ───────────────────────── Fase 2: authenticatie, rollen en rechten ─────────────────────────
 
 enum UserStatus {
-  PREPARED     // profiel voorbereid, nog niet uitgenodigd (kan niet inloggen)
-  INVITED      // uitgenodigd, nog geen wachtwoord gekozen
+  PREPARED // profiel voorbereid, nog niet uitgenodigd (kan niet inloggen)
+  INVITED // uitgenodigd, nog geen wachtwoord gekozen
   ACTIVE
-  BLOCKED      // handmatig geblokkeerd
-  DEACTIVATED  // uit dienst; gegevens blijven bewaard
+  BLOCKED // handmatig geblokkeerd
+  DEACTIVATED // uit dienst; gegevens blijven bewaard
 }
 
 /// Gebruiker van de Workspace. Wordt nooit hard verwijderd (historie blijft gekoppeld).
 model User {
   id               String     @id @default(cuid())
-  email            String?    @unique            // altijd lowercase; leeg mag bij een voorbereid profiel
-  name             String                        // weergavenaam = voornaam + achternaam
+  email            String?    @unique // altijd lowercase; leeg mag bij een voorbereid profiel
+  name             String // weergavenaam = voornaam + achternaam
   firstName        String     @default("") @map("first_name")
   lastName         String     @default("") @map("last_name")
-  jobTitle         String?    @map("job_title")  // functie ≠ rol
+  jobTitle         String?    @map("job_title") // functie ≠ rol
   phone            String?
-  avatar           Bytes?                        // profielfoto (WebP, max. 256×256)
+  avatar           Bytes? // profielfoto (WebP, max. 256×256)
   avatarUpdatedAt  DateTime?  @map("avatar_updated_at")
   departmentId     String?    @map("department_id")
-  supervisorId     String?    @map("supervisor_id")  // begeleider (stagiairs)
+  supervisorId     String?    @map("supervisor_id") // begeleider (stagiairs)
   weeklyMinutes    Int?       @map("weekly_minutes") // contracturen per week, in minuten
   workDays         Int[]      @default([]) @map("work_days") // 1 = maandag … 7 = zondag
-  preferences      Json?                         // thema, kleurindeling, dashboardindeling
+  preferences      Json? // thema, kleurindeling, dashboardindeling
   personalNotes    String?    @map("personal_notes")
   status           UserStatus @default(INVITED)
   passwordHash     String?    @map("password_hash")
-  totpSecretEnc    String?    @map("totp_secret_enc")   // versleuteld (AES-256-GCM)
+  totpSecretEnc    String?    @map("totp_secret_enc") // versleuteld (AES-256-GCM)
   totpEnabledAt    DateTime?  @map("totp_enabled_at")
-  recoveryCodes    Json?      @map("recovery_codes")    // lijst van SHA-256-hashes
-  accessStartsAt   DateTime?  @map("access_starts_at")  // tijdelijke toegang (stagiair, freelancer)
+  recoveryCodes    Json?      @map("recovery_codes") // lijst van SHA-256-hashes
+  accessStartsAt   DateTime?  @map("access_starts_at") // tijdelijke toegang (stagiair, freelancer)
   accessEndsAt     DateTime?  @map("access_ends_at")
   failedLoginCount Int        @default(0) @map("failed_login_count")
   lockedUntil      DateTime?  @map("locked_until")
@@ -114,13 +114,18 @@ model User {
   createdAt        DateTime   @default(now()) @map("created_at")
   updatedAt        DateTime   @updatedAt @map("updated_at")
 
-  roles       UserRole[]
-  sessions    Session[]
-  tokens      AuthToken[]
-  department  Department?      @relation(fields: [departmentId], references: [id], onDelete: SetNull)
-  supervisor  User?            @relation("Supervisor", fields: [supervisorId], references: [id], onDelete: SetNull)
-  supervisees User[]           @relation("Supervisor")
-  disciplines UserDiscipline[]
+  roles             UserRole[]
+  sessions          Session[]
+  tokens            AuthToken[]
+  department        Department?      @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  supervisor        User?            @relation("Supervisor", fields: [supervisorId], references: [id], onDelete: SetNull)
+  supervisees       User[]           @relation("Supervisor")
+  disciplines       UserDiscipline[]
+  managedClients    Client[]         @relation("ClientAccountManager")
+  healthUpdates     Client[]         @relation("ClientHealthUpdatedBy")
+  createdClients    Client[]         @relation("ClientCreatedBy")
+  clientMemberships ClientMember[]
+  clientNotes       ClientNote[]     @relation("ClientNoteAuthor")
 
   @@index([status])
   @@index([departmentId])
@@ -168,17 +173,17 @@ model UserRole {
 
 /// Sessie. Alleen de SHA-256-hash van het token staat in de database.
 model Session {
-  id          String    @id @default(cuid())
-  userId      String    @map("user_id")
-  tokenHash   String    @unique @map("token_hash")
-  mfaPending  Boolean   @default(false) @map("mfa_pending") // wachtwoord ok, 2FA-code nog nodig
-  createdAt   DateTime  @default(now()) @map("created_at")
-  lastSeenAt  DateTime  @default(now()) @map("last_seen_at")
-  expiresAt   DateTime  @map("expires_at")
-  revokedAt   DateTime? @map("revoked_at")
-  ipAddress   String?   @map("ip_address")
-  userAgent   String?   @map("user_agent")
-  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id         String    @id @default(cuid())
+  userId     String    @map("user_id")
+  tokenHash  String    @unique @map("token_hash")
+  mfaPending Boolean   @default(false) @map("mfa_pending") // wachtwoord ok, 2FA-code nog nodig
+  createdAt  DateTime  @default(now()) @map("created_at")
+  lastSeenAt DateTime  @default(now()) @map("last_seen_at")
+  expiresAt  DateTime  @map("expires_at")
+  revokedAt  DateTime? @map("revoked_at")
+  ipAddress  String?   @map("ip_address")
+  userAgent  String?   @map("user_agent")
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@map("sessions")
@@ -224,7 +229,7 @@ model Discipline {
   id        String           @id @default(cuid())
   key       String           @unique
   name      String           @unique
-  domain    String?          // "social" | "web" | "content" | null
+  domain    String? // "social" | "web" | "content" | null
   sortOrder Int              @default(100) @map("sort_order")
   createdAt DateTime         @default(now()) @map("created_at")
   updatedAt DateTime         @updatedAt @map("updated_at")
@@ -241,4 +246,187 @@ model UserDiscipline {
 
   @@id([userId, disciplineId])
   @@map("user_disciplines")
+}
+
+// ───────────────────────── Fase 4: CRM en klantdossiers ─────────────────────────
+
+enum ClientStatus {
+  PROSPECT // in gesprek, nog geen opdracht
+  ACTIVE // doorlopende klant
+  PROJECT // projectklant (eenmalige opdrachten)
+  PAUSED // tijdelijk geen werkzaamheden
+  FORMER // oud-klant
+}
+
+enum ClientHealth {
+  GOOD
+  ATTENTION
+  RISK
+}
+
+/// Centraal klantdossier. Een klant bestaat precies één keer; alles koppelt hieraan.
+model Client {
+  id                String        @id @default(cuid())
+  number            Int           @unique @default(autoincrement()) // klantnummer, getoond als K-0001
+  name              String // bedrijfsnaam
+  legalName         String?       @map("legal_name")
+  industry          String?
+  kvkNumber         String?       @map("kvk_number")
+  vatNumber         String?       @map("vat_number")
+  website           String?
+  phone             String?
+  email             String?
+  addressLine       String?       @map("address_line")
+  postalCode        String?       @map("postal_code")
+  city              String?
+  country           String        @default("Nederland")
+  logo              Bytes? // WebP, max. 256×256
+  logoUpdatedAt     DateTime?     @map("logo_updated_at")
+  status            ClientStatus  @default(ACTIVE)
+  accountManagerId  String?       @map("account_manager_id")
+  startDate         DateTime?     @map("start_date") @db.Date
+  source            String? // herkomst
+  tags              String[]      @default([])
+  internalNotes     String?       @map("internal_notes")
+  health            ClientHealth?
+  healthReason      String?       @map("health_reason")
+  healthUpdatedAt   DateTime?     @map("health_updated_at")
+  healthUpdatedById String?       @map("health_updated_by_id")
+  createdById       String?       @map("created_by_id")
+  createdAt         DateTime      @default(now()) @map("created_at")
+  updatedAt         DateTime      @updatedAt @map("updated_at")
+  deletedAt         DateTime?     @map("deleted_at")
+
+  accountManager  User?            @relation("ClientAccountManager", fields: [accountManagerId], references: [id], onDelete: SetNull)
+  healthUpdatedBy User?            @relation("ClientHealthUpdatedBy", fields: [healthUpdatedById], references: [id], onDelete: SetNull)
+  createdBy       User?            @relation("ClientCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  members         ClientMember[]
+  contacts        ClientContact[]
+  locations       ClientLocation[]
+  websites        ClientWebsite[]
+  notes           ClientNote[]
+  events          ClientEvent[]
+
+  @@index([deletedAt, status])
+  @@index([accountManagerId])
+  @@index([name])
+  @@map("clients")
+}
+
+/// Betrokken medewerkers bij een klant (naast de accountmanager).
+model ClientMember {
+  clientId  String   @map("client_id")
+  userId    String   @map("user_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  client    Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([clientId, userId])
+  @@index([userId])
+  @@map("client_members")
+}
+
+enum DecisionAuthority {
+  NONE // geen
+  ADVISES // adviseert
+  DECIDES // beslist
+}
+
+model ClientContact {
+  id                String            @id @default(cuid())
+  clientId          String            @map("client_id")
+  firstName         String            @map("first_name")
+  lastName          String            @default("") @map("last_name")
+  jobTitle          String?           @map("job_title")
+  email             String?
+  phone             String?
+  responsibilities  String?
+  preferredChannel  String?           @map("preferred_channel") // e-mail / telefoon / WhatsApp / …
+  decisionAuthority DecisionAuthority @default(NONE) @map("decision_authority")
+  isPrimary         Boolean           @default(false) @map("is_primary")
+  isFinancial       Boolean           @default(false) @map("is_financial")
+  isMarketing       Boolean           @default(false) @map("is_marketing")
+  canApprove        Boolean           @default(false) @map("can_approve")
+  notes             String?
+  createdAt         DateTime          @default(now()) @map("created_at")
+  updatedAt         DateTime          @updatedAt @map("updated_at")
+  deletedAt         DateTime?         @map("deleted_at")
+  client            Client            @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  clientNotes       ClientNote[]
+
+  @@index([clientId, deletedAt])
+  @@map("client_contacts")
+}
+
+/// Vestiging van een klant.
+model ClientLocation {
+  id          String   @id @default(cuid())
+  clientId    String   @map("client_id")
+  name        String
+  addressLine String?  @map("address_line")
+  postalCode  String?  @map("postal_code")
+  city        String?
+  phone       String?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  client      Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([clientId])
+  @@map("client_locations")
+}
+
+/// Extra websites van een klant (de hoofdwebsite staat op Client).
+model ClientWebsite {
+  id        String   @id @default(cuid())
+  clientId  String   @map("client_id")
+  url       String
+  label     String?
+  createdAt DateTime @default(now()) @map("created_at")
+  client    Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([clientId])
+  @@map("client_websites")
+}
+
+enum ClientNoteType {
+  NOTE
+  CALL
+  MEETING
+  EMAIL
+}
+
+/// Interne notitie of vastgelegd contactmoment (telefoon, afspraak, e-mail).
+model ClientNote {
+  id         String         @id @default(cuid())
+  clientId   String         @map("client_id")
+  type       ClientNoteType @default(NOTE)
+  body       String
+  occurredAt DateTime       @default(now()) @map("occurred_at")
+  contactId  String?        @map("contact_id")
+  authorId   String?        @map("author_id")
+  pinned     Boolean        @default(false)
+  createdAt  DateTime       @default(now()) @map("created_at")
+  updatedAt  DateTime       @updatedAt @map("updated_at")
+  deletedAt  DateTime?      @map("deleted_at")
+  client     Client         @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  contact    ClientContact? @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  author     User?          @relation("ClientNoteAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([clientId, deletedAt, occurredAt])
+  @@map("client_notes")
+}
+
+/// Klantlogboek: chronologische gebeurtenissen per klant (leesbaar voor iedereen met toegang tot de klant).
+model ClientEvent {
+  id         String   @id @default(cuid())
+  clientId   String   @map("client_id")
+  occurredAt DateTime @default(now()) @map("occurred_at")
+  type       String // bijv. "created", "status", "contact.added", "note.call"
+  summary    String
+  actorId    String?  @map("actor_id")
+  actorLabel String   @map("actor_label")
+  client     Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([clientId, occurredAt])
+  @@map("client_events")
 }

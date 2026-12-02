@@ -23,7 +23,7 @@ page.on("console", (m) => { if (m.type() === "error") console.log("[browser]", m
 await page.goto(BASE + "/");
 await page.getByRole("heading", { name: /^Goede(morgen|middag|navond), / }).waitFor();
 const nav = page.getByRole("navigation", { name: "Hoofdmenu" });
-assert.equal(await nav.getByRole("link").count(), 3, "standaard alleen werkende onderdelen (Dashboard, Team, Instellingen)");
+assert.equal(await nav.getByRole("link").count(), 4, "standaard alleen werkende onderdelen (Dashboard, Klanten, Team, Instellingen)");
 await nav.getByRole("button", { name: "Tools" }).click();
 assert.ok(await nav.getByRole("link", { name: /QR-generator/ }).isVisible());
 ok("dashboard laadt; menu toont alleen werkende onderdelen; QR-tool onder Tools");

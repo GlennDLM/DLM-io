@@ -13,6 +13,8 @@ import { iconFor } from "@/lib/icons";
 import { formatDate, formatDateLong, formatRelative } from "@/lib/format";
 import { can, requireUser } from "@/server/auth/current-user";
 import { avatarUrl } from "@/server/team";
+import { clientScopeWhere } from "@/server/clients";
+import { CLIENT_HEALTH, formatClientNumber } from "@/lib/clients";
 
 export const metadata = { title: "Dashboard" };
 
@@ -39,6 +41,19 @@ export default async function DashboardPage() {
       db.user.findMany({ where: { status: { in: ["ACTIVE", "INVITED", "PREPARED"] }, accessEndsAt: { gte: new Date(), lte: new Date(now + 30 * DAY) } }, orderBy: { accessEndsAt: "asc" }, take: 5 }),
     ]) : Promise.resolve(null),
   ]);
+
+  // Klanten: waar ik accountmanager of betrokken ben, plus klanten binnen mijn bereik die aandacht vragen.
+  const clientScope = await clientScopeWhere(me, "klanten.bekijken");
+  const clientData = clientScope ? await Promise.all([
+    db.client.findMany({
+      where: { deletedAt: null, OR: [{ accountManagerId: me.id }, { members: { some: { userId: me.id } } }] },
+      orderBy: { name: "asc" }, take: 8, select: { id: true, name: true, number: true, health: true, accountManagerId: true },
+    }),
+    db.client.findMany({
+      where: { AND: [{ deletedAt: null, health: { in: ["ATTENTION", "RISK"] } }, clientScope] },
+      orderBy: [{ health: "desc" }, { healthUpdatedAt: "desc" }], take: 5, select: { id: true, name: true, health: true, healthReason: true },
+    }),
+  ]) : null;
 
   const hour = Number(new Intl.DateTimeFormat("nl-NL", { timeZone: "Europe/Amsterdam", hour: "numeric" }).format(new Date()));
   const greeting = hour < 12 ? "Goedemorgen" : hour < 18 ? "Goedemiddag" : "Goedenavond";
@@ -143,6 +158,35 @@ export default async function DashboardPage() {
       </Widget>
     ),
   });
+  if (clientData) {
+    const [mine, attention] = clientData;
+    widgets.push({
+      key: "klanten", title: "Mijn klanten", description: "Klanten waar je accountmanager of betrokken bent, en klanten die aandacht vragen",
+      node: (
+        <Widget title="Mijn klanten" actions={link("/klanten?accountmanager=mij", "Alle")} bodyClassName="px-2 pb-2">
+          {mine.length ? (
+            <ul>{mine.map((c) => (
+              <li key={c.id}><Link href={`/klanten/${c.id}`} className="flex items-center gap-3 rounded-md px-2 py-1.5 hover:bg-surface-2">
+                <span className="min-w-0 flex-1"><span className="block truncate text-sm">{c.name}</span><span className="block text-xs text-muted">{formatClientNumber(c.number)} · {c.accountManagerId === me.id ? "Accountmanager" : "Betrokken"}</span></span>
+                {c.health && <Badge dot tone={CLIENT_HEALTH[c.health].tone}>{CLIENT_HEALTH[c.health].label}</Badge>}
+              </Link></li>
+            ))}</ul>
+          ) : <p className="px-2 pb-2 text-sm text-muted">Je bent nog bij geen klanten accountmanager of betrokken.</p>}
+          {attention.length > 0 && (
+            <>
+              <p className="mb-1 mt-3 px-2 text-[11px] font-semibold uppercase tracking-wider text-subtle">Vraagt aandacht</p>
+              <ul>{attention.map((c) => (
+                <li key={c.id}><Link href={`/klanten/${c.id}`} className="flex items-start gap-3 rounded-md px-2 py-1.5 hover:bg-surface-2">
+                  <span className="min-w-0 flex-1"><span className="block truncate text-sm">{c.name}</span>{c.healthReason && <span className="block truncate text-xs text-muted">{c.healthReason}</span>}</span>
+                  <Badge dot tone={CLIENT_HEALTH[c.health!].tone}>{CLIENT_HEALTH[c.health!].label}</Badge>
+                </Link></li>
+              ))}</ul>
+            </>
+          )}
+        </Widget>
+      ),
+    });
+  }
   if (teamStats) {
     const [byStatus, without2fa, expiring] = teamStats;
     const count = (s: string) => byStatus.find((x) => x.status === s)?._count ?? 0;
@@ -180,8 +224,8 @@ export default async function DashboardPage() {
   });
 
   const defaultOrder = isManager
-    ? ["teamoverzicht", "roadmap", "team", "notities", "activiteit", "beveiliging", "tools", "nieuw", "profiel"]
-    : ["profiel", "team", "notities", "tools", "nieuw", "beveiliging", "activiteit"];
+    ? ["teamoverzicht", "klanten", "roadmap", "team", "notities", "activiteit", "beveiliging", "tools", "nieuw", "profiel"]
+    : ["klanten", "profiel", "team", "notities", "tools", "nieuw", "beveiliging", "activiteit"];
 
   return (
     <>

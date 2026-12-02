@@ -14,9 +14,12 @@ import { STATUS_BADGE } from "@/lib/user-status";
 import { ProfileActions } from "./profile-actions";
 import { AvatarUploader as AvatarUploaderCompact } from "@/components/avatar-uploader";
 
+/** Zelfde zichtbaarheidsregel als de pagina, zodat namen niet via de titel uitlekken. */
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
-  const u = await db.user.findUnique({ where: { id: (await params).id }, select: { name: true } });
-  return { title: u?.name ?? "Medewerker" };
+  const me = await requireUser();
+  const u = await db.user.findUnique({ where: { id: (await params).id }, select: { id: true, name: true, status: true } });
+  if (!u || (!can(me, "gebruikers.bekijken") && u.status !== "ACTIVE" && u.id !== me.id)) notFound();
+  return { title: u.name };
 }
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {

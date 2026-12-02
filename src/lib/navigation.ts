@@ -44,8 +44,8 @@ const m = (
 export const NAV_MAIN: NavModule[] = [
   m("dashboard", "Dashboard", "dashboard", "1", "Persoonlijk startscherm en bedrijfsoverzicht.", { status: "beschikbaar", href: "/" }),
   m("mijn-werk", "Mijn werk", "my-work", "5", "Je taken, deadlines, goedkeuringen en meldingen op één plek."),
-  m("klanten", "Klanten", "clients", "4", "Klantdossiers met contactpersonen, klantgezondheid en klantlogboek.", { permissions: ["klanten.bekijken"], children: [
-    m("contactpersonen", "Contactpersonen", "contacts", "4", "Alle contactpersonen met rol, voorkeuren en bevoegdheden."),
+  m("klanten", "Klanten", "clients", "4", "Klantdossiers met contactpersonen, klantgezondheid en klantlogboek.", { status: "beschikbaar", permissions: ["klanten.bekijken"], children: [
+    m("contactpersonen", "Contactpersonen", "contacts", "4", "Alle contactpersonen met rol, voorkeuren en bevoegdheden.", { status: "beschikbaar", href: "/klanten/contactpersonen", permissions: ["klanten.bekijken"] }),
   ] }),
   m("sales", "Sales", "sales", "9", "Leads, pipeline, offertes, diensten en contracten.", { permissions: ["sales.bekijken", "offertes.bekijken"], children: [
     m("leads", "Leads", "leads", "9", "Leaddossiers met herkomst, verwachte waarde en opvolging."),

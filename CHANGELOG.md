@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.8.0] – 2026-12-02 – Fase 4: CRM en klantdossiers
+
+### Toegevoegd
+- Klantenoverzicht met zoeken (ook op contactpersoon en klantnummer), filters in de URL (status, gezondheid, accountmanager, tag) en paginering.
+- Klantkaart met tabbladen Overzicht, Bedrijfsgegevens, Contactpersonen, Communicatie en Historie; vestigingen en extra websites.
+- Contactpersonen met rollen (primair, financieel, marketing, mag goedkeuren), beslissingsbevoegdheid en communicatievoorkeur; overzicht `/klanten/contactpersonen`.
+- Klantgezondheid: handmatige score met verplichte reden plus feitelijke signalen (laatste contact, ontbrekende contactpersoon/accountmanager).
+- Interne notities en contactmomenten (telefoon, afspraak, e-mail), vastpinnen, filter.
+- Klantlogboek met automatische gebeurtenissen.
+- CSV-import (eerst controleren, dubbele klanten nooit overschreven) en CSV-export (volgt filters en bereik, Excel-vriendelijk, beschermd tegen CSV-injectie).
+- Rechten per bereik (alles / vakgebied / team / toegewezen / eigen) in overzicht, klantkaart, export, zoeken en acties.
+- Ctrl+K doorzoekt klanten en contactpersonen (server-side, binnen rechten).
+- Dashboardwidget "Mijn klanten"; "Nieuwe klant" in het + Nieuw-menu; klanten in de prullenbak.
+- End-to-end test fase 4 en unit-tests voor CSV en gezondheidssignalen.
+
+### Beveiliging
+- Paginatitels van klantkaarten en medewerkerprofielen volgen nu dezelfde toegangscontrole als de pagina (namen lekten via de titel).
+
 ## [0.7.0] – 2026-12-02 – Fase 3: medewerkers en persoonlijke dashboards
 
 ### Toegevoegd

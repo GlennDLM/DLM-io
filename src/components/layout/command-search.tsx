@@ -18,9 +18,9 @@ type Result = {
 };
 
 /**
- * Universele zoekfunctie (Ctrl/⌘ + K). In fase 1 doorzoekt hij onderdelen en tools.
- * Vanaf fase 4 worden klanten, projecten, taken enz. toegevoegd via een
- * server-side zoekendpoint dat rechten controleert.
+ * Universele zoekfunctie (Ctrl/⌘ + K). Doorzoekt onderdelen en tools in de browser,
+ * en klanten en contactpersonen via /api/zoeken (server-side, binnen de eigen rechten).
+ * Projecten, taken enz. volgen in latere fases.
  *
  * Resultaten zijn echte links (Next.js <Link>), zodat navigatie precies zo werkt
  * als via het menu (incl. prefetch). Enter klikt de geselecteerde link aan.
@@ -70,7 +70,23 @@ export function CommandSearch({ tools }: { tools: SidebarTool[] }) {
     return allItems.map((r) => [score(r), r] as const).filter(([sc]) => sc < 3).sort((x, y) => x[0] - y[0]).map(([, r]) => r);
   }, [allItems]);
 
-  const results = useMemo(() => filter(q), [filter, q]);
+  // Klanten en contactpersonen van de server (met kleine vertraging).
+  const [remote, setRemote] = useState<Result[]>([]);
+  useEffect(() => {
+    const term = q.trim();
+    if (term.length < 2) { setRemote([]); return; }
+    const ctrl = new AbortController();
+    const t = setTimeout(() => {
+      fetch(`/api/zoeken?q=${encodeURIComponent(term)}`, { signal: ctrl.signal })
+        .then((r) => (r.ok ? r.json() : { results: [] }))
+        .then((d: { results: { id: string; kind: string; label: string; sub: string; href: string }[] }) =>
+          setRemote(d.results.map((x) => ({ ...x, icon: x.kind === "client" ? ICONS.clients : ICONS.contacts }))))
+        .catch(() => {});
+    }, 150);
+    return () => { clearTimeout(t); ctrl.abort(); };
+  }, [q]);
+
+  const results = useMemo(() => [...remote, ...filter(q)], [remote, filter, q]);
   const close = () => setOpen(false);
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -94,7 +110,7 @@ export function CommandSearch({ tools }: { tools: SidebarTool[] }) {
         className="mx-auto mt-[12vh] w-[min(36rem,calc(100vw-2rem))] rounded-lg border border-border bg-surface p-0 text-text shadow-2xl backdrop:bg-black/40">
         <div className="flex items-center gap-2 border-b border-border px-3.5">
           <Search className="size-4 text-subtle" aria-hidden />
-          <input ref={inputRef} value={q} placeholder="Zoek een onderdeel of tool…" aria-label="Zoeken"
+          <input ref={inputRef} value={q} placeholder="Zoek een klant, contactpersoon, onderdeel of tool…" aria-label="Zoeken"
             onChange={(e) => { setQ(e.target.value); setIdx(0); }} onKeyDown={onKeyDown}
             className="h-12 flex-1 bg-transparent text-sm outline-none placeholder:text-subtle" />
         </div>
@@ -123,7 +139,7 @@ export function CommandSearch({ tools }: { tools: SidebarTool[] }) {
             );
           })}
         </ul>
-        <p className="border-t border-border px-3.5 py-2 text-[11.5px] text-subtle">Klanten, projecten en taken worden doorzoekbaar zodra die onderdelen gebouwd zijn.</p>
+        <p className="border-t border-border px-3.5 py-2 text-[11.5px] text-subtle">Klanten en contactpersonen binnen je rechten. Projecten en taken volgen later.</p>
       </dialog>
     </>
   );

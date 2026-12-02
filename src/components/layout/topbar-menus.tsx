@@ -30,7 +30,7 @@ export function QuickActions({ permissions }: { permissions: string[] }) {
           <MenuLabel>Snelle acties</MenuLabel>
           <MenuItem icon={Timer} disabled hint="fase 7">Losse uren registreren</MenuItem>
           <MenuItem icon={SquareCheckBig} disabled hint="fase 5">Nieuwe taak</MenuItem>
-          <MenuItem icon={Building2} disabled hint="fase 4">Nieuwe klant</MenuItem>
+          {has("klanten.aanmaken") && <MenuItem icon={Building2} href="/klanten?nieuw=1" onSelect={close}>Nieuwe klant</MenuItem>}
           <MenuItem icon={ListPlus} disabled hint="fase 9">Nieuwe lead</MenuItem>
           {(has("gebruikers.aanmaken") || has("tools.aanmaken") || has("instellingen.bewerken")) && <MenuSeparator />}
           {has("gebruikers.aanmaken") && <MenuItem icon={UserPlus} href="/team?toevoegen=1" onSelect={close}>Medewerker toevoegen</MenuItem>}
