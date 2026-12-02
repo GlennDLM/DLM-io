@@ -3,6 +3,7 @@
 ## [0.7.0] – 2026-12-02 – Fase 3: medewerkers en persoonlijke dashboards
 
 ### Toegevoegd
+- Deploy: previews van branches worden overgeslagen en draaien nooit migraties op de productiedatabase; alleen `main` gaat live.
 - Geen leidinggevenden: gelijkwaardige cultuur, zeggenschap loopt via rollen en rechten (migratie `geen_leidinggevenden`).
 - Medewerkersprofielen (voor/achternaam, telefoon, foto, functie, afdeling, vakgebieden, begeleider, contracturen, werkdagen, start/eind) en status "Voorbereid".
 - Team: overzicht van collega's met zoeken/filters, profielpagina, medewerker toevoegen/bewerken/uitnodigen, "Huidige medewerkers voorbereiden".
