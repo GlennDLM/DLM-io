@@ -33,7 +33,7 @@ export function QuickActions({ permissions }: { permissions: string[] }) {
           <MenuItem icon={Building2} disabled hint="fase 4">Nieuwe klant</MenuItem>
           <MenuItem icon={ListPlus} disabled hint="fase 9">Nieuwe lead</MenuItem>
           {(has("gebruikers.aanmaken") || has("tools.aanmaken") || has("instellingen.bewerken")) && <MenuSeparator />}
-          {has("gebruikers.aanmaken") && <MenuItem icon={UserPlus} href="/gebruikers?uitnodigen=1" onSelect={close}>Gebruiker uitnodigen</MenuItem>}
+          {has("gebruikers.aanmaken") && <MenuItem icon={UserPlus} href="/team?toevoegen=1" onSelect={close}>Medewerker toevoegen</MenuItem>}
           {has("tools.aanmaken") && <MenuItem icon={Wrench} href="/instellingen#tools" onSelect={close}>Tool toevoegen</MenuItem>}
           {has("instellingen.bewerken") && <MenuItem icon={Settings} href="/instellingen" onSelect={close}>Bedrijfsgegevens bewerken</MenuItem>}
         </>
@@ -69,13 +69,13 @@ export function UserMenu({ showDesignLink, user }: { showDesignLink: boolean; us
     <Dropdown label="Gebruikersmenu" width="w-72" trigger={({ open, toggle }) => (
       <button onClick={toggle} aria-expanded={open} aria-haspopup="menu" aria-label="Gebruikersmenu"
         className={cn("flex items-center rounded-full", open && "ring-2 ring-ring")}>
-        <Avatar name={user.name} className="size-9" />
+        <Avatar name={user.name} src={user.avatarUrl} className="size-9" />
       </button>
     )}>
       {(close) => (
         <>
           <div className="flex items-center gap-2.5 px-2.5 pb-2 pt-1.5">
-            <Avatar name={user.name} />
+            <Avatar name={user.name} src={user.avatarUrl} />
             <div className="min-w-0">
               <p className="truncate text-[13px] font-medium text-text">{user.name}</p>
               <p className="truncate text-xs text-muted">{user.email}</p>

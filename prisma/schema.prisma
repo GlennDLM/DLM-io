@@ -77,6 +77,7 @@ model AuditLog {
 // ───────────────────────── Fase 2: authenticatie, rollen en rechten ─────────────────────────
 
 enum UserStatus {
+  PREPARED     // profiel voorbereid, nog niet uitgenodigd (kan niet inloggen)
   INVITED      // uitgenodigd, nog geen wachtwoord gekozen
   ACTIVE
   BLOCKED      // handmatig geblokkeerd
@@ -86,9 +87,21 @@ enum UserStatus {
 /// Gebruiker van de Workspace. Wordt nooit hard verwijderd (historie blijft gekoppeld).
 model User {
   id               String     @id @default(cuid())
-  email            String     @unique            // altijd lowercase
-  name             String
+  email            String?    @unique            // altijd lowercase; leeg mag bij een voorbereid profiel
+  name             String                        // weergavenaam = voornaam + achternaam
+  firstName        String     @default("") @map("first_name")
+  lastName         String     @default("") @map("last_name")
   jobTitle         String?    @map("job_title")  // functie ≠ rol
+  phone            String?
+  avatar           Bytes?                        // profielfoto (WebP, max. 256×256)
+  avatarUpdatedAt  DateTime?  @map("avatar_updated_at")
+  departmentId     String?    @map("department_id")
+  managerId        String?    @map("manager_id")     // leidinggevende
+  supervisorId     String?    @map("supervisor_id")  // begeleider (stagiairs)
+  weeklyMinutes    Int?       @map("weekly_minutes") // contracturen per week, in minuten
+  workDays         Int[]      @default([]) @map("work_days") // 1 = maandag … 7 = zondag
+  preferences      Json?                         // thema, kleurindeling, dashboardindeling
+  personalNotes    String?    @map("personal_notes")
   status           UserStatus @default(INVITED)
   passwordHash     String?    @map("password_hash")
   totpSecretEnc    String?    @map("totp_secret_enc")   // versleuteld (AES-256-GCM)
@@ -102,11 +115,18 @@ model User {
   createdAt        DateTime   @default(now()) @map("created_at")
   updatedAt        DateTime   @updatedAt @map("updated_at")
 
-  roles    UserRole[]
-  sessions Session[]
-  tokens   AuthToken[]
+  roles       UserRole[]
+  sessions    Session[]
+  tokens      AuthToken[]
+  department  Department?      @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  manager     User?            @relation("Manager", fields: [managerId], references: [id], onDelete: SetNull)
+  reports     User[]           @relation("Manager")
+  supervisor  User?            @relation("Supervisor", fields: [supervisorId], references: [id], onDelete: SetNull)
+  supervisees User[]           @relation("Supervisor")
+  disciplines UserDiscipline[]
 
   @@index([status])
+  @@index([departmentId])
   @@map("users")
 }
 
@@ -186,4 +206,42 @@ model AuthToken {
 
   @@index([userId, type])
   @@map("auth_tokens")
+}
+
+// ───────────────────────── Fase 3: medewerkers en organisatie ─────────────────────────
+
+/// Afdeling (instelbaar via Instellingen → Organisatie).
+model Department {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  sortOrder Int      @default(100) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  users     User[]
+
+  @@map("departments")
+}
+
+/// Vakgebied. `domain` koppelt aan de vaste dienstkleur (social / web / content).
+model Discipline {
+  id        String           @id @default(cuid())
+  key       String           @unique
+  name      String           @unique
+  domain    String?          // "social" | "web" | "content" | null
+  sortOrder Int              @default(100) @map("sort_order")
+  createdAt DateTime         @default(now()) @map("created_at")
+  updatedAt DateTime         @updatedAt @map("updated_at")
+  users     UserDiscipline[]
+
+  @@map("disciplines")
+}
+
+model UserDiscipline {
+  userId       String     @map("user_id")
+  disciplineId String     @map("discipline_id")
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  discipline   Discipline @relation(fields: [disciplineId], references: [id], onDelete: Restrict)
+
+  @@id([userId, disciplineId])
+  @@map("user_disciplines")
 }

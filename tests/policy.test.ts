@@ -23,3 +23,12 @@ test("wachtwoordbeleid", () => {
   assert.ok(passwordSchema.safeParse("Een-zin-van-woorden-2026").success);
   assert.ok(!passwordSchema.safeParse("x".repeat(129)).success);
 });
+
+test("voorkeurwijziging overschrijft geen andere velden (Zod 4 vult defaults in .partial() in)", async () => {
+  const { preferencesPatchSchema, readPreferences } = await import("../src/lib/preferences");
+  const patch = preferencesPatchSchema.parse({ showPlanned: true });
+  assert.deepEqual(patch, { showPlanned: true });
+  const merged = readPreferences({ ...readPreferences({ theme: "dark", scheme: "dusk" }), ...patch });
+  assert.equal(merged.theme, "dark");
+  assert.equal(merged.scheme, "dusk");
+});

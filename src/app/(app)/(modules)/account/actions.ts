@@ -11,16 +11,23 @@ import { decrypt, encrypt, hashPassword, verifyPassword } from "@/server/auth/cr
 import { passwordSchema } from "@/server/auth/policy";
 import { revokeAllSessions } from "@/server/auth/session";
 import { newRecoveryCodes, newTotpSecret, verifyTotp } from "@/server/auth/totp";
+import { fullName } from "@/lib/organization";
 
 const actorOf = (u: { id: string; name: string }) => ({ id: u.id, name: u.name });
 
 export async function updateProfile(_p: ActionResult, fd: FormData): Promise<ActionResult> {
   return guard(async () => {
     const me = await requireUser();
-    const parsed = z.object({ name: z.string().trim().min(2, "Vul je naam in").max(120) }).safeParse(Object.fromEntries(fd));
+    const parsed = z.object({
+      firstName: z.string().trim().min(1, "Vul je voornaam in").max(60),
+      lastName: z.string().trim().max(80),
+      phone: z.string().trim().max(30).transform((v) => v || null).refine((v) => v === null || /^[+\d][\d\s()-]{5,}$/.test(v), "Ongeldig telefoonnummer"),
+    }).safeParse(Object.fromEntries(fd));
     if (!parsed.success) return { ok: false, message: "Controleer de gemarkeerde velden.", fieldErrors: zodFieldErrors(parsed.error) };
-    await db.user.update({ where: { id: me.id }, data: { name: parsed.data.name } });
-    await writeAudit({ action: "user.profile_update", entityType: "user", entityId: me.id, actor: actorOf(me), summary: "Eigen profiel bijgewerkt", changes: { name: { van: me.name, naar: parsed.data.name } } });
+    const name = fullName(parsed.data.firstName, parsed.data.lastName);
+    await db.user.update({ where: { id: me.id }, data: { ...parsed.data, name } });
+    await writeAudit({ action: "user.profile_update", entityType: "user", entityId: me.id, actor: actorOf(me), summary: "Eigen profiel bijgewerkt",
+      changes: { ...(name !== me.name ? { naam: { van: me.name, naar: name } } : {}), ...(parsed.data.phone !== me.phone ? { telefoon: { van: me.phone, naar: parsed.data.phone } } : {}) } });
     revalidatePath("/", "layout");
     return { ok: true, message: "Profiel opgeslagen." };
   });

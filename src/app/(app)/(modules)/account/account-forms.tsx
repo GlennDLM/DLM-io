@@ -11,13 +11,15 @@ import { useToast } from "@/components/ui/toast";
 import { formatDateTime, formatRelative } from "@/lib/format";
 import { changePassword, disableTotp, enableTotp, regenerateRecoveryCodes, revokeSession, updateProfile } from "./actions";
 
-export function ProfileForm({ name, email }: { name: string; email: string }) {
+export function ProfileForm({ firstName, lastName, phone, email }: { firstName: string; lastName: string; phone: string | null; email: string }) {
   const { onSubmit, pending, fieldError } = useFormAction(updateProfile);
   return (
-    <form onSubmit={onSubmit} noValidate className="space-y-4">
-      <TextField name="name" label="Naam" defaultValue={name} required error={fieldError("name")} />
+    <form onSubmit={onSubmit} noValidate className="grid gap-4 sm:grid-cols-2">
+      <TextField name="firstName" label="Voornaam" defaultValue={firstName} required error={fieldError("firstName")} />
+      <TextField name="lastName" label="Achternaam" defaultValue={lastName} error={fieldError("lastName")} />
+      <TextField name="phone" type="tel" label="Telefoonnummer" defaultValue={phone ?? ""} error={fieldError("phone")} />
       <TextField label="E-mailadres" value={email} disabled readOnly hint="Wijzigen via een beheerder" />
-      <div className="flex justify-end"><Button type="submit" loading={pending}>Opslaan</Button></div>
+      <div className="flex justify-end sm:col-span-2"><Button type="submit" loading={pending}>Opslaan</Button></div>
     </form>
   );
 }

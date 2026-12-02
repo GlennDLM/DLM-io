@@ -7,7 +7,9 @@ import { findSession, readSessionToken } from "./session";
 import { accessWindowOpen } from "./policy";
 
 export type CurrentUser = {
-  id: string; email: string; name: string; jobTitle: string | null;
+  id: string; email: string; name: string; firstName: string; jobTitle: string | null; avatarUrl: string | null;
+  phone: string | null; lastName: string;
+  preferences: Record<string, unknown>;
   roles: { key: string; name: string }[];
   perms: EffectivePermissions;
   isSuperAdmin: boolean;
@@ -35,7 +37,9 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const roles = u.roles.map((r) => r.role).sort((a, b) => a.sortOrder - b.sortOrder);
   const isSuperAdmin = roles.some((r) => r.key === SUPER_ADMIN_KEY);
   return {
-    id: u.id, email: u.email, name: u.name, jobTitle: u.jobTitle,
+    id: u.id, email: u.email ?? "", name: u.name, firstName: u.firstName || u.name.split(" ")[0], lastName: u.lastName, phone: u.phone, jobTitle: u.jobTitle,
+    avatarUrl: u.avatarUpdatedAt ? `/api/avatar/${u.id}?v=${u.avatarUpdatedAt.getTime()}` : null,
+    preferences: (u.preferences && typeof u.preferences === "object" ? u.preferences : {}) as Record<string, unknown>,
     roles: roles.map((r) => ({ key: r.key, name: r.name })),
     perms: mergePermissions(roles.flatMap((r) => r.permissions), isSuperAdmin),
     isSuperAdmin,

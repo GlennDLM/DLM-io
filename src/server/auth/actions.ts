@@ -100,7 +100,7 @@ export async function requestPasswordReset(_prev: ActionResult, fd: FormData): P
     const email = emailSchema.safeParse(fd.get("email"));
     if (!email.success) return { ok: false, message: "Vul een geldig e-mailadres in.", fieldErrors: { email: "Ongeldig e-mailadres" } };
     const user = await db.user.findUnique({ where: { email: email.data } });
-    if (user && user.status === "ACTIVE" && mailConfigured()) {
+    if (user?.email && user.status === "ACTIVE" && mailConfigured()) {
       const token = await issueToken(user.id, "PASSWORD_RESET");
       await sendMail(user.email, "Wachtwoord herstellen – De Leo Media Workspace",
         `Hallo ${user.name},\n\nVia deze link stel je een nieuw wachtwoord in (${POLICY.resetHours} uur geldig):\n${fixedUrl(`/wachtwoord-herstellen/${token}`)}\n\nHeb je dit niet aangevraagd? Dan kun je deze e-mail negeren.`);
@@ -156,7 +156,7 @@ export async function acceptInvite(_prev: ActionResult, fd: FormData): Promise<A
     if (!parsed.success) return { ok: false, message: "Controleer de gemarkeerde velden.", fieldErrors: zodFieldErrors(parsed.error) };
     const t = await consumeToken(String(fd.get("token")), "INVITE");
     if (!t || t.user.status !== "INVITED") return { ok: false, message: "Deze uitnodiging is ongeldig of verlopen. Vraag een beheerder om een nieuwe." };
-    if (parsed.data.password.toLowerCase().includes(t.user.email.split("@")[0])) return { ok: false, message: "Controleer de gemarkeerde velden.", fieldErrors: { password: "Gebruik niet je e-mailadres in je wachtwoord" } };
+    if (t.user.email && parsed.data.password.toLowerCase().includes(t.user.email.split("@")[0])) return { ok: false, message: "Controleer de gemarkeerde velden.", fieldErrors: { password: "Gebruik niet je e-mailadres in je wachtwoord" } };
     await db.$transaction([
       db.user.update({ where: { id: t.userId }, data: { passwordHash: await hashPassword(parsed.data.password), status: "ACTIVE", lastLoginAt: new Date() } }),
       db.authToken.update({ where: { id: t.id }, data: { usedAt: new Date() } }),
@@ -181,7 +181,7 @@ export async function setupFirstAdmin(_prev: ActionResult, fd: FormData): Promis
     const role = await db.role.findUnique({ where: { key: SUPER_ADMIN_KEY } });
     if (!role) throw new UserFacingError("Rollen ontbreken. Voer eerst de seed uit (npm run db:seed).");
     const user = await db.user.create({
-      data: { name: parsed.data.name, email: parsed.data.email, status: "ACTIVE", passwordHash: await hashPassword(parsed.data.password), lastLoginAt: new Date(), roles: { create: { roleId: role.id } } },
+      data: { name: parsed.data.name, firstName: parsed.data.name.split(" ")[0], lastName: parsed.data.name.split(" ").slice(1).join(" "), email: parsed.data.email, status: "ACTIVE", passwordHash: await hashPassword(parsed.data.password), lastLoginAt: new Date(), roles: { create: { roleId: role.id } } },
     });
     await createSession(user.id);
     await writeAudit({ action: "security.setup", entityType: "user", entityId: user.id, actor: { id: user.id, name: user.name }, summary: "Eerste super admin aangemaakt via setup", ipAddress: await clientIp() });

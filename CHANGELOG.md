@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.7.0] – 2026-12-02 – Fase 3: medewerkers en persoonlijke dashboards
+
+### Toegevoegd
+- Medewerkersprofielen (voor/achternaam, telefoon, foto, functie, afdeling, vakgebieden, leidinggevende, begeleider, contracturen, werkdagen, start/eind) en status "Voorbereid".
+- Team: overzicht van collega's met zoeken/filters, profielpagina, medewerker toevoegen/bewerken/uitnodigen, "Huidige medewerkers voorbereiden".
+- Profielfoto's (WebP 256×256, alleen voor ingelogde gebruikers).
+- Instellingen → Organisatie: afdelingen en vakgebieden (met dienstkleur).
+- Persoonlijk dashboard met widgets (profiel, team, notities, beveiliging, activiteit, nieuwe collega's, tools, teamoverzicht, roadmap); verplaatsen, verbergen, herstellen.
+- Persoonlijke voorkeuren per gebruiker in de database (thema, kleurindeling, menu, dashboard), met cookie voor weergave zonder flits.
+- End-to-end test fase 3.
+
+### Gewijzigd
+- Uitnodigen en profiel/rollen bewerken gaat via Team; Gebruikers blijft voor account en beveiliging.
+
+### Opgelost
+- Gedeeltelijke voorkeurwijziging zette andere voorkeuren terug (Zod 4-defaults in `.partial()`).
+- `/api/…` werd door de routepoort als onbekende pagina behandeld.
+- Setup sloeg voor- en achternaam niet apart op.
+
 ## [0.6.0] – 2026-12-01 – Fase 2: authenticatie, rollen en rechten
 
 ### Toegevoegd

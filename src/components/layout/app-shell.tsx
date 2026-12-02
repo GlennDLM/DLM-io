@@ -10,12 +10,13 @@ import { PreferencesProvider, usePreferences } from "./preferences";
 import { ToastProvider } from "@/components/ui/toast";
 import { cn } from "@/lib/cn";
 import type { ShellUser, SidebarTool } from "./types";
+import type { Preferences } from "@/lib/preferences";
 
-type Props = { children: ReactNode; tools: SidebarTool[]; envLabel: string | null; showDesignLink: boolean; user: ShellUser };
+type Props = { children: ReactNode; tools: SidebarTool[]; envLabel: string | null; showDesignLink: boolean; user: ShellUser; preferences: Preferences };
 
 export function AppShell(props: Props) {
   return (
-    <PreferencesProvider>
+    <PreferencesProvider initial={props.preferences}>
       <ToastProvider>
         <Shell {...props} />
       </ToastProvider>

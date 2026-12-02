@@ -51,6 +51,8 @@ export function middleware(req: NextRequest) {
   reqHeaders.set("x-pathname", pathname);
   const next = () => NextResponse.next({ request: { headers: reqHeaders } });
 
+  // API-routes controleren zelf de sessie (401 i.p.v. doorsturen naar de loginpagina)
+  if (pathname.startsWith("/api/")) return next();
   if (pathname === "/niet-gevonden") return next();
   if (isPublic(pathname)) return next();
   if (!req.cookies.get("dlm_session")) {
@@ -61,7 +63,7 @@ export function middleware(req: NextRequest) {
   const first = "/" + (pathname.split("/")[1] ?? "");
   const planned = ALL_MODULES.some((m) => m.href === first && m.status === "gepland");
   const nestedUnderPlanned = planned && pathname !== first;
-  const knownNested = first === "/account" || first === "/rollen";
+  const knownNested = first === "/account" || first === "/rollen" || first === "/team";
   if (pathname === "/" || (KNOWN.has(first) && (!nestedUnderPlanned) && (pathname === first || knownNested))) return next();
   return NextResponse.rewrite(new URL("/niet-gevonden", req.url), { status: 404 });
 }

@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { cookies } from "next/headers";
 import localFont from "next/font/local";
 import { Geist_Mono } from "next/font/google";
 import "./globals.css";
@@ -28,12 +29,17 @@ export const viewport: Viewport = {
   ],
 };
 
-// Zet het thema vóór de eerste weergave, zodat er geen witte flits ontstaat in dark mode.
-const themeScript = `(function(){try{var t=localStorage.getItem('dlm-theme')||'system';var d=t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',d);var c=localStorage.getItem('dlm-scheme');if(c&&c!=='prussian')document.documentElement.dataset.scheme=c;}catch(e){}})();`;
+// Thema "systeem" hangt af van het apparaat: bepaal dat vóór de eerste weergave (geen witte flits).
+const themeScript = `(function(){try{var m=document.cookie.match(/(?:^|; )dlm-theme=([^;]+)/);var t=m?m[1]:'system';if(t==='system'){document.documentElement.classList.toggle('dark',matchMedia('(prefers-color-scheme: dark)').matches);}}catch(e){}})();`;
+const SCHEMES = ["raspberry", "dusk", "peach", "linen"];
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  // Thema en kleurindeling uit de voorkeurscookie: de server stuurt de juiste kleuren direct mee
+  const jar = await cookies();
+  const theme = jar.get("dlm-theme")?.value;
+  const scheme = jar.get("dlm-scheme")?.value;
   return (
-    <html lang="nl" suppressHydrationWarning>
+    <html lang="nl" suppressHydrationWarning className={theme === "dark" ? "dark" : undefined} data-scheme={scheme && SCHEMES.includes(scheme) ? scheme : undefined}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>

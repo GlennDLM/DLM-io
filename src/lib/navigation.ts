@@ -89,7 +89,7 @@ export const NAV_MAIN: NavModule[] = [
     m("facturatie", "Facturatieverzoeken", "invoice", "15", "Facturatieverzoeken van open tot betaald."),
     m("kosten", "Kosten", "costs", "15", "Kosteninventarisatie per leverancier en klant."),
   ] }),
-  m("team", "Team", "team", "3", "Medewerkers, personeel en kennisbank.", { children: [
+  m("team", "Team", "team", "3", "Collega's, functies, afdelingen en vakgebieden.", { status: "beschikbaar", children: [
     m("personeel", "Personeel", "personnel", "16", "Verlof, onboarding, stages, evaluaties en apparatuur."),
     m("kennisbank", "Kennisbank", "knowledge", "16", "Procedures, handleidingen, notulen en templates."),
   ] }),
@@ -101,6 +101,7 @@ export const NAV_FOOTER: NavModule[] = [
     status: "beschikbaar",
     permissions: ["instellingen.bekijken", "gebruikers.bekijken", "rollen.bekijken", "beveiliging.bekijken", "auditlog.bekijken", "beveiligingslog.bekijken", "prullenbak.bekijken"],
     children: [
+      m("organisatie", "Organisatie", "planning", "3", "Afdelingen en vakgebieden.", { status: "beschikbaar", permissions: ["instellingen.bekijken"] }),
       m("gebruikers", "Gebruikers", "team", "2", "Gebruikers uitnodigen, rollen toekennen, blokkeren en tijdelijke toegang.", { status: "beschikbaar", permissions: ["gebruikers.bekijken"] }),
       m("rollen", "Rollen & rechten", "roles", "2", "Rollen en rechtenmatrix per onderdeel, handeling en bereik.", { status: "beschikbaar", permissions: ["rollen.bekijken"] }),
       m("beveiliging", "Beveiliging", "security", "2", "Beveiligingsbeleid en actieve sessies.", { status: "beschikbaar", permissions: ["beveiliging.bekijken"] }),
@@ -143,7 +144,7 @@ export function findTopLevel(pathname: string): NavModule | undefined {
 /** Volledige roadmap (20 fases, masterplan v2) – bron voor de voortgangsweergave. */
 export const PHASES: { nr: number; title: string; group: string; done: boolean }[] = [
   { nr: 1, title: "Technisch fundament & designsysteem", group: "Basis", done: true },
-  { nr: 2, title: "Authenticatie, rollen en rechten", group: "Basis", done: false },
+  { nr: 2, title: "Authenticatie, rollen en rechten", group: "Basis", done: true },
   { nr: 3, title: "Medewerkers & persoonlijke dashboards", group: "Basis", done: false },
   { nr: 4, title: "CRM & klantdossiers", group: "Kern", done: false },
   { nr: 5, title: "Takenmanagement & communicatie", group: "Kern", done: false },

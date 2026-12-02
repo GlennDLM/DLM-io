@@ -7,6 +7,7 @@
  */
 import { PrismaClient } from "@prisma/client";
 import { DEFAULT_ROLES } from "../src/lib/permissions";
+import { DEFAULT_DEPARTMENTS, DEFAULT_DISCIPLINES } from "../src/lib/organization";
 const db = new PrismaClient();
 
 async function main() {
@@ -29,6 +30,13 @@ async function main() {
         permissions: { create: r.permissions },
       },
     });
+  }
+  // Vakgebieden en afdelingen: alleen ontbrekende aanmaken (instelbaar in de app)
+  for (const [i, d] of DEFAULT_DISCIPLINES.entries()) {
+    await db.discipline.upsert({ where: { key: d.key }, update: {}, create: { key: d.key, name: d.name, domain: d.domain, sortOrder: (i + 1) * 10 } });
+  }
+  if ((await db.department.count()) === 0) {
+    for (const [i, name] of DEFAULT_DEPARTMENTS.entries()) await db.department.create({ data: { name, sortOrder: (i + 1) * 10 } });
   }
   console.log("Seed voltooid.");
 }

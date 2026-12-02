@@ -93,21 +93,24 @@ await shot(page, "f2-04-login-fout");
 await login(page, ADMIN, adminSecret);
 ok("uitloggen; foutmelding verraadt niet of een adres bestaat; inloggen met 2FA");
 
-// 4. Medewerker uitnodigen
-await page.goto(BASE + "/gebruikers");
-await page.getByRole("button", { name: "Gebruiker uitnodigen" }).click();
-const dlg = page.getByRole("dialog", { name: "Gebruiker uitnodigen" });
+// 4. Medewerker toevoegen en direct uitnodigen (via Team)
+await page.goto(BASE + "/team");
+await page.getByRole("button", { name: "Medewerker toevoegen" }).click();
+const dlg = page.getByRole("dialog", { name: "Medewerker toevoegen" });
+await dlg.getByLabel("Voornaam").fill("Test");
+await dlg.getByLabel("Achternaam").fill("Medewerker");
 await dlg.getByLabel("Zakelijk e-mailadres").fill(EMP.email);
-await dlg.getByLabel("Naam").fill(EMP.name);
 await dlg.getByLabel("Functie").fill("Online marketeer");
 await dlg.getByLabel("Basisrol").selectOption({ label: "Medewerker" });
-await dlg.getByRole("button", { name: "Uitnodigen" }).click();
+await dlg.getByLabel("Direct uitnodigen").check();
+await dlg.getByRole("button", { name: "Toevoegen" }).click();
 const inviteLink = await page.getByTestId("access-link").inputValue();
 assert.match(inviteLink, /\/uitnodiging\//);
 await shot(page, "f2-05-uitnodiging");
 await page.getByRole("button", { name: "Klaar" }).click();
+await page.goto(BASE + "/gebruikers");
 await page.getByRole("cell", { name: /Test Medewerker medewerker@/ }).waitFor();
-ok("medewerker uitgenodigd; uitnodigingslink beschikbaar (zonder e-mailprovider)");
+ok("medewerker toegevoegd en uitgenodigd; uitnodigingslink beschikbaar (zonder e-mailprovider)");
 
 // 5. Medewerker activeert account en ziet alleen eigen onderdelen
 const B = await newPage();
@@ -139,7 +142,7 @@ ok("uitnodigingslink werkt maar één keer");
 await page.goto(BASE + "/gebruikers");
 await page.getByRole("button", { name: "Acties voor Test Beheerder" }).click();
 assert.equal(await page.getByRole("menuitem", { name: "Blokkeren" }).count(), 0, "eigen account niet te blokkeren");
-await page.getByRole("menuitem", { name: "Bewerken" }).click();
+await page.getByRole("menuitem", { name: "Profiel en rollen bewerken" }).click();
 const panel = page.getByRole("dialog", { name: /Test Beheerder bewerken/ });
 await panel.getByLabel("Basisrol").selectOption({ label: "Admin" });
 await panel.getByRole("button", { name: "Opslaan" }).click();

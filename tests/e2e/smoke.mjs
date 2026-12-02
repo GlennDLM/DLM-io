@@ -23,7 +23,7 @@ page.on("console", (m) => { if (m.type() === "error") console.log("[browser]", m
 await page.goto(BASE + "/");
 await page.getByRole("heading", { name: /^Goede(morgen|middag|navond), / }).waitFor();
 const nav = page.getByRole("navigation", { name: "Hoofdmenu" });
-assert.equal(await nav.getByRole("link").count(), 2, "standaard alleen werkende onderdelen (Dashboard, Instellingen)");
+assert.equal(await nav.getByRole("link").count(), 3, "standaard alleen werkende onderdelen (Dashboard, Team, Instellingen)");
 await nav.getByRole("button", { name: "Tools" }).click();
 assert.ok(await nav.getByRole("link", { name: /QR-generator/ }).isVisible());
 ok("dashboard laadt; menu toont alleen werkende onderdelen; QR-tool onder Tools");
@@ -115,8 +115,11 @@ await page.getByRole("button", { name: "Gebruikersmenu" }).click();
 await page.getByRole("switch", { name: /Geplande onderdelen tonen/ }).click();
 await page.keyboard.press("Escape");
 
-// Sidebar inklappen, blijft bewaard
-await page.getByRole("button", { name: "Menu inklappen" }).click();
+// Sidebar inklappen, blijft bewaard (wacht op de opslagbevestiging, zoals een gebruiker ook niet binnen milliseconden herlaadt)
+await Promise.all([
+  page.waitForResponse((r) => r.url().includes("/api/preferences") && r.ok() && (r.request().postData() ?? "").includes("sidebarCollapsed")),
+  page.getByRole("button", { name: "Menu inklappen" }).click(),
+]);
 await page.goto(BASE + "/");
 assert.ok(await page.evaluate(() => document.documentElement.classList.contains("dark")));
 await page.getByRole("button", { name: "Menu uitklappen" }).waitFor();
@@ -125,7 +128,9 @@ await shot(page, "05-dashboard-donker-ingeklapt");
 await page.getByRole("button", { name: "Menu uitklappen" }).click();
 
 // Ontwerppagina
-await page.evaluate(() => localStorage.setItem("dlm-theme", "light"));
+await page.getByRole("button", { name: "Gebruikersmenu" }).click();
+await page.getByRole("radio", { name: "Licht" }).click();
+await page.keyboard.press("Escape");
 await page.goto(BASE + "/ontwerp");
 await page.getByText("Ontwerpvoorbeeld met fictieve gegevens.").waitFor();
 await shot(page, "08-ontwerp-huisstijl");

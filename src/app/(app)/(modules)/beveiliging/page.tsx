@@ -54,7 +54,7 @@ export default async function SecurityPage() {
         <Card>
           <CardHeader title="Actieve sessies" description={`${sessions.length} ingelogde apparaten`} />
           <SessionsTable canRevoke={can(me, "beveiliging.bewerken")}
-            rows={sessions.map((s) => ({ id: s.id, user: s.user.name, email: s.user.email, current: s.id === me.sessionId, ua: s.userAgent, ip: s.ipAddress, createdAt: s.createdAt.toISOString(), lastSeenAt: s.lastSeenAt.toISOString() }))} />
+            rows={sessions.map((s) => ({ id: s.id, user: s.user.name, email: s.user.email ?? "", current: s.id === me.sessionId, ua: s.userAgent, ip: s.ipAddress, createdAt: s.createdAt.toISOString(), lastSeenAt: s.lastSeenAt.toISOString() }))} />
         </Card>
       </div>
     </>

@@ -20,7 +20,7 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
   return (
     <>
       <AuthHeading title={`Welkom, ${t.user.name.split(" ")[0]}`} description="Kies een wachtwoord om je account te activeren." />
-      <InviteForm token={token} email={t.user.email} />
+      <InviteForm token={token} email={t.user.email ?? ""} />
     </>
   );
 }

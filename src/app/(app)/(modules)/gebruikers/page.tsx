@@ -4,12 +4,12 @@ import { SettingsNav } from "@/components/layout/settings-nav";
 import { db } from "@/lib/db";
 import { can, requirePagePermission } from "@/server/auth/current-user";
 import { exceedingPermissions, SUPER_ADMIN_KEY } from "@/lib/permissions";
-import { mailConfigured } from "@/server/mail";
 import { UsersManager } from "./users-manager";
+import { avatarUrl } from "@/server/team";
 
 export const metadata = { title: "Gebruikers" };
 
-export default async function UsersPage({ searchParams }: { searchParams: Promise<{ uitnodigen?: string }> }) {
+export default async function UsersPage() {
   const me = await requirePagePermission("gebruikers.bekijken");
   const [users, roles] = await Promise.all([
     db.user.findMany({ orderBy: [{ status: "asc" }, { name: "asc" }], include: { roles: { include: { role: true } } } }),
@@ -28,12 +28,10 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
       <Card>
         <UsersManager
           currentUserId={me.id}
-          openInvite={(await searchParams).uitnodigen === "1"}
-          mailConfigured={mailConfigured()}
           perms={{ create: can(me, "gebruikers.aanmaken"), edit: can(me, "gebruikers.bewerken"), assign: can(me, "gebruikers.toewijzen"), reset2fa: can(me, "beveiliging.bewerken"), superAdmin: me.isSuperAdmin }}
           roles={roleOptions}
           users={users.map((u) => ({
-            id: u.id, name: u.name, email: u.email, jobTitle: u.jobTitle, status: u.status,
+            id: u.id, name: u.name, email: u.email, jobTitle: u.jobTitle, status: u.status, avatar: avatarUrl(u),
             roleIds: u.roles.sort((a, b) => a.role.sortOrder - b.role.sortOrder).map((r) => r.roleId),
             isSuperAdmin: u.roles.some((r) => r.role.key === SUPER_ADMIN_KEY),
             totp: !!u.totpEnabledAt,

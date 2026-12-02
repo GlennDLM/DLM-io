@@ -7,6 +7,7 @@ import { buttonClasses } from "@/components/ui/button";
 import { db } from "@/lib/db";
 import { requireUser } from "@/server/auth/current-user";
 import { PasswordForm, ProfileForm, SessionsList, TotpManage } from "./account-forms";
+import { AvatarUploader } from "@/components/avatar-uploader";
 
 export const metadata = { title: "Mijn account" };
 
@@ -23,7 +24,10 @@ export default async function AccountPage() {
         <div className="space-y-6">
           <Card>
             <CardHeader title="Profiel" description={me.roles.map((r) => r.name).join(" · ") || "Geen rol toegekend"} />
-            <CardBody><ProfileForm name={me.name} email={me.email} /></CardBody>
+            <CardBody className="space-y-5">
+              <AvatarUploader userId={me.id} name={me.name} src={me.avatarUrl} size="lg" />
+              <ProfileForm firstName={me.firstName} lastName={me.lastName} phone={me.phone} email={me.email} />
+            </CardBody>
           </Card>
           <Card>
             <CardHeader title="Wachtwoord wijzigen" description="Na het wijzigen word je op andere apparaten uitgelogd." />
