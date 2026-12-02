@@ -145,7 +145,7 @@ export function findTopLevel(pathname: string): NavModule | undefined {
 export const PHASES: { nr: number; title: string; group: string; done: boolean }[] = [
   { nr: 1, title: "Technisch fundament & designsysteem", group: "Basis", done: true },
   { nr: 2, title: "Authenticatie, rollen en rechten", group: "Basis", done: true },
-  { nr: 3, title: "Medewerkers & persoonlijke dashboards", group: "Basis", done: false },
+  { nr: 3, title: "Medewerkers & persoonlijke dashboards", group: "Basis", done: true },
   { nr: 4, title: "CRM & klantdossiers", group: "Kern", done: false },
   { nr: 5, title: "Takenmanagement & communicatie", group: "Kern", done: false },
   { nr: 6, title: "Projectmanagement", group: "Kern", done: false },
