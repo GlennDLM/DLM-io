@@ -53,7 +53,7 @@ Open http://localhost:3000.
 De applicatie staat op **Vercel** (app, regio Frankfurt) met een **Neon**-database (PostgreSQL, regio Frankfurt).
 
 - Push naar `main` → automatisch live (productie-URL / eigen domein).
-- Push naar een andere branch → **geen** deploy (overgeslagen via `ignoreCommand` in `vercel.json`). Previews zouden anders de productiedatabase delen en daar migraties op draaien. Previews komen terug zodra er een aparte testdatabase is (bijv. een Neon-branch per preview).
+- Push naar een andere branch → **geen** deploy voor `fase-*`-branches (`git.deploymentEnabled` in `vercel.json`). Previews zouden anders de productiedatabase delen en daar migraties op draaien. Previews komen terug zodra er een aparte testdatabase is (bijv. een Neon-branch per preview).
 - Bij een productie-deploy draait `scripts/vercel-build.sh`: databasemigraties (`prisma migrate deploy`), basisgegevens (`prisma db seed`, veilig herhaalbaar) en de build. Bij een niet-productie-build worden migraties en seed altijd overgeslagen (dubbele beveiliging).
 
 ### Eenmalig instellen
