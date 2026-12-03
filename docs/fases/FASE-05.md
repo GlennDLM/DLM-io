@@ -1,7 +1,7 @@
 # Fase 5 – Takenmanagement en communicatie
 
 **Masterplan:** v2 §13 (takenmanagement), §23 (communicatie en notificaties), §36 fase 5.
-**Status:** gebouwd en getest. Wacht op akkoord.
+**Status:** goedgekeurd en live (3 december 2026).
 
 ## 1. Inventarisatie
 - **Rechten:** de takenrechten (`taken.bekijken`, `.aanmaken`, `.bewerken`, `.verwijderen`, `.herstellen`, `.exporteren`, `.toewijzen`, `.goedkeuren`) stonden al in de rollen.
