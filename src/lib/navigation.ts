@@ -57,7 +57,8 @@ export const NAV_MAIN: NavModule[] = [
     m("diensten", "Diensten", "services", "9", "Diensten- en productenbibliotheek met prijzen en templates."),
     m("contracten", "Contracten", "contract", "10", "Contracten, abonnementen, inbegrepen uren en verlengingen."),
   ] }),
-  m("projecten", "Projecten", "projects", "6", "Projecten, taken, bestanden, goedkeuringen en support.", { permissions: ["projecten.bekijken", "taken.bekijken"], children: [
+  m("projecten", "Projecten", "projects", "6", "Projecten met fases, mijlpalen, opleveringen en team.", { status: "beschikbaar", permissions: ["projecten.bekijken"], children: [
+    m("projecttemplates", "Projecttemplates", "templates", "6", "Fases en standaardtaken per projecttype.", { status: "beschikbaar", href: "/projecten/templates", permissions: ["projecten.bewerken"] }),
     m("bestanden", "Bestanden", "files", "13", "Bestanden en beeldbanken met versies en rechten."),
     m("goedkeuringen", "Goedkeuringen", "approvals", "13", "Goedkeuringen per versie, met feedback en historie."),
     m("support", "Support", "support", "14", "Support- en wijzigingsverzoeken."),

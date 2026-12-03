@@ -2,7 +2,7 @@
 
 Centrale CRM- en bedrijfsomgeving van De Leo Media. Gefaseerd gebouwd volgens [`docs/MASTERPLAN.md`](docs/MASTERPLAN.md). Technische afspraken: [`docs/ARCHITECTUUR.md`](docs/ARCHITECTUUR.md). Voortgang: [`CHANGELOG.md`](CHANGELOG.md) en `docs/fases/`.
 
-**Huidige stand:** fase 5 van 20 (takenmanagement en meldingen) – zie `docs/fases/FASE-05.md`. Eerder: fase 4 (CRM), fase 3 (medewerkers en dashboards), fase 2 (authenticatie) en fase 1 (fundament en designsysteem, masterplan v2). Componenten en ontwerpen: `/ontwerp` (alleen ontwikkel/test).
+**Huidige stand:** fase 6 van 20 (projectmanagement) – zie `docs/fases/FASE-06.md`. Eerder: fase 5 (taken en meldingen), fase 4 (CRM), fase 3 (medewerkers), fase 2 (authenticatie) en fase 1 (fundament, masterplan v2). Componenten en ontwerpen: `/ontwerp` (alleen ontwikkel/test).
 
 ## Vereisten
 Node.js 20+ en PostgreSQL 16.
@@ -45,7 +45,7 @@ Open http://localhost:3000.
 | `npm run db:deploy` | Migraties toepassen (test/productie) |
 | `npm run db:seed` | Basisgegevens (veilig herhaalbaar) |
 | `BASE_URL=http://localhost:3000 node tests/e2e/smoke.mjs` | End-to-end rooktest (vereist Playwright) |
-| `tests/e2e/auth.mjs` → `team.mjs` → `klanten.mjs` → `taken.mjs` | End-to-end tests fase 2–5, in deze volgorde op een lege database (zie kop van ieder bestand) |
+| `tests/e2e/auth.mjs` → `team.mjs` → `klanten.mjs` → `taken.mjs` → `projecten.mjs` | End-to-end tests fase 2–6, in deze volgorde op een lege database (zie kop van ieder bestand) |
 
 > Tot en met fase 1 is er geen login. Zet de applicatie niet publiek online vóór fase 2.
 

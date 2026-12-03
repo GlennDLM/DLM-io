@@ -7,7 +7,7 @@ import { TASK_STATUS, formatTaskNumber } from "@/lib/tasks";
 import { requireActionPermission } from "@/server/auth/current-user";
 import { guard } from "@/server/auth/guard";
 import {
-  FieldError, addChecklistItem, addComment, createTask, deleteChecklistItem, deleteComment, findTaskFor, setTaskStatus, setWatchers,
+  FieldError, addChecklistItem, addDependency, removeDependency, addComment, createTask, deleteChecklistItem, deleteComment, findTaskFor, setTaskStatus, setWatchers,
   softDeleteTask, taskSchema, toggleChecklistItem, updateTask,
 } from "@/server/tasks";
 
@@ -44,13 +44,14 @@ export async function saveTask(_p: ActionResult<{ id: string }>, fd: FormData): 
 }
 
 /** Snel een taak of subtaak toevoegen met alleen een titel. */
-export async function quickAddTask(title: string, opts: { parentId?: string; clientId?: string; status?: TaskStatusKey } = {}): Promise<ActionResult<{ id: string }>> {
+export async function quickAddTask(title: string, opts: { parentId?: string; clientId?: string; status?: TaskStatusKey; projectId?: string; phaseId?: string } = {}): Promise<ActionResult<{ id: string }>> {
   return guard(() => withFieldErrors(async () => {
     const actor = await requireActionPermission("taken.aanmaken");
-    const parsed = taskSchema.safeParse({ title, description: "", kind: opts.clientId ? "CLIENT" : "INTERNAL", clientId: opts.clientId ?? "", assigneeId: actor.id, parentId: opts.parentId ?? "", dueDate: "", estimate: "", status: opts.status });
+    const parsed = taskSchema.safeParse({ title, description: "", kind: opts.clientId ? "CLIENT" : "INTERNAL", clientId: opts.clientId ?? "", assigneeId: actor.id, parentId: opts.parentId ?? "", projectId: opts.projectId ?? "", phaseId: opts.phaseId ?? "", dueDate: "", estimate: "", status: opts.status });
     if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? "Ongeldige invoer" };
     const t = await createTask(actor, parsed.data);
     refresh(opts.parentId, t.clientId);
+    if (opts.projectId) revalidatePath(`/projecten/${opts.projectId}`);
     return { ok: true, message: opts.parentId ? "Subtaak toegevoegd." : `${formatTaskNumber(t.number)} aangemaakt.`, data: { id: t.id } };
   }));
 }
@@ -142,5 +143,23 @@ export async function removeComment(id: string, commentId: string): Promise<Acti
     await deleteComment(actor, id, commentId);
     refresh(id);
     return { ok: true, message: "Reactie verwijderd." };
+  });
+}
+
+export async function addTaskDependency(id: string, ref: string): Promise<ActionResult> {
+  return guard(() => withFieldErrors(async () => {
+    const actor = await requireActionPermission("taken.bewerken");
+    const other = await addDependency(actor, id, ref);
+    refresh(id);
+    return { ok: true, message: `Wacht nu op ${formatTaskNumber(other.number)}.` };
+  }));
+}
+
+export async function removeTaskDependency(id: string, dependsOnId: string): Promise<ActionResult> {
+  return guard(async () => {
+    const actor = await requireActionPermission("taken.bewerken");
+    await removeDependency(actor, id, dependsOnId);
+    refresh(id);
+    return { ok: true, message: "Afhankelijkheid verwijderd." };
   });
 }

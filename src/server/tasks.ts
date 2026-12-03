@@ -14,6 +14,8 @@ import { ForbiddenError, type CurrentUser } from "@/server/auth/current-user";
 import { UserFacingError } from "@/server/auth/guard";
 import { clientScopeWhere, scopeFor } from "@/server/clients";
 import { emailNotifications, notify, type NewNotification } from "@/server/notifications";
+import { projectScopeWhere } from "@/server/projects";
+import { createsCycle, formatProjectNumber } from "@/lib/projects";
 
 type Tx = Prisma.TransactionClient;
 type Actor = { id: string; name: string };
@@ -25,7 +27,8 @@ type Actor = { id: string; name: string };
  *  alles      → alle taken
  *  vakgebied  → toegewezen + taken van collega's met een gedeeld vakgebied
  *  team       → toegewezen + taken van afdelingsgenoten
- *  toegewezen → verantwoordelijke, aanmaker of betrokkene (of van de bovenliggende taak)
+ *  toegewezen → verantwoordelijke, aanmaker of betrokkene (of van de bovenliggende taak),
+ *               of projectleider/teamlid van het project waar de taak bij hoort
  *  eigen      → verantwoordelijke of aanmaker
  */
 export async function taskScopeWhere(u: CurrentUser, p: Permission): Promise<Prisma.TaskWhereInput | null> {
@@ -34,7 +37,7 @@ export async function taskScopeWhere(u: CurrentUser, p: Permission): Promise<Pri
   if (scope === "alles") return {};
   if (scope === "eigen") return { OR: [{ assigneeId: u.id }, { createdById: u.id }] };
   const mine: Prisma.TaskWhereInput[] = [{ assigneeId: u.id }, { createdById: u.id }, { watchers: { some: { userId: u.id } } }];
-  const assigned: Prisma.TaskWhereInput[] = [...mine, { parent: { OR: mine } }];
+  const assigned: Prisma.TaskWhereInput[] = [...mine, { parent: { OR: mine } }, { project: { deletedAt: null, OR: [{ leadId: u.id }, { members: { some: { userId: u.id } } }] } }];
   if (scope === "toegewezen") return { OR: assigned };
   const me = await db.user.findUnique({ where: { id: u.id }, select: { departmentId: true, disciplines: { select: { disciplineId: true } } } });
   if (scope === "team" && me?.departmentId) return { OR: [...assigned, { assignee: { departmentId: me.departmentId } }] };
@@ -74,6 +77,8 @@ export const taskSchema = z.object({
   clientId: z.string().trim().transform((v) => v || null),
   assigneeId: z.string().trim().transform((v) => v || null),
   parentId: z.string().trim().transform((v) => v || null).optional(),
+  projectId: z.string().trim().transform((v) => v || null).optional(),
+  phaseId: z.string().trim().transform((v) => v || null).optional(),
   dueDate: z.string().trim().transform((v) => (v ? new Date(v + "T00:00:00Z") : null)).refine((d) => d === null || !isNaN(d.getTime()), "Ongeldige datum"),
   estimate: z.string().trim().transform((v, ctx) => {
     if (!v) return null;
@@ -104,6 +109,22 @@ async function assertAssignable(u: CurrentUser, assigneeId: string | null, curre
   }
 }
 
+/** Project (binnen bereik) en fase (van dat project) controleren. */
+async function assertProject(u: CurrentUser, projectId: string | null | undefined, phaseId: string | null | undefined) {
+  if (!projectId) return { project: null, phaseId: null };
+  const where = await projectScopeWhere(u, "projecten.bekijken");
+  const project = where ? await db.project.findFirst({ where: { AND: [{ id: projectId, deletedAt: null }, where] }, select: { id: true, name: true, number: true, clientId: true } }) : null;
+  if (!project) throw new FieldError("projectId", "Dit project bestaat niet of valt buiten je bereik");
+  if (phaseId && !(await db.projectPhase.findFirst({ where: { id: phaseId, projectId } }))) throw new FieldError("phaseId", "Deze fase hoort niet bij het project");
+  return { project, phaseId: phaseId ?? null };
+}
+
+/** Taken waar deze taak nog op wacht (open afhankelijkheden). */
+export async function openBlockers(taskId: string) {
+  const deps = await db.taskDependency.findMany({ where: { taskId, dependsOn: { deletedAt: null, status: { notIn: ["DONE", "APPROVED", "CANCELLED"] } } }, include: { dependsOn: { select: { number: true, title: true } } } });
+  return deps.map((d) => d.dependsOn);
+}
+
 function assertStatusAllowed(u: CurrentUser, from: TaskStatusKey | null, to: TaskStatusKey) {
   if (to === "APPROVED" && from !== "APPROVED" && !canApproveTasks(u)) {
     throw new UserFacingError("Alleen wie mag goedkeuren kan een taak op “Goedgekeurd” zetten. Zet hem op “Ter controle”.");
@@ -123,19 +144,21 @@ export async function createTask(actor: CurrentUser, v: TaskInput, opts: { watch
   const client = await assertClientVisible(actor, v.clientId);
   const status = v.status ?? "TODO";
   assertStatusAllowed(actor, null, status);
-  let parent: { id: string; clientId: string | null; title: string; number: number } | null = null;
+  let parent: { id: string; clientId: string | null; title: string; number: number; projectId: string | null; phaseId: string | null } | null = null;
   if (v.parentId) {
     const p = await findTaskFor(actor, v.parentId, "taken.bewerken");
     if (p.parentId) throw new UserFacingError("Een subtaak kan zelf geen subtaken hebben.");
     parent = p;
   }
+  const proj = parent ? { project: parent.projectId ? { id: parent.projectId, clientId: null } : null, phaseId: parent.phaseId } : await assertProject(actor, v.projectId, v.phaseId);
   const last = await db.task.findFirst({ where: { status, deletedAt: null }, orderBy: { sortOrder: "desc" }, select: { sortOrder: true } });
   const sent: NewNotification[] = [];
   const t = await db.$transaction(async (tx) => {
     const t = await tx.task.create({
       data: {
         title: v.title, description: v.description, priority: v.priority, kind: v.kind, status,
-        clientId: client?.id ?? parent?.clientId ?? null, assigneeId, createdById: actor.id, parentId: parent?.id ?? null,
+        clientId: client?.id ?? parent?.clientId ?? proj.project?.clientId ?? null, assigneeId, createdById: actor.id, parentId: parent?.id ?? null,
+        projectId: proj.project?.id ?? null, phaseId: proj.phaseId,
         dueDate: v.dueDate, estimateMinutes: v.estimate, recurrence: parent ? "NONE" : v.recurrence,
         sortOrder: (last?.sortOrder ?? 0) + 1000, completedAt: isClosed(status) ? new Date() : null,
         watchers: { create: [...new Set(opts.watcherIds ?? [])].filter((w) => w !== assigneeId).map((userId) => ({ userId })) },
@@ -157,6 +180,9 @@ export async function updateTask(actor: CurrentUser, id: string, v: TaskInput) {
   const before = await findTaskFor(actor, id, "taken.bewerken");
   await assertAssignable(actor, v.assigneeId, before.assigneeId);
   const client = v.clientId === before.clientId ? null : await assertClientVisible(actor, v.clientId);
+  const projectId = v.projectId === undefined ? before.projectId : v.projectId;
+  const phaseId = v.phaseId === undefined ? before.phaseId : v.phaseId;
+  const proj = before.parentId ? { project: null, phaseId: before.phaseId } : projectId === before.projectId && phaseId === before.phaseId ? null : await assertProject(actor, projectId, phaseId);
   const sent: NewNotification[] = [];
   await db.$transaction(async (tx) => {
     const t = await tx.task.update({
@@ -164,6 +190,7 @@ export async function updateTask(actor: CurrentUser, id: string, v: TaskInput) {
       data: {
         title: v.title, description: v.description, priority: v.priority, kind: v.kind, clientId: v.clientId,
         assigneeId: v.assigneeId, dueDate: v.dueDate, estimateMinutes: v.estimate,
+        ...(proj && !before.parentId ? { projectId: proj.project?.id ?? null, phaseId: proj.phaseId } : {}),
         recurrence: before.parentId ? "NONE" : v.recurrence, ...(before.recurrence !== v.recurrence ? { recurrenceSpawned: false } : {}),
       },
     });
@@ -174,6 +201,8 @@ export async function updateTask(actor: CurrentUser, id: string, v: TaskInput) {
     if ((before.estimateMinutes ?? null) !== v.estimate) changes.push(`geschatte tijd (${v.estimate ? `${minutesToHours(v.estimate)} uur` : "geen"})`);
     if (before.recurrence !== v.recurrence) changes.push("herhaling");
     if (before.clientId !== v.clientId) changes.push(client ? `klant: ${client.name}` : "klant verwijderd");
+    if (proj && !before.parentId && before.projectId !== (proj.project?.id ?? null)) changes.push(proj.project && "number" in proj.project ? `project: ${formatProjectNumber(proj.project.number)} ${proj.project.name}` : "project verwijderd");
+    else if (proj && !before.parentId && before.phaseId !== proj.phaseId) changes.push("projectfase");
     if (changes.length) await logTask(tx, id, actor, "updated", `Bijgewerkt: ${changes.join(", ")}`);
     if (before.priority !== v.priority) await logTask(tx, id, actor, "priority", `Prioriteit: ${TASK_PRIORITY[before.priority].label} → ${TASK_PRIORITY[v.priority].label}`);
     const day = (d: Date | null) => (d ? new Intl.DateTimeFormat("nl-NL", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(d) : "geen");
@@ -202,6 +231,10 @@ export async function setTaskStatus(actor: CurrentUser, id: string, status: Task
     return { task: before, next: null };
   }
   assertStatusAllowed(actor, before.status, status);
+  if (status === "DONE" || status === "APPROVED") {
+    const blockers = await openBlockers(id);
+    if (blockers.length) throw new UserFacingError(`Deze taak wacht nog op: ${blockers.map((b) => `${formatTaskNumber(b.number)} ${b.title}`).join(", ")}.`);
+  }
   const sent: NewNotification[] = [];
   const result = await db.$transaction(async (tx) => {
     const closing = isClosed(status) && !isClosed(before.status);
@@ -231,7 +264,7 @@ export async function setTaskStatus(actor: CurrentUser, id: string, status: Task
       ]);
       next = await tx.task.create({
         data: {
-          title: t.title, description: t.description, priority: t.priority, kind: t.kind, clientId: t.clientId, assigneeId: t.assigneeId,
+          title: t.title, description: t.description, priority: t.priority, kind: t.kind, clientId: t.clientId, assigneeId: t.assigneeId, projectId: t.projectId, phaseId: t.phaseId,
           createdById: t.createdById, dueDate: due, estimateMinutes: t.estimateMinutes, recurrence: t.recurrence, status: "TODO", sortOrder: t.sortOrder,
           watchers: { create: watch.map((w) => ({ userId: w.userId })) },
           checklist: { create: checklist.map((c, i) => ({ text: c.text, sortOrder: i })) },
@@ -343,6 +376,35 @@ export async function deleteComment(actor: CurrentUser, taskId: string, commentI
   await writeAudit({ action: "task.comment.delete", entityType: "task", entityId: taskId, actor, summary: "Reactie verwijderd", changes: { reactie: { van: c.body.slice(0, 200), naar: null } } });
 }
 
+// ───────────────────────── Afhankelijkheden ─────────────────────────
+
+/** "Deze taak wacht op …": beide taken moeten zichtbaar zijn; kringen worden geweigerd. */
+export async function addDependency(actor: CurrentUser, taskId: string, dependsOnRef: string) {
+  const t = await findTaskFor(actor, taskId, "taken.bewerken");
+  const where = await taskScopeWhere(actor, "taken.bekijken");
+  const m = /^\s*t-?\s*0*(\d{1,7})\s*$/i.exec(dependsOnRef);
+  const other = where ? await db.task.findFirst({ where: { AND: [{ deletedAt: null }, where, m ? { number: Number(m[1]) } : { id: dependsOnRef }] } }) : null;
+  if (!other) throw new FieldError("dependsOn", "Taak niet gevonden (of buiten je bereik)");
+  const edges = await db.taskDependency.findMany({ select: { taskId: true, dependsOnId: true } });
+  if (createsCycle(t.id, other.id, edges)) throw new FieldError("dependsOn", "Dat zou een kring maken: die taak wacht (indirect) al op deze taak");
+  if (edges.some((e) => e.taskId === t.id && e.dependsOnId === other.id)) return other;
+  await db.$transaction(async (tx) => {
+    await tx.taskDependency.create({ data: { taskId: t.id, dependsOnId: other.id } });
+    await logTask(tx, t.id, actor, "dependency", `Wacht op ${label(other)}`);
+  });
+  return other;
+}
+
+export async function removeDependency(actor: CurrentUser, taskId: string, dependsOnId: string) {
+  await findTaskFor(actor, taskId, "taken.bewerken");
+  const d = await db.taskDependency.findUnique({ where: { taskId_dependsOnId: { taskId, dependsOnId } }, include: { dependsOn: { select: { number: true, title: true } } } });
+  if (!d) throw new UserFacingError("Deze afhankelijkheid bestaat niet meer.");
+  await db.$transaction(async (tx) => {
+    await tx.taskDependency.delete({ where: { taskId_dependsOnId: { taskId, dependsOnId } } });
+    await logTask(tx, taskId, actor, "dependency", `Wacht niet meer op ${label(d.dependsOn)}`);
+  });
+}
+
 // ───────────────────────── Opties voor formulieren ─────────────────────────
 
 export async function taskFormOptions(u: CurrentUser) {
@@ -351,9 +413,15 @@ export async function taskFormOptions(u: CurrentUser) {
     clientScopeWhere(u, "klanten.bekijken"),
   ]);
   const clients = clientWhere ? await db.client.findMany({ where: { AND: [{ deletedAt: null }, clientWhere] }, orderBy: { name: "asc" }, select: { id: true, name: true } }) : [];
+  const projectWhere = await projectScopeWhere(u, "projecten.bekijken");
+  const projects = projectWhere ? await db.project.findMany({
+    where: { AND: [{ deletedAt: null, status: { notIn: ["CLOSED", "CANCELLED"] } }, projectWhere] }, orderBy: { name: "asc" },
+    select: { id: true, number: true, name: true, clientId: true, phases: { orderBy: { sortOrder: "asc" }, select: { id: true, name: true } } },
+  }) : [];
   return {
     people: people.map((p) => ({ value: p.id, label: p.name })),
     clients: clients.map((c) => ({ value: c.id, label: c.name })),
+    projects: projects.map((p) => ({ value: p.id, label: `${formatProjectNumber(p.number)} ${p.name}`, clientId: p.clientId, phases: p.phases.map((ph) => ({ value: ph.id, label: ph.name })) })),
     canAssign: canAssignTasks(u),
     canApprove: canApproveTasks(u),
     meId: u.id,
@@ -363,11 +431,11 @@ export type TaskFormOptions = Awaited<ReturnType<typeof taskFormOptions>>;
 
 // ───────────────────────── Lijst & filters ─────────────────────────
 
-export type TaskFilters = { view: string; q?: string; status?: string; priority?: string; kind?: string; assignee?: string; client?: string };
+export type TaskFilters = { view: string; q?: string; status?: string; priority?: string; kind?: string; assignee?: string; client?: string; project?: string };
 
 export function taskFiltersFromParams(sp: Record<string, string | string[] | undefined>): TaskFilters {
   const one = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string).slice(0, 120) : undefined);
-  return { view: one("weergave") ?? "mijn", q: one("q"), status: one("status"), priority: one("prioriteit"), kind: one("soort"), assignee: one("verantwoordelijke"), client: one("klant") };
+  return { view: one("weergave") ?? "mijn", q: one("q"), status: one("status"), priority: one("prioriteit"), kind: one("soort"), assignee: one("verantwoordelijke"), client: one("klant"), project: one("project") };
 }
 
 export function taskFilterWhere(meId: string, f: TaskFilters): Prisma.TaskWhereInput[] {
@@ -382,6 +450,7 @@ export function taskFilterWhere(meId: string, f: TaskFilters): Prisma.TaskWhereI
   if (f.kind && (TASK_KIND_KEYS as string[]).includes(f.kind)) and.push({ kind: f.kind as TaskKindKey });
   if (f.assignee) and.push({ assigneeId: f.assignee });
   if (f.client) and.push({ clientId: f.client });
+  if (f.project) and.push({ projectId: f.project });
   const q = f.q?.trim();
   if (q) {
     const m = /^\s*t-?\s*0*(\d{1,7})\s*$/i.exec(q);
@@ -401,6 +470,9 @@ export const TASK_ROW_INCLUDE = {
   _count: { select: { subtasks: { where: { deletedAt: null } }, comments: { where: { deletedAt: null } } } },
   checklist: { select: { done: true } },
   subtasks: { where: { deletedAt: null }, select: { status: true } },
+  project: { select: { id: true, number: true, name: true } },
+  phase: { select: { id: true, name: true } },
+  blockedBy: { select: { dependsOn: { select: { status: true, deletedAt: true } } } },
 } satisfies Prisma.TaskInclude;
 
 // ───────────────────────── Weergavegegevens ─────────────────────────
@@ -412,6 +484,7 @@ export type TaskRowData = {
   assignee: { id: string; name: string; avatar: string | null } | null; client: { id: string; name: string } | null;
   parent: { id: string; number: number; title: string } | null;
   subtasks: { done: number; total: number }; checklist: { done: number; total: number }; comments: number;
+  project: { id: string; number: number; name: string } | null; phase: { id: string; name: string } | null; blocked: number;
 };
 export function toTaskRow(t: RowSource): TaskRowData {
   return {
@@ -422,5 +495,7 @@ export function toTaskRow(t: RowSource): TaskRowData {
     subtasks: { done: t.subtasks.filter((s) => isClosed(s.status)).length, total: t.subtasks.length },
     checklist: { done: t.checklist.filter((c) => c.done).length, total: t.checklist.length },
     comments: t._count.comments,
+    project: t.project, phase: t.phase,
+    blocked: t.blockedBy.filter((b) => !b.dependsOn.deletedAt && !["DONE", "APPROVED", "CANCELLED"].includes(b.dependsOn.status)).length,
   };
 }

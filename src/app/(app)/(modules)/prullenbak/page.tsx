@@ -10,16 +10,18 @@ export const metadata = { title: "Prullenbak" };
 
 export default async function TrashPage() {
   const me = await requirePagePermission("prullenbak.bekijken");
-  const [tools, clients, tasks] = await Promise.all([
+  const [tools, clients, tasks, projects] = await Promise.all([
     db.externalTool.findMany({ where: { deletedAt: { not: null } }, select: { id: true, name: true, deletedAt: true } }),
     db.client.findMany({ where: { deletedAt: { not: null } }, select: { id: true, name: true, deletedAt: true } }),
     db.task.findMany({ where: { deletedAt: { not: null } }, select: { id: true, title: true, deletedAt: true } }),
+    db.project.findMany({ where: { deletedAt: { not: null } }, select: { id: true, name: true, deletedAt: true } }),
   ]);
   const ms = POLICY.trashRetentionDays * 86_400_000;
   const items = [
     ...tools.map((t) => ({ ...t, kind: "tool" as const, type: "Tool" })),
     ...clients.map((c) => ({ ...c, kind: "client" as const, type: "Klant" })),
     ...tasks.map((t) => ({ id: t.id, name: t.title, deletedAt: t.deletedAt, kind: "task" as const, type: "Taak" })),
+    ...projects.map((p) => ({ ...p, kind: "project" as const, type: "Project" })),
   ].sort((a, b) => b.deletedAt!.getTime() - a.deletedAt!.getTime());
   return (
     <>

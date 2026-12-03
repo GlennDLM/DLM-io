@@ -13,7 +13,8 @@ import { scopeFor } from "@/server/clients";
 import { avatarUrl } from "@/server/team";
 import { TASK_ROW_INCLUDE, findTaskFor, taskFormOptions, toTaskRow } from "@/server/tasks";
 import { DueLabel, QuickAdd, StatusSelect, TaskRow } from "../task-ui";
-import { Checklist, Comments, TaskActions, Watchers } from "./task-detail";
+import { Checklist, Comments, Dependencies, TaskActions, Watchers } from "./task-detail";
+import { formatProjectNumber } from "@/lib/projects";
 
 /** Titel alleen binnen het eigen bereik (geen lek via de paginatitel). */
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
@@ -42,6 +43,10 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
       createdBy: { select: { id: true, name: true } },
       client: { select: { id: true, name: true } },
       parent: { select: { id: true, number: true, title: true } },
+      project: { select: { id: true, number: true, name: true } },
+      phase: { select: { id: true, name: true } },
+      blockedBy: { include: { dependsOn: { select: { id: true, number: true, title: true, status: true, deletedAt: true } } } },
+      blocks: { include: { task: { select: { id: true, number: true, title: true, status: true, deletedAt: true } } } },
       watchers: { include: { user: { select: { id: true, name: true, avatarUpdatedAt: true } } }, orderBy: { createdAt: "asc" } },
       checklist: { orderBy: { sortOrder: "asc" } },
       comments: { where: { deletedAt: null }, orderBy: { createdAt: "asc" }, include: { author: { select: { id: true, name: true, avatarUpdatedAt: true } } } },
@@ -71,7 +76,8 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
         }
         actions={<TaskActions canEdit={canEdit} canDelete={canDelete} options={options} canTake={canEdit && !t.assigneeId}
           values={{ id: t.id, title: t.title, description: t.description, priority: t.priority, kind: t.kind, clientId: t.clientId, assigneeId: t.assigneeId,
-            dueDate: t.dueDate ? isoDay(t.dueDate) : null, estimateMinutes: t.estimateMinutes, recurrence: t.recurrence, parentId: t.parentId, status: t.status }}
+            dueDate: t.dueDate ? isoDay(t.dueDate) : null, estimateMinutes: t.estimateMinutes, recurrence: t.recurrence, parentId: t.parentId, status: t.status,
+            projectId: t.projectId, phaseId: t.phaseId }}
           parentId={t.parentId} title={t.title} />} />
 
       <div className="grid gap-5 xl:grid-cols-3">
@@ -98,6 +104,8 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
             <dl className="divide-y divide-border px-5 pb-3">
               <Row label="Status">{canEdit ? <StatusSelect id={t.id} status={t.status} canApprove={options.canApprove} size="md" /> : TASK_STATUS[t.status].label}</Row>
               <Row label="Verantwoordelijke">{t.assignee ? <Link href={`/team/${t.assignee.id}`} className="inline-flex items-center gap-2 hover:text-accent"><Avatar name={t.assignee.name} src={avatarUrl(t.assignee)} size="sm" />{t.assignee.name}</Link> : <span className="text-muted">Niemand</span>}</Row>
+              <Row label="Project">{t.project && <Link href={`/projecten/${t.project.id}`} className="text-accent hover:underline">{formatProjectNumber(t.project.number)} {t.project.name}</Link>}</Row>
+              {t.phase && <Row label="Fase">{t.phase.name}</Row>}
               <Row label="Klant">{t.client && <Link href={`/klanten/${t.client.id}`} className="text-accent hover:underline">{t.client.name}</Link>}</Row>
               <Row label="Soort werk">{TASK_KIND[t.kind]}</Row>
               <Row label="Prioriteit">{TASK_PRIORITY[t.priority].label}</Row>
@@ -106,6 +114,9 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
               {t.completedAt && <Row label="Afgesloten">{formatDateTime(t.completedAt)}</Row>}
             </dl>
           </Card>
+          <Dependencies taskId={t.id} canEdit={canEdit}
+            waitsOn={t.blockedBy.filter((d) => !d.dependsOn.deletedAt).map((d) => ({ id: d.dependsOn.id, number: d.dependsOn.number, title: d.dependsOn.title, done: ["DONE", "APPROVED", "CANCELLED"].includes(d.dependsOn.status) }))}
+            blocks={t.blocks.filter((d) => !d.task.deletedAt).map((d) => ({ id: d.task.id, number: d.task.number, title: d.task.title, done: ["DONE", "APPROVED", "CANCELLED"].includes(d.task.status) }))} />
           <Watchers taskId={t.id} canEdit={canEdit} people={options.people.filter((p) => p.value !== t.assigneeId)}
             watchers={t.watchers.map((w) => ({ id: w.userId, name: w.user.name, avatar: avatarUrl(w.user) }))} />
           <Card>

@@ -84,7 +84,8 @@ export function TaskRow({ t, today, showClient = true, showAssignee = true }: { 
         <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted">
           <span className="tabular">{formatTaskNumber(t.number)}</span>
           {t.parent && <span className="truncate">↳ {t.parent.title}</span>}
-          {showClient && t.client && <span className="truncate">{t.client.name}</span>}
+          {t.project && <Link href={`/projecten/${t.project.id}`} className="truncate hover:text-accent">{t.project.name}{t.phase ? ` · ${t.phase.name}` : ""}</Link>}
+          {showClient && t.client && !t.project && <span className="truncate">{t.client.name}</span>}
           <DueLabel due={t.dueDate} today={today} closed={closed} />
           {t.recurrence !== "NONE" && <span className="inline-flex items-center gap-1" title={TASK_RECURRENCE[t.recurrence]}><Repeat className="size-3.5" aria-label="terugkerend" /></span>}
           {t.subtasks.total > 0 && <span className="inline-flex items-center gap-1"><ListTree className="size-3.5" aria-hidden />{t.subtasks.done}/{t.subtasks.total}</span>}
@@ -93,6 +94,7 @@ export function TaskRow({ t, today, showClient = true, showAssignee = true }: { 
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-2">
+        {t.blocked > 0 && !closed && <Badge tone="warning">Wacht op {t.blocked}</Badge>}
         <PriorityBadge priority={t.priority} />
         {!["TODO", "NEW", "DONE"].includes(t.status) && <Badge tone={TASK_STATUS[t.status].tone} className="hidden sm:inline-flex">{TASK_STATUS[t.status].label}</Badge>}
         {showAssignee && (t.assignee ? <span title={t.assignee.name}><Avatar name={t.assignee.name} src={t.assignee.avatar} size="sm" /></span> : <span className="text-xs text-subtle">Niemand</span>)}
@@ -102,7 +104,7 @@ export function TaskRow({ t, today, showClient = true, showAssignee = true }: { 
 }
 
 /** Snel een taak toevoegen met alleen een titel (verantwoordelijke: jijzelf). */
-export function QuickAdd({ clientId, parentId, placeholder = "Snel een taak toevoegen…", label = "Snel een taak toevoegen" }: { clientId?: string; parentId?: string; placeholder?: string; label?: string }) {
+export function QuickAdd({ clientId, parentId, projectId, phaseId, placeholder = "Snel een taak toevoegen…", label = "Snel een taak toevoegen" }: { clientId?: string; parentId?: string; projectId?: string; phaseId?: string; placeholder?: string; label?: string }) {
   const [title, setTitle] = useState("");
   const [pending, start] = useTransition();
   const toast = useToast();
@@ -111,7 +113,7 @@ export function QuickAdd({ clientId, parentId, placeholder = "Snel een taak toev
     <form className="flex gap-2" onSubmit={(e) => {
       e.preventDefault();
       if (!title.trim()) return;
-      start(async () => { const r = await quickAddTask(title, { clientId, parentId }); toast(r.message, r.ok ? "success" : "error"); if (r.ok) { setTitle(""); router.refresh(); } });
+      start(async () => { const r = await quickAddTask(title, { clientId, parentId, projectId, phaseId }); toast(r.message, r.ok ? "success" : "error"); if (r.ok) { setTitle(""); router.refresh(); } });
     }}>
       <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={placeholder} aria-label={label} maxLength={200}
         className="h-9 min-w-0 flex-1 rounded-md border border-border bg-surface px-3 text-sm placeholder:text-subtle focus:border-accent focus:outline-none focus:ring-2 focus:ring-ring" />
@@ -123,14 +125,18 @@ export function QuickAdd({ clientId, parentId, placeholder = "Snel een taak toev
 export type TaskValues = {
   id: string; title: string; description: string | null; priority: string; kind: string; clientId: string | null; assigneeId: string | null;
   dueDate: string | null; estimateMinutes: number | null; recurrence: string; parentId: string | null; status: TaskStatusKey;
+  projectId?: string | null; phaseId?: string | null;
 };
+type TaskDefaults = { clientId?: string; kind?: string; status?: TaskStatusKey; projectId?: string; phaseId?: string };
 
 /** Volledig taakformulier (nieuw of bewerken). */
 export function TaskFormModal({ open, onClose, values, options, defaults, onSaved }: {
   open: boolean; onClose: () => void; values?: TaskValues; options: TaskFormOptions;
-  defaults?: { clientId?: string; kind?: string; status?: TaskStatusKey }; onSaved?: (id: string) => void;
+  defaults?: TaskDefaults; onSaved?: (id: string) => void;
 }) {
   const v = values;
+  const [projectId, setProjectId] = useState(v?.projectId ?? defaults?.projectId ?? "");
+  const project = options.projects.find((p) => p.value === projectId);
   const isNew = !v;
   const save = useFormAction(saveTask, { onSuccess: (s) => { onClose(); if (s.data?.id) onSaved?.(s.data.id); } });
   const err = save.fieldError;
@@ -150,6 +156,14 @@ export function TaskFormModal({ open, onClose, values, options, defaults, onSave
           <SelectField name="kind" label="Soort werk" defaultValue={v?.kind ?? defaults?.kind ?? (defaults?.clientId ? "CLIENT" : "INTERNAL")} options={TASK_KIND_KEYS.map((k) => ({ value: k, label: TASK_KIND[k] }))} />
           <SelectField name="clientId" label="Klant" defaultValue={v?.clientId ?? defaults?.clientId ?? ""} error={err("clientId")}
             options={[{ value: "", label: "Geen klant" }, ...options.clients]} />
+          {!v?.parentId && options.projects.length > 0 && (
+            <SelectField name="projectId" label="Project" value={projectId} onChange={(e) => setProjectId(e.target.value)} error={err("projectId")}
+              options={[{ value: "", label: "Geen project" }, ...options.projects]} />
+          )}
+          {!v?.parentId && project && project.phases.length > 0 && (
+            <SelectField key={projectId} name="phaseId" label="Fase" defaultValue={v?.projectId === projectId ? v?.phaseId ?? "" : defaults?.phaseId ?? ""} error={err("phaseId")}
+              options={[{ value: "", label: "Geen fase" }, ...project.phases]} />
+          )}
           <TextField name="estimate" label="Geschatte tijd (uren)" inputMode="decimal" defaultValue={minutesToHours(v?.estimateMinutes)} error={err("estimate")} placeholder="Bijv. 1,5" />
           {!v?.parentId && (
             <SelectField name="recurrence" label="Herhalen" defaultValue={v?.recurrence ?? "NONE"} hint="Bij afronden wordt de volgende automatisch aangemaakt"
@@ -167,7 +181,7 @@ export function TaskFormModal({ open, onClose, values, options, defaults, onSave
 
 /** Knop "Nieuwe taak" met formulier; na aanmaken naar de taak. */
 export function NewTaskButton({ options, defaults, size = "sm", label = "Nieuwe taak", openInitially = false, stay = false }: {
-  options: TaskFormOptions; defaults?: { clientId?: string; kind?: string; status?: TaskStatusKey }; size?: "sm" | "md"; label?: string; openInitially?: boolean; stay?: boolean;
+  options: TaskFormOptions; defaults?: TaskDefaults; size?: "sm" | "md"; label?: string; openInitially?: boolean; stay?: boolean;
 }) {
   const [open, setOpen] = useState(openInitially);
   const [k, setK] = useState(0);

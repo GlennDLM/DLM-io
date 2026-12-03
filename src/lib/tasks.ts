@@ -151,9 +151,12 @@ export const NOTIFICATION_TYPES = {
   "task.done": "Een collega heeft een taak afgerond",
   "task.due": "Deadline nadert (vandaag of morgen)",
   "task.overdue": "Deadline verlopen",
+  "project.member": "Toegevoegd aan een project of projectleider geworden",
+  "project.delivery": "Oplevering goedgekeurd of revisie gevraagd (projectleider)",
 } as const;
 export type NotificationType = keyof typeof NOTIFICATION_TYPES;
 /** Standaard per e-mail: toewijzingen, vermeldingen en verlopen deadlines. */
 export const EMAIL_DEFAULTS: Record<NotificationType, boolean> = {
   "task.assigned": true, "task.mention": true, "task.comment": false, "task.review": true, "task.done": false, "task.due": false, "task.overdue": true,
+  "project.member": true, "project.delivery": true,
 };

@@ -13,6 +13,8 @@ import { findClientFor, scopeFor, staffOptions } from "@/server/clients";
 import { TASK_ORDER, TASK_ROW_INCLUDE, taskFormOptions, taskScopeWhere, toTaskRow } from "@/server/tasks";
 import { isoDay, todayAmsterdam } from "@/lib/tasks";
 import { ClientTasks } from "./client-tasks";
+import { projectScopeWhere } from "@/server/projects";
+import { PROJECT_CLOSED, PROJECT_STATUS, formatProjectNumber, projectProgress } from "@/lib/projects";
 import { ClientActions, ContactsPanel, HealthPanel, LocationsPanel, NotesPanel, TeamPanel, WebsitesPanel } from "./client-card";
 
 /** Titel alleen binnen het eigen bereik (anders zou de klantnaam via de paginatitel uitlekken). */
@@ -74,6 +76,11 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
   const taskScope = await taskScopeWhere(me, "taken.bekijken");
   const clientTasks = taskScope ? (await db.task.findMany({ where: { AND: [{ clientId: id, deletedAt: null, parentId: null }, taskScope] }, include: TASK_ROW_INCLUDE, orderBy: TASK_ORDER, take: 200 })).map(toTaskRow) : null;
   const taskOptions = taskScope && can(me, "taken.aanmaken") ? await taskFormOptions(me) : null;
+  const projectScope = await projectScopeWhere(me, "projecten.bekijken");
+  const clientProjects = projectScope ? await db.project.findMany({
+    where: { AND: [{ clientId: id, deletedAt: null }, projectScope] }, orderBy: [{ createdAt: "desc" }],
+    include: { phases: { select: { status: true, name: true }, orderBy: { sortOrder: "asc" } }, tasks: { where: { deletedAt: null, parentId: null }, select: { status: true } }, lead: { select: { name: true } } },
+  }) : null;
   const lastContact = c.notes.filter((n) => NOTE_TYPES[n.type].contact).sort((a, b) => b.occurredAt.getTime() - a.occurredAt.getTime())[0] ?? null;
   const primary = c.contacts.find((x) => x.isPrimary) ?? null;
   const signals = healthSignals({ status: c.status, lastContactAt: lastContact?.occurredAt ?? null, hasPrimaryContact: !!primary, hasAccountManager: !!c.accountManagerId });
@@ -164,6 +171,26 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
         { key: "overzicht", label: "Overzicht", content: overview },
         { key: "bedrijf", label: "Bedrijfsgegevens", content: company },
         { key: "contactpersonen", label: "Contactpersonen", count: contacts.length, content: <ContactsPanel clientId={c.id} canEdit={canEdit} contacts={contacts} /> },
+        ...(clientProjects ? [{ key: "projecten", label: "Projecten", count: clientProjects.filter((x) => !PROJECT_CLOSED.includes(x.status)).length, content: (
+          <Card>
+            <CardHeader title="Projecten bij deze klant" actions={can(me, "projecten.aanmaken") ? <Link href={`/projecten?nieuw=1&voorKlant=${c.id}`} className="text-[13px] text-accent hover:underline">Nieuw project</Link> : undefined} />
+            {clientProjects.length === 0 ? <p className="px-5 pb-5 text-sm text-muted">Nog geen projecten.</p> : (
+              <ul className="divide-y divide-border border-t border-border" aria-label="Projecten bij deze klant">
+                {clientProjects.map((x) => {
+                  const pr = projectProgress(x.tasks, x.phases);
+                  const cur = x.phases.find((f) => f.status === "ACTIVE");
+                  return (
+                    <li key={x.id}><Link href={`/projecten/${x.id}`} className="flex items-center gap-3 px-5 py-3 hover:bg-surface-2/60">
+                      <span className="min-w-0 flex-1"><span className="block text-[13.5px] font-medium">{x.name}</span><span className="block text-xs text-muted">{formatProjectNumber(x.number)}{cur ? ` · ${cur.name}` : ""}{x.lead ? ` · ${x.lead.name}` : ""}</span></span>
+                      <span className="tabular text-xs text-muted">{pr}%</span>
+                      <Badge tone={PROJECT_STATUS[x.status].tone}>{PROJECT_STATUS[x.status].label}</Badge>
+                    </Link></li>
+                  );
+                })}
+              </ul>
+            )}
+          </Card>
+        ) }] : []),
         ...(clientTasks ? [{ key: "taken", label: "Taken", count: clientTasks.filter((t) => t.status !== "DONE" && t.status !== "CANCELLED").length, content: <ClientTasks clientId={c.id} tasks={clientTasks} today={isoDay(todayAmsterdam())} options={taskOptions} /> }] : []),
         { key: "communicatie", label: "Communicatie", count: notes.length, content: <NotesPanel clientId={c.id} canEdit={canEdit} canDeleteAny={canDelete} meId={me.id} notes={notes} contacts={contacts.map((x) => ({ id: x.id, name: `${x.firstName} ${x.lastName}`.trim() }))} /> },
         { key: "historie", label: "Historie", content: <Card><CardHeader title="Klantlogboek" description="Alle belangrijke gebeurtenissen, nieuwste eerst." /><EventList events={c.events} /></Card> },

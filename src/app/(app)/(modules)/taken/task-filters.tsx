@@ -9,7 +9,7 @@ import { cn } from "@/lib/cn";
 import { TASK_KIND, TASK_KIND_KEYS, TASK_PRIORITY, TASK_PRIORITY_KEYS, TASK_STATUS, TASK_STATUS_KEYS } from "@/lib/tasks";
 import type { TaskFilters } from "@/server/tasks";
 
-const PARAM: Record<string, string> = { view: "weergave", q: "q", status: "status", priority: "prioriteit", kind: "soort", assignee: "verantwoordelijke", client: "klant", board: "bord" };
+const PARAM: Record<string, string> = { view: "weergave", q: "q", status: "status", priority: "prioriteit", kind: "soort", assignee: "verantwoordelijke", client: "klant", board: "bord", project: "project" };
 
 function Select({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: { value: string; label: string }[] }) {
   return (
@@ -21,8 +21,8 @@ function Select({ label, value, onChange, options }: { label: string; value: str
   );
 }
 
-export function TaskFilterBar({ filters, board, people, clients, meId, wide }: {
-  filters: TaskFilters; board: boolean; people: { value: string; label: string }[]; clients: { value: string; label: string }[]; meId: string; wide: boolean;
+export function TaskFilterBar({ filters, board, people, clients, projects = [], meId, wide }: {
+  filters: TaskFilters; board: boolean; people: { value: string; label: string }[]; clients: { value: string; label: string }[]; projects?: { value: string; label: string }[]; meId: string; wide: boolean;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -47,7 +47,7 @@ export function TaskFilterBar({ filters, board, people, clients, meId, wide }: {
     ...(wide ? [{ key: "zonder", label: "Zonder verantwoordelijke" }] : []),
     { key: "herhalend", label: "Terugkerend" },
   ];
-  const active = filters.q || filters.priority || filters.kind || filters.assignee || filters.client || (filters.status && filters.status !== "open");
+  const active = filters.q || filters.priority || filters.kind || filters.assignee || filters.client || filters.project || (filters.status && filters.status !== "open");
 
   return (
     <div className="mb-4 space-y-3">
@@ -68,7 +68,8 @@ export function TaskFilterBar({ filters, board, people, clients, meId, wide }: {
         <Select label="Soort werk" value={filters.kind ?? ""} onChange={(v) => go({ kind: v })} options={TASK_KIND_KEYS.map((k) => ({ value: k, label: TASK_KIND[k] }))} />
         {filters.view !== "mijn" && filters.view !== "zonder" && <Select label="Verantwoordelijke" value={filters.assignee ?? ""} onChange={(v) => go({ assignee: v })} options={[...people.filter((p) => p.value === meId).map((p) => ({ ...p, label: `${p.label} (jij)` })), ...people.filter((p) => p.value !== meId)]} />}
         {clients.length > 0 && <Select label="Klant" value={filters.client ?? ""} onChange={(v) => go({ client: v })} options={clients} />}
-        {active && <Button variant="ghost" size="sm" onClick={() => { setQ(""); go({ q: "", status: "", priority: "", kind: "", assignee: "", client: "" }); }}>Filters wissen</Button>}
+        {projects.length > 0 && <Select label="Project" value={filters.project ?? ""} onChange={(v) => go({ project: v })} options={projects} />}
+        {active && <Button variant="ghost" size="sm" onClick={() => { setQ(""); go({ q: "", status: "", priority: "", kind: "", assignee: "", client: "", project: "" }); }}>Filters wissen</Button>}
       </FilterBar>
     </div>
   );

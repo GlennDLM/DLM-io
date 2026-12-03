@@ -9,7 +9,7 @@ import { clientIp, guard, UserFacingError } from "@/server/auth/guard";
 import { POLICY } from "@/server/auth/policy";
 import { logClientEvent } from "@/server/clients";
 
-export type TrashKind = "tool" | "client" | "task";
+export type TrashKind = "tool" | "client" | "task" | "project";
 
 /** Eén plek per soort: ophalen, herstellen en definitief verwijderen. */
 const KINDS = {
@@ -42,6 +42,18 @@ const KINDS = {
     },
     // Verwijdert ook subtaken, checklist, reacties en het taaklogboek (cascade). Het auditlog blijft.
     purge: async (id: string) => { await db.task.delete({ where: { id } }); },
+  },
+  project: {
+    label: "Project", entityType: "project",
+    find: (id: string) => db.project.findFirst({ where: { id, deletedAt: { not: null } }, select: { name: true, deletedAt: true } }),
+    restore: async (id: string, actor: { id: string; name: string }) => {
+      await db.$transaction(async (tx) => {
+        await tx.project.update({ where: { id }, data: { deletedAt: null } });
+        await tx.projectEvent.create({ data: { projectId: id, type: "restored", summary: "Hersteld uit de prullenbak", actorId: actor.id, actorLabel: actor.name } });
+      });
+    },
+    // Verwijdert fases, mijlpalen, opleveringen en het logboek; taken blijven bestaan (zonder project). Het auditlog blijft.
+    purge: async (id: string) => { await db.project.delete({ where: { id } }); },
   },
 } as const;
 

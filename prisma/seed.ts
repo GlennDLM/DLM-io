@@ -8,6 +8,7 @@
 import { PrismaClient } from "@prisma/client";
 import { DEFAULT_ROLES } from "../src/lib/permissions";
 import { DEFAULT_DEPARTMENTS, DEFAULT_DISCIPLINES } from "../src/lib/organization";
+import { DEFAULT_TEMPLATES } from "../src/lib/projects";
 const db = new PrismaClient();
 
 async function main() {
@@ -37,6 +38,17 @@ async function main() {
   }
   if ((await db.department.count()) === 0) {
     for (const [i, name] of DEFAULT_DEPARTMENTS.entries()) await db.department.create({ data: { name, sortOrder: (i + 1) * 10 } });
+  }
+  // Projecttemplates (masterplan §12.2): alleen als er nog geen enkele template is, daarna zelf beheerd
+  if ((await db.projectTemplate.count()) === 0) {
+    for (const [i, t] of DEFAULT_TEMPLATES.entries()) {
+      await db.projectTemplate.create({
+        data: {
+          name: t.name, projectType: t.projectType, description: t.description, sortOrder: (i + 1) * 10,
+          phases: { create: t.phases.map((ph, j) => ({ name: ph.name, sortOrder: j, taskTitles: ph.tasks ?? [] })) },
+        },
+      });
+    }
   }
   console.log("Seed voltooid.");
 }

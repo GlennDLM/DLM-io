@@ -36,7 +36,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
       <PageHeader title="Taken" breadcrumbs={[{ label: "Mijn werk", href: "/mijn-werk" }, { label: "Taken" }]}
         description="Alle werkzaamheden: persoonlijk, per klant en voor het team."
         actions={canCreate ? <NewTaskButton options={options} openInitially={sp.nieuw === "1"} /> : undefined} />
-      <TaskFilterBar filters={filters} board={board} people={options.people} clients={options.clients} meId={me.id}
+      <TaskFilterBar filters={filters} board={board} people={options.people} clients={options.clients} projects={options.projects.map((p) => ({ value: p.value, label: p.label }))} meId={me.id}
         wide={!!scopeFor(me, "taken.bekijken") && scopeFor(me, "taken.bekijken") !== "eigen" && scopeFor(me, "taken.bekijken") !== "toegewezen"} />
       {board ? (
         <Board tasks={rows} today={today} canApprove={options.canApprove} canCreate={canCreate} />

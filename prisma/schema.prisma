@@ -132,6 +132,9 @@ model User {
   taskComments        TaskComment[]    @relation("TaskCommentAuthor")
   notifications       Notification[]   @relation("NotificationUser")
   causedNotifications Notification[]   @relation("NotificationActor")
+  ledProjects         Project[]        @relation("ProjectLead")
+  createdProjects     Project[]        @relation("ProjectCreatedBy")
+  projectMemberships  ProjectMember[]
 
   @@index([status])
   @@index([departmentId])
@@ -232,15 +235,16 @@ model Department {
 
 /// Vakgebied. `domain` koppelt aan de vaste dienstkleur (social / web / content).
 model Discipline {
-  id         String                   @id @default(cuid())
-  key        String                   @unique
-  name       String                   @unique
-  domain     String? // "social" | "web" | "content" | null
-  sortOrder  Int                      @default(100) @map("sort_order")
-  createdAt  DateTime                 @default(now()) @map("created_at")
-  updatedAt  DateTime                 @updatedAt @map("updated_at")
-  users      UserDiscipline[]
-  clientWork ClientMemberDiscipline[]
+  id          String                    @id @default(cuid())
+  key         String                    @unique
+  name        String                    @unique
+  domain      String? // "social" | "web" | "content" | null
+  sortOrder   Int                       @default(100) @map("sort_order")
+  createdAt   DateTime                  @default(now()) @map("created_at")
+  updatedAt   DateTime                  @updatedAt @map("updated_at")
+  users       UserDiscipline[]
+  clientWork  ClientMemberDiscipline[]
+  projectWork ProjectMemberDiscipline[]
 
   @@map("disciplines")
 }
@@ -314,6 +318,7 @@ model Client {
   notes           ClientNote[]
   events          ClientEvent[]
   tasks           Task[]
+  projects        Project[]
 
   @@index([deletedAt, status])
   @@index([accountManagerId])
@@ -504,6 +509,8 @@ model Task {
   assigneeId        String?        @map("assignee_id")
   createdById       String?        @map("created_by_id")
   parentId          String?        @map("parent_id") // subtaak van
+  projectId         String?        @map("project_id")
+  phaseId           String?        @map("phase_id")
   dueDate           DateTime?      @map("due_date") @db.Date
   estimateMinutes   Int?           @map("estimate_minutes")
   recurrence        TaskRecurrence @default(NONE)
@@ -523,12 +530,17 @@ model Task {
   checklist TaskChecklistItem[]
   comments  TaskComment[]
   events    TaskEvent[]
+  project   Project?            @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  phase     ProjectPhase?       @relation(fields: [phaseId], references: [id], onDelete: SetNull)
+  blockedBy TaskDependency[]    @relation("TaskBlockedBy")
+  blocks    TaskDependency[]    @relation("TaskBlocks")
 
   @@index([deletedAt, status])
   @@index([assigneeId, status])
   @@index([clientId])
   @@index([parentId])
   @@index([dueDate])
+  @@index([projectId])
   @@map("tasks")
 }
 
@@ -607,4 +619,205 @@ model Notification {
 
   @@index([userId, readAt, createdAt])
   @@map("notifications")
+}
+
+// ───────────────────────── Fase 6: projectmanagement ─────────────────────────
+
+enum ProjectStatus {
+  PLANNED // Gepland
+  ACTIVE // Lopend
+  ON_HOLD // Gepauzeerd
+  DELIVERED // Opgeleverd
+  CLOSED // Afgesloten
+  CANCELLED // Geannuleerd
+}
+
+enum PhaseStatus {
+  TODO
+  ACTIVE
+  DONE
+}
+
+enum DeliverableStatus {
+  TODO // Nog te doen
+  READY // Klaar voor oplevering
+  DELIVERED // Opgeleverd aan klant
+  REVISION // Revisie gevraagd
+  APPROVED // Akkoord klant
+}
+
+/// Projecttemplate per vakgebied/projecttype (bijv. Website, Huisstijl). Zelf aan te maken en aan te passen.
+model ProjectTemplate {
+  id          String                 @id @default(cuid())
+  name        String                 @unique
+  projectType String                 @map("project_type")
+  description String?
+  isActive    Boolean                @default(true) @map("is_active")
+  sortOrder   Int                    @default(100) @map("sort_order")
+  createdAt   DateTime               @default(now()) @map("created_at")
+  updatedAt   DateTime               @updatedAt @map("updated_at")
+  phases      ProjectTemplatePhase[]
+  projects    Project[]
+
+  @@map("project_templates")
+}
+
+model ProjectTemplatePhase {
+  id         String          @id @default(cuid())
+  templateId String          @map("template_id")
+  name       String
+  sortOrder  Int             @default(0) @map("sort_order")
+  taskTitles String[]        @default([]) @map("task_titles") // standaardtaken die bij deze fase worden aangemaakt
+  template   ProjectTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+
+  @@index([templateId])
+  @@map("project_template_phases")
+}
+
+model Project {
+  id                 String        @id @default(cuid())
+  number             Int           @unique @default(autoincrement()) // getoond als P-0001
+  name               String
+  clientId           String?       @map("client_id")
+  templateId         String?       @map("template_id")
+  projectType        String?       @map("project_type")
+  leadId             String?       @map("lead_id") // projectleider
+  status             ProjectStatus @default(PLANNED)
+  priority           TaskPriority  @default(NORMAL)
+  briefing           String?
+  startDate          DateTime?     @map("start_date") @db.Date
+  deadline           DateTime?     @db.Date
+  budgetCents        Int?          @map("budget_cents") // projectbudget, excl. btw (gevoelig)
+  hoursBudgetMinutes Int?          @map("hours_budget_minutes") // urenbudget
+  internalNotes      String?       @map("internal_notes")
+  createdById        String?       @map("created_by_id")
+  completedAt        DateTime?     @map("completed_at")
+  createdAt          DateTime      @default(now()) @map("created_at")
+  updatedAt          DateTime      @updatedAt @map("updated_at")
+  deletedAt          DateTime?     @map("deleted_at")
+
+  client       Client?              @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  template     ProjectTemplate?     @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  lead         User?                @relation("ProjectLead", fields: [leadId], references: [id], onDelete: SetNull)
+  createdBy    User?                @relation("ProjectCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  members      ProjectMember[]
+  phases       ProjectPhase[]
+  milestones   ProjectMilestone[]
+  deliverables ProjectDeliverable[]
+  tasks        Task[]
+  events       ProjectEvent[]
+
+  @@index([deletedAt, status])
+  @@index([clientId])
+  @@index([leadId])
+  @@map("projects")
+}
+
+/// Projectteam: wie werkt mee, met welke vakgebieden (samenwerking tussen vakgebieden).
+model ProjectMember {
+  projectId   String                    @map("project_id")
+  userId      String                    @map("user_id")
+  role        String?
+  createdAt   DateTime                  @default(now()) @map("created_at")
+  project     Project                   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user        User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  disciplines ProjectMemberDiscipline[]
+
+  @@id([projectId, userId])
+  @@index([userId])
+  @@map("project_members")
+}
+
+model ProjectMemberDiscipline {
+  projectId    String        @map("project_id")
+  userId       String        @map("user_id")
+  disciplineId String        @map("discipline_id")
+  member       ProjectMember @relation(fields: [projectId, userId], references: [projectId, userId], onDelete: Cascade)
+  discipline   Discipline    @relation(fields: [disciplineId], references: [id], onDelete: Restrict)
+
+  @@id([projectId, userId, disciplineId])
+  @@index([disciplineId])
+  @@map("project_member_disciplines")
+}
+
+model ProjectPhase {
+  id           String               @id @default(cuid())
+  projectId    String               @map("project_id")
+  name         String
+  sortOrder    Int                  @default(0) @map("sort_order")
+  status       PhaseStatus          @default(TODO)
+  dueDate      DateTime?            @map("due_date") @db.Date
+  completedAt  DateTime?            @map("completed_at")
+  project      Project              @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  tasks        Task[]
+  milestones   ProjectMilestone[]
+  deliverables ProjectDeliverable[]
+
+  @@index([projectId, sortOrder])
+  @@map("project_phases")
+}
+
+model ProjectMilestone {
+  id          String        @id @default(cuid())
+  projectId   String        @map("project_id")
+  phaseId     String?       @map("phase_id")
+  title       String
+  dueDate     DateTime?     @map("due_date") @db.Date
+  completedAt DateTime?     @map("completed_at")
+  createdAt   DateTime      @default(now()) @map("created_at")
+  project     Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  phase       ProjectPhase? @relation(fields: [phaseId], references: [id], onDelete: SetNull)
+
+  @@index([projectId])
+  @@map("project_milestones")
+}
+
+/// Oplevering aan de klant, met revisies (masterplan §12.1: opleveringen, feedback, revisies).
+model ProjectDeliverable {
+  id            String            @id @default(cuid())
+  projectId     String            @map("project_id")
+  phaseId       String?           @map("phase_id")
+  title         String
+  description   String?
+  url           String? // link naar de oplevering (bestanden volgen in fase 13)
+  status        DeliverableStatus @default(TODO)
+  dueDate       DateTime?         @map("due_date") @db.Date
+  revisionCount Int               @default(0) @map("revision_count")
+  feedback      String? // laatste feedback / reden revisie
+  deliveredAt   DateTime?         @map("delivered_at")
+  approvedAt    DateTime?         @map("approved_at")
+  createdAt     DateTime          @default(now()) @map("created_at")
+  updatedAt     DateTime          @updatedAt @map("updated_at")
+  project       Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  phase         ProjectPhase?     @relation(fields: [phaseId], references: [id], onDelete: SetNull)
+
+  @@index([projectId])
+  @@map("project_deliverables")
+}
+
+model ProjectEvent {
+  id         String   @id @default(cuid())
+  projectId  String   @map("project_id")
+  occurredAt DateTime @default(now()) @map("occurred_at")
+  type       String
+  summary    String
+  actorId    String?  @map("actor_id")
+  actorLabel String   @map("actor_label")
+  project    Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, occurredAt])
+  @@map("project_events")
+}
+
+/// Taak B wacht op taak A (A moet eerst af).
+model TaskDependency {
+  taskId      String   @map("task_id") // de wachtende taak
+  dependsOnId String   @map("depends_on_id") // moet eerst af
+  createdAt   DateTime @default(now()) @map("created_at")
+  task        Task     @relation("TaskBlockedBy", fields: [taskId], references: [id], onDelete: Cascade)
+  dependsOn   Task     @relation("TaskBlocks", fields: [dependsOnId], references: [id], onDelete: Cascade)
+
+  @@id([taskId, dependsOnId])
+  @@index([dependsOnId])
+  @@map("task_dependencies")
 }

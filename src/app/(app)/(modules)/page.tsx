@@ -16,6 +16,8 @@ import { avatarUrl } from "@/server/team";
 import { clientScopeWhere } from "@/server/clients";
 import { CLIENT_HEALTH, formatClientNumber } from "@/lib/clients";
 import { describeDue, formatTaskNumber, todayAmsterdam } from "@/lib/tasks";
+import { PROJECT_CLOSED, formatProjectNumber, projectProgress } from "@/lib/projects";
+import { projectScopeWhere } from "@/server/projects";
 
 export const metadata = { title: "Dashboard" };
 
@@ -64,6 +66,13 @@ export default async function DashboardPage() {
     select: { id: true, number: true, title: true, dueDate: true, client: { select: { name: true } } },
   }) : null;
   const myTaskCount = myTasks ? await db.task.count({ where: { assigneeId: me.id, deletedAt: null, status: { notIn: ["DONE", "CANCELLED"] } } }) : 0;
+
+  // Mijn projecten: waar ik projectleider of teamlid ben
+  const myProjects = (await projectScopeWhere(me, "projecten.bekijken")) ? await db.project.findMany({
+    where: { deletedAt: null, status: { notIn: PROJECT_CLOSED }, OR: [{ leadId: me.id }, { members: { some: { userId: me.id } } }] },
+    orderBy: [{ deadline: { sort: "asc", nulls: "last" } }], take: 5,
+    include: { phases: { select: { status: true, name: true }, orderBy: { sortOrder: "asc" } }, tasks: { where: { deletedAt: null, parentId: null }, select: { status: true } }, client: { select: { name: true } } },
+  }) : null;
 
   const hour = Number(new Intl.DateTimeFormat("nl-NL", { timeZone: "Europe/Amsterdam", hour: "numeric" }).format(new Date()));
   const greeting = hour < 12 ? "Goedemorgen" : hour < 18 ? "Goedemiddag" : "Goedenavond";
@@ -186,6 +195,26 @@ export default async function DashboardPage() {
       </Widget>
     ),
   });
+  if (myProjects) widgets.push({
+    key: "projecten", title: "Mijn projecten", description: "Lopende projecten waar je projectleider of teamlid bent",
+    node: (
+      <Widget title="Mijn projecten" actions={link("/projecten?weergave=mijn", "Alle")} bodyClassName="px-2 pb-2">
+        {myProjects.length ? (
+          <ul>{myProjects.map((p) => {
+            const pr = projectProgress(p.tasks, p.phases);
+            const cur = p.phases.find((f) => f.status === "ACTIVE");
+            return (
+              <li key={p.id}><Link href={`/projecten/${p.id}`} className="block rounded-md px-2 py-1.5 hover:bg-surface-2">
+                <span className="flex items-center justify-between gap-2"><span className="truncate text-sm">{p.name}</span><span className="tabular text-xs text-muted">{pr}%</span></span>
+                <span className="block truncate text-xs text-muted">{formatProjectNumber(p.number)}{p.client ? ` · ${p.client.name}` : ""}{cur ? ` · ${cur.name}` : ""}</span>
+                <span className="mt-1 block h-1 overflow-hidden rounded-full bg-surface-2"><span className="block h-full bg-accent" style={{ width: `${pr}%` }} /></span>
+              </Link></li>
+            );
+          })}</ul>
+        ) : <p className="px-2 pb-2 text-sm text-muted">Je zit nog in geen lopend project.</p>}
+      </Widget>
+    ),
+  });
   if (clientData) {
     const [mine, attention] = clientData;
     widgets.push({
@@ -252,8 +281,8 @@ export default async function DashboardPage() {
   });
 
   const defaultOrder = isManager
-    ? ["teamoverzicht", "taken", "klanten", "roadmap", "team", "notities", "activiteit", "beveiliging", "tools", "nieuw", "profiel"]
-    : ["taken", "klanten", "profiel", "team", "notities", "tools", "nieuw", "beveiliging", "activiteit"];
+    ? ["teamoverzicht", "taken", "projecten", "klanten", "roadmap", "team", "notities", "activiteit", "beveiliging", "tools", "nieuw", "profiel"]
+    : ["taken", "projecten", "klanten", "profiel", "team", "notities", "tools", "nieuw", "beveiliging", "activiteit"];
 
   return (
     <>

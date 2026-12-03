@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.10.0] – 2026-12-03 – Fase 6: projectmanagement
+
+### Toegevoegd
+- Projecten: overzicht met voortgang, huidige fase, vakgebieden en deadlinestatus; filters en zoeken.
+- Projectpagina: briefing, fases (afronden zet de volgende actief), mijlpalen, opleveringen met revisies en akkoord, voortgang, urenbudget tegenover geschatte uren, projectbudget (gevoelig), team met vakgebieden, logboek.
+- Projecttemplates: de 8 uit masterplan §12.2 staan klaar; zelf aan te maken met fases en standaardtaken.
+- Taken: koppeling aan project en fase, filter op project, afhankelijkheden ("wacht op") die afronden blokkeren, kringdetectie.
+- Rechten per bereik voor projecten; budget alleen met projectbudgetten-rechten; teamleden zien projecttaken.
+- Meldingen voor nieuw teamlid/projectleider en voor revisie/akkoord op opleveringen.
+- Tabblad Projecten op de klantkaart, dashboardwidget Mijn projecten, Nieuw project in + Nieuw, projecten in Ctrl+K en de prullenbak.
+
 ## [0.9.0] – 2026-12-02 – Fase 5: takenmanagement en communicatie
 
 ### Toegevoegd
