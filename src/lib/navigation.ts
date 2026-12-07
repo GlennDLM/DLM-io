@@ -118,7 +118,7 @@ export const NAV_FOOTER: NavModule[] = [
 ];
 
 /** Tools-overzicht (fase 8); externe tools zelf komen uit de database. */
-export const TOOLS_MODULE = m("tools", "Alle tools", "toolbox", "8", "Toolsoverzicht met categorieën, favorieten en transfertool.");
+export const TOOLS_MODULE = m("tools", "Alle tools", "toolbox", "8", "Toolsoverzicht met categorieën, favorieten en transfertool.", { status: "beschikbaar", permissions: ["tools.bekijken"] });
 
 const TOP = [...NAV_MAIN, ...NAV_FOOTER];
 export const ALL_MODULES: NavModule[] = [...TOP.flatMap((t) => [t, ...(t.children ?? [])]), TOOLS_MODULE];

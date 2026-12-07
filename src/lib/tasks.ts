@@ -157,11 +157,12 @@ export const NOTIFICATION_TYPES = {
   "loose.submitted": "Nieuwe losse uren ingediend (voor wie ze verwerkt)",
   "loose.status": "Status van je losse uren gewijzigd",
   "calendar.invite": "Uitnodiging voor een afspraak",
+  "transfer.downloaded": "Je transfer is voor het eerst gedownload",
 } as const;
 export type NotificationType = keyof typeof NOTIFICATION_TYPES;
 /** Standaard per e-mail: toewijzingen, vermeldingen en verlopen deadlines. */
 export const EMAIL_DEFAULTS: Record<NotificationType, boolean> = {
   "task.assigned": true, "task.mention": true, "task.comment": false, "task.review": true, "task.done": false, "task.due": false, "task.overdue": true,
   "project.member": true, "project.delivery": true,
-  "hours.rejected": true, "loose.submitted": true, "loose.status": true, "calendar.invite": false,
+  "hours.rejected": true, "loose.submitted": true, "loose.status": true, "calendar.invite": false, "transfer.downloaded": false,
 };

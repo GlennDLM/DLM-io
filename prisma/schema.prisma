@@ -40,16 +40,23 @@ model CompanySettings {
 /// Externe hulpmiddelen die in de sidebar onder "Tools" verschijnen
 /// (bijv. qr.deleomedia.nl, transfertool). Draaien extern, worden hier alleen ontsloten.
 model ExternalTool {
-  id          String    @id @default(cuid())
-  name        String
-  url         String
-  description String?
-  icon        String    @default("wrench") // sleutel uit src/lib/icons.ts
-  sortOrder   Int       @default(0) @map("sort_order")
-  isActive    Boolean   @default(true) @map("is_active")
-  createdAt   DateTime  @default(now()) @map("created_at")
-  updatedAt   DateTime  @updatedAt @map("updated_at")
-  deletedAt   DateTime? @map("deleted_at")
+  id            String         @id @default(cuid())
+  name          String
+  url           String // extern: https-link; intern: pad binnen de Workspace (bijv. /tools/transfer)
+  description   String?
+  icon          String         @default("wrench") // sleutel uit src/lib/icons.ts
+  category      String? // bijv. "Marketing", "Web", "Bestanden"
+  kind          ToolKind       @default(EXTERNAL)
+  internalKey   String?        @unique @map("internal_key") // voor interne tools uit de code-registry
+  openMode      ToolOpenMode   @default(NEW_TAB) @map("open_mode")
+  roleIds       String[]       @default([]) @map("role_ids") // leeg = alle rollen
+  disciplineIds String[]       @default([]) @map("discipline_ids") // leeg = alle vakgebieden
+  sortOrder     Int            @default(0) @map("sort_order")
+  isActive      Boolean        @default(true) @map("is_active")
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
+  deletedAt     DateTime?      @map("deleted_at")
+  favorites     ToolFavorite[]
 
   @@index([isActive, sortOrder])
   @@map("external_tools")
@@ -142,6 +149,8 @@ model User {
   runningTimer        RunningTimer?
   looseHours          LooseHours[]       @relation("LooseHoursUser")
   invoiceRequests     InvoiceRequest[]   @relation("InvoiceRequestCreatedBy")
+  toolFavorites       ToolFavorite[]
+  transfers           Transfer[]         @relation("TransferSender")
 
   @@index([status])
   @@index([departmentId])
@@ -331,6 +340,7 @@ model Client {
   timeEntries     TimeEntry[]
   looseHours      LooseHours[]
   invoiceRequests InvoiceRequest[]
+  transfers       Transfer[]
   rate            HourlyRate?      @relation(fields: [rateId], references: [id], onDelete: SetNull)
 
   @@index([deletedAt, status])
@@ -723,6 +733,7 @@ model Project {
   calendarEvents CalendarEvent[]
   timeEntries    TimeEntry[]
   looseHours     LooseHours[]
+  transfers      Transfer[]
 
   @@index([deletedAt, status])
   @@index([clientId])
@@ -1054,4 +1065,97 @@ model InvoiceRequest {
   @@index([status])
   @@index([clientId])
   @@map("invoice_requests")
+}
+
+// ───────────────────────── Fase 8: tools en transfers ─────────────────────────
+
+enum ToolKind {
+  EXTERNAL // draait elders (bijv. qr.deleomedia.nl)
+  INTERNAL // gebouwd in de Workspace
+}
+
+enum ToolOpenMode {
+  NEW_TAB // in een nieuw tabblad
+  EMBED // binnen de Workspace (alleen als de externe site dat toestaat)
+}
+
+model ToolFavorite {
+  userId    String       @map("user_id")
+  toolId    String       @map("tool_id")
+  sortOrder Int          @default(0) @map("sort_order")
+  createdAt DateTime     @default(now()) @map("created_at")
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tool      ExternalTool @relation(fields: [toolId], references: [id], onDelete: Cascade)
+
+  @@id([userId, toolId])
+  @@map("tool_favorites")
+}
+
+enum TransferStatus {
+  DRAFT // bestanden worden nog geüpload
+  ACTIVE
+  REVOKED // ingetrokken (bestanden verwijderd)
+  EXPIRED // verlopen (bestanden verwijderd)
+}
+
+/// Bestandsoverdracht naar klanten en externe partijen (masterplan §19.2).
+model Transfer {
+  id               String             @id @default(cuid())
+  token            String             @unique // niet te raden, staat in de downloadlink
+  title            String?
+  message          String?
+  recipients       String[]           @default([])
+  senderId         String             @map("sender_id")
+  clientId         String?            @map("client_id")
+  projectId        String?            @map("project_id")
+  status           TransferStatus     @default(DRAFT)
+  expiresAt        DateTime           @map("expires_at")
+  passwordHash     String?            @map("password_hash")
+  totalBytes       BigInt             @default(0) @map("total_bytes")
+  failedPasswordCount Int @default(0) @map("failed_password_count")
+  passwordLockedUntil DateTime? @map("password_locked_until")
+  notifyOnDownload Boolean            @default(true) @map("notify_on_download")
+  filesDeletedAt   DateTime?          @map("files_deleted_at")
+  revokedAt        DateTime?          @map("revoked_at")
+  createdAt        DateTime           @default(now()) @map("created_at")
+  updatedAt        DateTime           @updatedAt @map("updated_at")
+  sender           User               @relation("TransferSender", fields: [senderId], references: [id], onDelete: Restrict)
+  client           Client?            @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  project          Project?           @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  files            TransferFile[]
+  downloads        TransferDownload[]
+
+  @@index([senderId, createdAt])
+  @@index([status, expiresAt])
+  @@map("transfers")
+}
+
+model TransferFile {
+  id          String             @id @default(cuid())
+  transferId  String             @map("transfer_id")
+  storageKey  String             @unique @map("storage_key")
+  name        String
+  size        BigInt
+  contentType String             @map("content_type")
+  uploadedAt  DateTime?          @map("uploaded_at")
+  transfer    Transfer           @relation(fields: [transferId], references: [id], onDelete: Cascade)
+  downloads   TransferDownload[]
+
+  @@index([transferId])
+  @@map("transfer_files")
+}
+
+/// Downloadregistratie (IP alleen gehasht opgeslagen).
+model TransferDownload {
+  id         String        @id @default(cuid())
+  transferId String        @map("transfer_id")
+  fileId     String?       @map("file_id")
+  at         DateTime      @default(now())
+  ipHash     String?       @map("ip_hash")
+  userAgent  String?       @map("user_agent")
+  transfer   Transfer      @relation(fields: [transferId], references: [id], onDelete: Cascade)
+  file       TransferFile? @relation(fields: [fileId], references: [id], onDelete: SetNull)
+
+  @@index([transferId, at])
+  @@map("transfer_downloads")
 }

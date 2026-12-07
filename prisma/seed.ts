@@ -9,6 +9,7 @@ import { PrismaClient } from "@prisma/client";
 import { DEFAULT_ROLES } from "../src/lib/permissions";
 import { DEFAULT_DEPARTMENTS, DEFAULT_DISCIPLINES } from "../src/lib/organization";
 import { DEFAULT_TEMPLATES } from "../src/lib/projects";
+import { INTERNAL_TOOLS, internalHref } from "../src/lib/tools";
 const db = new PrismaClient();
 
 async function main() {
@@ -17,8 +18,17 @@ async function main() {
   const qr = await db.externalTool.findFirst({ where: { url: "https://qr.deleomedia.nl" } });
   if (!qr) {
     await db.externalTool.create({
-      data: { name: "QR-generator", url: "https://qr.deleomedia.nl", description: "QR-codes maken en beheren", icon: "qr", sortOrder: 10 },
+      data: { name: "QR-generator", url: "https://qr.deleomedia.nl", description: "QR-codes maken en beheren", icon: "qr", sortOrder: 10, category: "Marketing" },
     });
+  } else if (!qr.category) {
+    await db.externalTool.update({ where: { id: qr.id }, data: { category: "Marketing" } });
+  }
+  // Interne tools (code-registry): alleen ontbrekende aanmaken; beheerders bepalen daarna zichtbaarheid en volgorde
+  for (const [i, t] of INTERNAL_TOOLS.entries()) {
+    const exists = await db.externalTool.findUnique({ where: { internalKey: t.key } });
+    if (!exists) {
+      await db.externalTool.create({ data: { name: t.name, url: internalHref(t.key), description: t.description, icon: t.icon, category: t.category, kind: "INTERNAL", internalKey: t.key, openMode: "EMBED", sortOrder: 20 + i * 10 } });
+    }
   }
 
   for (const r of DEFAULT_ROLES) {

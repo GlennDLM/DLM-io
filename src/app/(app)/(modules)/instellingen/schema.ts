@@ -19,11 +19,18 @@ export const companySettingsSchema = z.object({
   defaultWeeklyHours: z.coerce.number().int("Hele uren").min(1, "Minimaal 1 uur").max(60, "Maximaal 60 uur"),
 });
 
+/** Externe tools: alleen volledige, beveiligde links (geen http:, javascript: e.d.). */
+export const isHttpsUrl = (u: string) => /^https:\/\/[^\s/]+\.[^\s]+$/.test(u);
+
 export const toolSchema = z.object({
   name: z.string().trim().min(2, "Vul een naam in").max(60),
-  url: z.string().trim().url("Vul een volledige URL in").refine((v) => v.startsWith("https://"), "Alleen beveiligde links (https://)"),
+  url: z.string().trim().optional(), // gecontroleerd in de actie: verplicht (https) voor externe tools; interne tools houden hun pad
   description: optional(160),
   icon: z.enum(TOOL_ICON_OPTIONS.map((o) => o.key) as [string, ...string[]]),
   sortOrder: z.coerce.number().int().min(0).max(999).default(0),
   isActive: z.preprocess((v) => v === "on" || v === true, z.boolean()),
+  category: z.preprocess((v) => v ?? "", optional(40)),
+  openMode: z.enum(["NEW_TAB", "EMBED"]).default("NEW_TAB"),
+  roleIds: z.array(z.string()).default([]),
+  disciplineIds: z.array(z.string()).default([]),
 });

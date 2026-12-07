@@ -1,5 +1,17 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "regions": ["fra1"],
-  "git": { "deploymentEnabled": { "fase-*": false } }
+  "regions": [
+    "fra1"
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "fase-*": false
+    }
+  },
+  "crons": [
+    {
+      "path": "/api/cron/transfers",
+      "schedule": "17 3 * * *"
+    }
+  ]
 }

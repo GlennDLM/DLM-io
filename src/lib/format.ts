@@ -63,3 +63,12 @@ export function formatRelative(d: Date | string, now: Date = new Date()): string
   if (abs < 86400 * 30) return rtf.format(Math.round(diffSec / 86400), "day");
   return formatDate(d);
 }
+
+/** Bestandsgrootte leesbaar (1024-stappen), bijv. "4,2 MB". */
+export function formatBytes(n: number) {
+  if (n < 1024) return `${n} B`;
+  const u = ["KB", "MB", "GB", "TB"];
+  let v = n / 1024, i = 0;
+  while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
+  return `${v.toLocaleString("nl-NL", { maximumFractionDigits: v < 10 ? 1 : 0 })} ${u[i]}`;
+}

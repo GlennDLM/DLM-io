@@ -54,8 +54,8 @@ export function CommandSearch({ tools }: { tools: SidebarTool[] }) {
       sub: m.status === "beschikbaar" ? m.description : `Gepland in fase ${m.phase}`,
     })),
     ...tools.map((t) => ({
-      id: `tool-${t.id}`, label: t.name, icon: iconFor(t.icon), href: t.url, external: true,
-      sub: `Tool · ${new URL(t.url).host}`,
+      id: `tool-${t.id}`, label: t.name, icon: iconFor(t.icon), href: t.href, external: t.external,
+      sub: `Tool · ${t.external ? new URL(t.url).host : t.description ?? "in de Workspace"}`,
     })),
   ], [tools]);
 

@@ -13,6 +13,7 @@ import { iconFor } from "@/lib/icons";
 import { formatDate, formatDateLong, formatRelative } from "@/lib/format";
 import { can, requireUser } from "@/server/auth/current-user";
 import { avatarUrl } from "@/server/team";
+import { visibleTools } from "@/server/tools";
 import { clientScopeWhere } from "@/server/clients";
 import { CLIENT_HEALTH, formatClientNumber } from "@/lib/clients";
 import { describeDue, formatTaskNumber, todayAmsterdam } from "@/lib/tasks";
@@ -40,7 +41,7 @@ export default async function DashboardPage() {
     db.user.findMany({ where: { status: "ACTIVE", createdAt: { gte: new Date(now - 30 * DAY) }, id: { not: me.id } }, orderBy: { createdAt: "desc" }, take: 6, include: { department: true } }),
     db.auditLog.findMany({ where: { actorId: me.id, NOT: { action: { startsWith: "auth." } } }, orderBy: { occurredAt: "desc" }, take: 8 }),
     db.session.count({ where: { userId: me.id, revokedAt: null, mfaPending: false, expiresAt: { gt: new Date() } } }),
-    can(me, "tools.bekijken") ? db.externalTool.findMany({ where: { isActive: true, deletedAt: null }, orderBy: [{ sortOrder: "asc" }, { name: "asc" }] }) : Promise.resolve([]),
+    visibleTools(me),
     isManager ? Promise.all([
       db.user.groupBy({ by: ["status"], _count: true }),
       db.user.count({ where: { status: "ACTIVE", totpEnabledAt: null } }),
@@ -176,19 +177,27 @@ export default async function DashboardPage() {
       ),
     },
   ];
-  if (tools.length) widgets.push({
-    key: "tools", title: "Tools", description: "Snelle toegang tot externe hulpmiddelen",
-    node: (
-      <Widget title="Tools" bodyClassName="px-2 pb-2">
-        <ul>{tools.map((t) => { const Icon = iconFor(t.icon); return (
-          <li key={t.id}><a href={t.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 rounded-md px-2 py-2 hover:bg-surface-2">
-            <span className="flex size-8 items-center justify-center rounded-md bg-accent-soft text-accent"><Icon className="size-4" /></span>
+  if (tools.length) {
+    const favs = tools.filter((t) => t.favorite);
+    const shown = (favs.length ? favs : tools).slice(0, 8);
+    widgets.push({
+      key: "tools", title: favs.length ? "Favoriete tools" : "Tools", description: "Je favoriete tools (markeer ze met een ster op de toolspagina)",
+      node: (
+        <Widget title={favs.length ? "Favoriete tools" : "Tools"} actions={link("/tools", "Alle tools")} bodyClassName="px-2 pb-2">
+          <ul>{shown.map((t) => { const Icon = iconFor(t.icon); const inner = (
+            <><span className="flex size-8 items-center justify-center rounded-md bg-accent-soft text-accent"><Icon className="size-4" /></span>
             <span className="min-w-0 flex-1"><span className="block text-sm">{t.name}</span>{t.description && <span className="block truncate text-xs text-muted">{t.description}</span>}</span>
-            <ExternalLink className="size-3.5 text-subtle" aria-label="opent in nieuw tabblad" />
-          </a></li>); })}</ul>
-      </Widget>
-    ),
-  });
+            {t.external && <ExternalLink className="size-3.5 text-subtle" aria-label="opent in nieuw tabblad" />}</>);
+            return (
+              <li key={t.id}>{t.external
+                ? <a href={t.href} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 rounded-md px-2 py-2 hover:bg-surface-2">{inner}</a>
+                : <Link href={t.href} className="flex items-center gap-3 rounded-md px-2 py-2 hover:bg-surface-2">{inner}</Link>}</li>
+            ); })}</ul>
+          {!favs.length && <p className="px-2 pt-1 text-xs text-muted">Tip: markeer je favorieten met een ster op de toolspagina.</p>}
+        </Widget>
+      ),
+    });
+  }
   if (myTasks) widgets.push({
     key: "taken", title: "Mijn taken", description: "Je open taken, eerst wat te laat is of vandaag af moet",
     node: (

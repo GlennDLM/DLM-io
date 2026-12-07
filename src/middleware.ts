@@ -38,14 +38,34 @@ function passesGate(req: NextRequest): boolean {
   return okUser && okPass;
 }
 
+/** Host van de publieke transferlinks (bijv. transfer.deleomedia.nl), als die afwijkt van de Workspace. */
+function transferHost(): string | null {
+  try {
+    const t = process.env.TRANSFER_URL ? new URL(process.env.TRANSFER_URL).host : null;
+    const app = process.env.APP_URL ? new URL(process.env.APP_URL).host : null;
+    return t && t !== app ? t : null;
+  } catch { return null; }
+}
+/** Publieke downloadpagina's: bereikbaar voor klanten zonder account (en zonder wachtwoordpoort). */
+const isTransferPath = (p: string) => p === "/t" || p.startsWith("/t/");
+
 export function middleware(req: NextRequest) {
+  const { pathname } = req.nextUrl;
+  const th = transferHost();
+  if (th && req.headers.get("host") === th) {
+    // Transferdomein: alleen de downloadpagina's, verder niets van de Workspace
+    if (pathname === "/") return NextResponse.rewrite(new URL("/t", req.url));
+    if (isTransferPath(pathname) || pathname === "/api/storage/local") return NextResponse.next();
+    return new NextResponse("Niet gevonden", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+  }
+  if (isTransferPath(pathname) || pathname.startsWith("/api/cron/")) return NextResponse.next();
   if (!passesGate(req)) {
     return new NextResponse("Toegang vereist", {
       status: 401,
       headers: { "WWW-Authenticate": 'Basic realm="De Leo Media Workspace", charset="UTF-8"', "Cache-Control": "no-store" },
     });
   }
-  const { pathname, search } = req.nextUrl;
+  const { search } = req.nextUrl;
   // Pad doorgeven aan servercomponenten (bijv. om verplichte 2FA af te dwingen)
   const reqHeaders = new Headers(req.headers);
   reqHeaders.set("x-pathname", pathname);
@@ -63,7 +83,7 @@ export function middleware(req: NextRequest) {
   const first = "/" + (pathname.split("/")[1] ?? "");
   const planned = ALL_MODULES.some((m) => m.href === first && m.status === "gepland");
   const nestedUnderPlanned = planned && pathname !== first;
-  const knownNested = first === "/account" || first === "/rollen" || first === "/team" || first === "/klanten" || first === "/taken" || first === "/projecten" || first === "/uren";
+  const knownNested = first === "/account" || first === "/rollen" || first === "/team" || first === "/klanten" || first === "/taken" || first === "/projecten" || first === "/uren" || first === "/tools";
   if (pathname === "/" || (KNOWN.has(first) && (!nestedUnderPlanned) && (pathname === first || knownNested))) return next();
   return NextResponse.rewrite(new URL("/niet-gevonden", req.url), { status: 404 });
 }

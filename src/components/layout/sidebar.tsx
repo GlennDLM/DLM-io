@@ -93,19 +93,19 @@ export function Sidebar({ mobileOpen, onCloseMobile, tools, permissions }: { mob
                 </button>
                 {!narrow && toolsOpen && (
                   <ul className="mt-1 space-y-0.5 pl-9">
-                    {tools.map((t) => {
+                    {(tools.some((t) => t.favorite) ? tools.filter((t) => t.favorite) : tools).slice(0, 8).map((t) => {
                       const Icon = iconFor(t.icon);
+                      const cls = "group flex h-8 items-center gap-2 rounded-md px-2 text-[13px] text-sidebar-fg hover:bg-sidebar-hover hover:text-sidebar-fg-strong";
+                      const body = <><Icon className="size-4 shrink-0" aria-hidden /><span className="flex-1 truncate">{t.name}</span>{t.external && <ExternalLink className="size-3 text-sidebar-subtle opacity-0 group-hover:opacity-100" aria-label="opent in nieuw tabblad" />}</>;
                       return (
                         <li key={t.id}>
-                          <a href={t.url} target="_blank" rel="noopener noreferrer" title={t.description ?? undefined}
-                            className="group flex h-8 items-center gap-2 rounded-md px-2 text-[13px] text-sidebar-fg hover:bg-sidebar-hover hover:text-sidebar-fg-strong">
-                            <Icon className="size-4 shrink-0" aria-hidden />
-                            <span className="flex-1 truncate">{t.name}</span>
-                            <ExternalLink className="size-3 text-sidebar-subtle opacity-0 group-hover:opacity-100" aria-label="opent in nieuw tabblad" />
-                          </a>
+                          {t.external
+                            ? <a href={t.href} target="_blank" rel="noopener noreferrer" title={t.description ?? undefined} className={cls}>{body}</a>
+                            : <Link href={t.href} onClick={onCloseMobile} title={t.description ?? undefined} className={cls}>{body}</Link>}
                         </li>
                       );
                     })}
+                    <li><Link href="/tools" onClick={onCloseMobile} className="flex h-8 items-center gap-2 rounded-md px-2 text-[13px] font-medium text-sidebar-fg hover:bg-sidebar-hover hover:text-sidebar-fg-strong">Alle tools →</Link></li>
                   </ul>
                 )}
               </li>

@@ -23,11 +23,13 @@ export default async function SettingsPage() {
   }
   const canEdit = can(user, "instellingen.bewerken");
   const canTools = can(user, "tools.bekijken");
-  const [settings, tools, log] = await Promise.all([
+  const [settings, tools, log, roles, disciplines] = await Promise.all([
     getCompanySettings(),
     db.externalTool.findMany({ where: { deletedAt: null }, orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
-      select: { id: true, name: true, url: true, description: true, icon: true, sortOrder: true, isActive: true } }),
+      select: { id: true, name: true, url: true, description: true, icon: true, sortOrder: true, isActive: true, category: true, kind: true, openMode: true, roleIds: true, disciplineIds: true } }),
     db.auditLog.findMany({ where: { entityType: { in: ["company_settings", "external_tool"] } }, orderBy: { occurredAt: "desc" }, take: 15 }),
+    db.role.findMany({ orderBy: { sortOrder: "asc" }, select: { id: true, name: true } }),
+    db.discipline.findMany({ orderBy: [{ sortOrder: "asc" }, { name: "asc" }], select: { id: true, name: true } }),
   ]);
 
   return (
@@ -42,8 +44,8 @@ export default async function SettingsPage() {
         </Card>
         <div className="space-y-6">
           {canTools && <Card id="tools" className="scroll-mt-20">
-            <CardHeader title="Tools" description="Externe hulpmiddelen die in het menu onder Tools verschijnen. Ze blijven extern draaien en openen in een nieuw tabblad." />
-            <CardBody><ToolsManager tools={tools} canCreate={can(user, "tools.aanmaken")} canEdit={can(user, "tools.bewerken")} canDelete={can(user, "tools.verwijderen")} /></CardBody>
+            <CardHeader title="Tools" description="Interne en externe hulpmiddelen in het menu en op de pagina Tools. Bepaal per tool wie hem ziet en hoe hij opent." />
+            <CardBody><ToolsManager tools={tools} roles={roles.map((r) => ({ value: r.id, label: r.name }))} disciplines={disciplines.map((d) => ({ value: d.id, label: d.name }))} canCreate={can(user, "tools.aanmaken")} canEdit={can(user, "tools.bewerken")} canDelete={can(user, "tools.verwijderen")} /></CardBody>
           </Card>}
           <Card>
             <CardHeader title="Wijzigingshistorie" description="Recente wijzigingen in instellingen. Dit logboek kan niet worden bewerkt of gewist." />

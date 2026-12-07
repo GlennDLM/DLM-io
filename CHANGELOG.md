@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.12.0] – 2026-12-07 – Fase 8: tools-omgeving en transfertool
+
+### Toegevoegd
+- Pagina Tools: overzicht met categorieën, zoeken en persoonlijke favorieten (ook in het menu en op het dashboard).
+- Toolbeheer: categorie, intern/extern, openen in nieuw tabblad of binnen de Workspace, zichtbaarheid per rol en vakgebied (server-side gefilterd).
+- Interne tools: UTM-generator, SEO-preview en wachtwoordgenerator.
+- Transfertool: meerdere grote bestanden (rechtstreeks naar S3/R2), ontvangers, persoonlijk bericht, verloopdatum, optioneel wachtwoord (met blokkade tegen raden), koppeling aan klant/project, publieke downloadpagina, downloadlog, melding bij eerste download, intrekken, historie.
+- Automatisch opruimen van verlopen transfers en afgebroken uploads (dagelijkse Vercel Cron), opslaglimieten tegen onverwachte kosten.
+- Optioneel eigen transferdomein (transfer.deleomedia.nl) dat alleen de downloadpagina's toont.
+
+### Gewijzigd
+- Rollen aangevuld (alleen toevoegingen): Admin en Medewerker krijgen de transfertool (medewerkers voor eigen transfers).
+
 ## [0.11.0] – 2026-12-07 – Fase 7: planning, urenregistratie en losse uren
 
 ### Toegevoegd

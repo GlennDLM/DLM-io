@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { diff, writeAudit } from "@/lib/audit";
 import { type ActionResult, zodFieldErrors } from "@/lib/action-result";
-import { companySettingsSchema, toolSchema } from "./schema";
+import { companySettingsSchema, isHttpsUrl, toolSchema } from "./schema";
 import { requireActionPermission } from "@/server/auth/current-user";
 import { guard } from "@/server/auth/guard";
 
@@ -41,9 +41,18 @@ export async function saveTool(_prev: ActionResult, formData: FormData): Promise
   return guard(async () => {
   const id = (formData.get("id") as string) || null;
   const user = await requireActionPermission(id ? "tools.bewerken" : "tools.aanmaken");
-  const parsed = toolSchema.safeParse(Object.fromEntries(formData));
+  const parsed = toolSchema.safeParse({ ...Object.fromEntries(formData), roleIds: formData.getAll("roleIds").map(String), disciplineIds: formData.getAll("disciplineIds").map(String) });
   if (!parsed.success) return { ok: false, message: "Controleer de gemarkeerde velden.", fieldErrors: zodFieldErrors(parsed.error) };
-  const data = parsed.data;
+  const existing = id ? await db.externalTool.findFirst({ where: { id, deletedAt: null } }) : null;
+  const internal = existing?.kind === "INTERNAL";
+  const url = internal ? existing!.url : (parsed.data.url ?? "").trim();
+  if (!internal && !isHttpsUrl(url)) return { ok: false, message: "Controleer de gemarkeerde velden.", fieldErrors: { url: "Vul een volledige, beveiligde link in (https://…)" } };
+  const [roleCount, discCount] = await Promise.all([
+    db.role.count({ where: { id: { in: parsed.data.roleIds } } }), db.discipline.count({ where: { id: { in: parsed.data.disciplineIds } } }),
+  ]);
+  if (roleCount !== parsed.data.roleIds.length || discCount !== parsed.data.disciplineIds.length) return { ok: false, message: "Een gekozen rol of vakgebied bestaat niet (meer)." };
+  // Interne tools draaien altijd in de Workspace
+  const data = { ...parsed.data, url, openMode: internal ? ("EMBED" as const) : parsed.data.openMode };
 
   try {
     await db.$transaction(async (tx) => {
@@ -52,7 +61,7 @@ export async function saveTool(_prev: ActionResult, formData: FormData): Promise
         if (!before) throw new Error("NOT_FOUND");
         await tx.externalTool.update({ where: { id }, data });
         await writeAudit({ action: "tool.update", entityType: "external_tool", entityId: id, summary: `Tool “${data.name}” gewijzigd`,
-          changes: diff(before as unknown as Record<string, unknown>, data, ["name", "url", "description", "icon", "sortOrder", "isActive"]), actor: user }, tx);
+          changes: diff(before as unknown as Record<string, unknown>, data as unknown as Record<string, unknown>, ["name", "url", "description", "icon", "sortOrder", "isActive", "category", "openMode"]), actor: user }, tx);
       } else {
         const created = await tx.externalTool.create({ data });
         await writeAudit({ action: "tool.create", entityType: "external_tool", entityId: created.id, summary: `Tool “${data.name}” toegevoegd`, actor: user }, tx);

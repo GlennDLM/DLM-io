@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/layout/app-shell";
-import { getActiveTools } from "@/server/settings";
+import { visibleTools } from "@/server/tools";
 import { requireUser } from "@/server/auth/current-user";
 import { ALL_PERMISSIONS } from "@/lib/permissions";
 import { env } from "@/lib/env";
@@ -17,7 +17,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const path = (await headers()).get("x-pathname") ?? "/";
   if (user.requiresTwoFactor && !user.totpEnabled && !path.startsWith("/account")) redirect("/account/tweestapsverificatie");
 
-  const tools = await getActiveTools();
+  const tools = (await visibleTools(user)).map((t) => ({ id: t.id, name: t.name, url: t.url, icon: t.icon, description: t.description, href: t.href, external: t.external, favorite: t.favorite, category: t.category }));
   const permissions = user.isSuperAdmin ? ALL_PERMISSIONS : [...user.perms.map.keys()];
   const timer = await runningTimer(user.id);
   return (

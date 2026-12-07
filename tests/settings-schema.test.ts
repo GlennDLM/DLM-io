@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { companySettingsSchema, toolSchema } from "../src/app/(app)/(modules)/instellingen/schema";
+import { companySettingsSchema, isHttpsUrl, toolSchema } from "../src/app/(app)/(modules)/instellingen/schema";
 
 const base = { companyName: "De Leo Media", legalName: "", kvkNumber: "", vatNumber: "", email: "", phone: "", website: "", addressLine: "", postalCode: "", city: "", defaultVatRate: "21", defaultWeeklyHours: "40" };
 
@@ -20,6 +20,8 @@ test("ongeldige KvK, btw, postcode en btw-tarief worden geweigerd", () => {
 
 test("tools accepteren alleen https-links", () => {
   assert.ok(toolSchema.safeParse({ name: "QR", url: "https://qr.deleomedia.nl", description: "", icon: "qr", sortOrder: "0", isActive: "on" }).success);
-  assert.ok(!toolSchema.safeParse({ name: "QR", url: "http://qr.deleomedia.nl", description: "", icon: "qr", sortOrder: "0" }).success);
-  assert.ok(!toolSchema.safeParse({ name: "QR", url: "javascript:alert(1)", description: "", icon: "qr", sortOrder: "0" }).success);
+  assert.ok(isHttpsUrl("https://qr.deleomedia.nl"));
+  assert.ok(!isHttpsUrl("http://qr.deleomedia.nl"));
+  assert.ok(!isHttpsUrl("javascript:alert(1)"));
+  assert.ok(!isHttpsUrl("https://localhost"));
 });

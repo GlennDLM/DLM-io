@@ -25,8 +25,10 @@ await page.getByRole("heading", { name: /^Goede(morgen|middag|navond), / }).wait
 const nav = page.getByRole("navigation", { name: "Hoofdmenu" });
 assert.equal(await nav.getByRole("link").count(), 7, "standaard alleen werkende onderdelen (Dashboard, Mijn werk, Klanten, Projecten, Planning & uren, Team, Instellingen)");
 await nav.getByRole("button", { name: "Tools" }).click();
-assert.ok(await nav.getByRole("link", { name: /QR-generator/ }).isVisible());
-ok("dashboard laadt; menu toont alleen werkende onderdelen; QR-tool onder Tools");
+// Submenu Tools: favorieten (na tools.mjs de UTM-generator), anders alle tools (o.a. de QR-generator)
+await nav.getByRole("link", { name: /Alle tools/ }).waitFor();
+assert.ok(await nav.getByRole("link", { name: /QR-generator|UTM-generator/ }).first().isVisible());
+ok("dashboard laadt; menu toont alleen werkende onderdelen; tools onder Tools");
 await shot(page, "01-dashboard");
 
 await page.goto(BASE + "/sales");

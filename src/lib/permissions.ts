@@ -58,6 +58,7 @@ export const PERMISSION_MODULES: ModuleDef[] = [
   { key: "gebruikers", label: "Gebruikers & medewerkers", group: "Organisatie", actions: ["bekijken", "aanmaken", "bewerken", "toewijzen"], scoped: false },
   { key: "rollen", label: "Rollen & rechten", group: "Organisatie", actions: ["bekijken", "aanmaken", "bewerken", "verwijderen"], scoped: false },
   { key: "tools", label: "Tools", group: "Organisatie", actions: ["bekijken", "aanmaken", "bewerken", "verwijderen"], scoped: false },
+  { key: "transfers", label: "Transfertool (bestanden delen)", group: "Organisatie", actions: ["bekijken", "aanmaken", "verwijderen"], scoped: true },
   { key: "instellingen", label: "Bedrijfsinstellingen", group: "Systeem", actions: ["bekijken", "bewerken"], scoped: false },
   { key: "beveiliging", label: "Beveiliging & sessies", group: "Systeem", actions: ["bekijken", "bewerken"], scoped: false, sensitive: true },
   { key: "koppelingen", label: "Systeemkoppelingen & API-sleutels", group: "Systeem", actions: ["bekijken", "bewerken"], scoped: false, sensitive: true },
@@ -138,7 +139,7 @@ export const DEFAULT_ROLES: RoleDef[] = [
     permissions: grants({
       ...Object.fromEntries(OPERATIONEEL.map((k) => [k, { actions: "*" as const }])),
       omzet: { actions: "*" }, financien: { actions: "*" }, projectbudgetten: { actions: "*" },
-      gebruikers: { actions: "*" }, rollen: { actions: ["bekijken", "aanmaken", "bewerken"] }, tools: { actions: "*" },
+      gebruikers: { actions: "*" }, rollen: { actions: ["bekijken", "aanmaken", "bewerken"] }, tools: { actions: "*" }, transfers: { actions: "*" },
       instellingen: { actions: "*" }, beveiliging: { actions: ["bekijken"] }, auditlog: { actions: "*" }, prullenbak: { actions: "*" },
     }),
   },
@@ -177,6 +178,7 @@ export const DEFAULT_ROLES: RoleDef[] = [
       taken: { actions: ["bekijken", "aanmaken", "bewerken"], scope: "toegewezen" }, planning: { actions: ["bekijken", "aanmaken", "bewerken", "verwijderen"], scope: "eigen" },
       uren: { actions: ["bekijken", "aanmaken", "bewerken", "verwijderen"], scope: "eigen" }, losse_uren: { actions: ["bekijken", "aanmaken", "bewerken"], scope: "eigen" },
       rapportages: { actions: ["bekijken", "bewerken"], scope: "toegewezen" }, tools: { actions: ["bekijken"] },
+      transfers: { actions: ["bekijken", "aanmaken", "verwijderen"], scope: "eigen" },
     }),
   },
   {
