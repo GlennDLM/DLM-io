@@ -1,7 +1,7 @@
 # Fase 9 – Diensten, sales en offertes
 
 **Masterplan:** v2 §8 (sales en leads, §8.1 pipeline, §8.2 commerciële kansen), §9 (diensten en producten), §10 (offertes), §36 fase 9.
-**Status:** gebouwd en getest op branch `fase-9-sales`. Wacht op akkoord; pas daarna gaat de fase live.
+**Status:** goedgekeurd en live (7 december 2026).
 
 ## 1. Inventarisatie
 - **Sales** stond in het menu als gepland onderdeel. Er waren geen diensten, leads, pipeline of offertes.

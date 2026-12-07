@@ -12,7 +12,7 @@ Wat er per fase is gebouwd, in het kort. De volledige verslagen staan in `docs/f
 | 6 | Projectmanagement | 0.10.0 | Live |
 | 7 | Planning, urenregistratie en losse uren | 0.11.0 | Live |
 | 8 | Tools-omgeving en transfertool | 0.12.0 | Live |
-| 9 | Diensten, sales en offertes | 0.13.0 | Gebouwd en getest, wacht op akkoord |
+| 9 | Diensten, sales en offertes | 0.13.0 | Live |
 | 10–20 | Contracten, rapportages, werkplekken, financiën en verder | – | Gepland (zie `docs/MASTERPLAN.md`) |
 
 ## Fase 1 – Technisch fundament en designsysteem
