@@ -6,6 +6,7 @@ import { requireUser } from "@/server/auth/current-user";
 import { ALL_PERMISSIONS } from "@/lib/permissions";
 import { env } from "@/lib/env";
 import { readPreferences } from "@/lib/preferences";
+import { runningTimer } from "@/server/hours";
 
 const ENV_LABELS = { development: "Ontwikkelomgeving", test: "Testomgeving", production: null } as const;
 
@@ -18,8 +19,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   const tools = await getActiveTools();
   const permissions = user.isSuperAdmin ? ALL_PERMISSIONS : [...user.perms.map.keys()];
+  const timer = await runningTimer(user.id);
   return (
-    <AppShell preferences={readPreferences(user.preferences)} tools={tools} envLabel={ENV_LABELS[env.APP_ENV]} showDesignLink={env.APP_ENV !== "production"}
+    <AppShell timer={timer} preferences={readPreferences(user.preferences)} tools={tools} envLabel={ENV_LABELS[env.APP_ENV]} showDesignLink={env.APP_ENV !== "production"}
       user={{ name: user.name, email: user.email, avatarUrl: user.avatarUrl, roles: user.roles.map((r) => r.name), permissions, mustSetup2fa: user.requiresTwoFactor && !user.totpEnabled }}>
       {children}
     </AppShell>

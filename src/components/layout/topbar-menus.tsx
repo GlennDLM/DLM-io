@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { Bell, BellOff, Building2, FolderKanban, ListPlus, LogOut, Palette, Plus, Settings, SquareCheckBig, Timer, UserCog, UserPlus, Wrench } from "lucide-react";
+import { Bell, BellOff, Building2, Clock, FolderKanban, ListPlus, LogOut, Palette, Plus, Settings, SquareCheckBig, Timer, UserCog, UserPlus, Wrench } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { logout } from "@/server/auth/actions";
 import { markRead } from "@/app/(app)/(modules)/meldingen/actions";
@@ -32,7 +32,8 @@ export function QuickActions({ permissions }: { permissions: string[] }) {
       {(close) => (
         <>
           <MenuLabel>Snelle acties</MenuLabel>
-          <MenuItem icon={Timer} disabled hint="fase 7">Losse uren registreren</MenuItem>
+          {has("losse_uren.aanmaken") && <MenuItem icon={Timer} href="/losse-uren?nieuw=1" onSelect={close}>Losse uren registreren</MenuItem>}
+          {has("uren.aanmaken") && <MenuItem icon={Clock} href="/uren" onSelect={close}>Uren boeken</MenuItem>}
           {has("taken.aanmaken") && <MenuItem icon={SquareCheckBig} href="/taken?nieuw=1" onSelect={close}>Nieuwe taak</MenuItem>}
           {has("projecten.aanmaken") && <MenuItem icon={FolderKanban} href="/projecten?nieuw=1" onSelect={close}>Nieuw project</MenuItem>}
           {has("klanten.aanmaken") && <MenuItem icon={Building2} href="/klanten?nieuw=1" onSelect={close}>Nieuwe klant</MenuItem>}

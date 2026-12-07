@@ -63,7 +63,7 @@ export function middleware(req: NextRequest) {
   const first = "/" + (pathname.split("/")[1] ?? "");
   const planned = ALL_MODULES.some((m) => m.href === first && m.status === "gepland");
   const nestedUnderPlanned = planned && pathname !== first;
-  const knownNested = first === "/account" || first === "/rollen" || first === "/team" || first === "/klanten" || first === "/taken" || first === "/projecten";
+  const knownNested = first === "/account" || first === "/rollen" || first === "/team" || first === "/klanten" || first === "/taken" || first === "/projecten" || first === "/uren";
   if (pathname === "/" || (KNOWN.has(first) && (!nestedUnderPlanned) && (pathname === first || knownNested))) return next();
   return NextResponse.rewrite(new URL("/niet-gevonden", req.url), { status: 404 });
 }

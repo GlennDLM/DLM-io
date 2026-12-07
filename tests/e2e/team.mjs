@@ -38,7 +38,7 @@ await page.getByRole("link", { name: /Remke Huisman/ }).click();
 await page.getByRole("heading", { name: "Remke Huisman", level: 1 }).waitFor();
 await page.getByText("Marketing & content").first().waitFor();
 assert.equal(await page.getByText("Leidinggevende").count(), 0, "geen leidinggevenden");
-await page.getByText("Voorbereid").first().waitFor();
+await page.getByText("Voorbereid", { exact: true }).first().waitFor();
 assert.ok(await page.getByRole("button", { name: "Uitnodigen" }).isDisabled(), "zonder e-mail niet uit te nodigen");
 ok("profiel toont afdeling en status, zonder leidinggevende; uitnodigen vereist e-mail");
 

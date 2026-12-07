@@ -8,6 +8,9 @@ import { formatCents, formatDateTime } from "@/lib/format";
 import { minutesToHours } from "@/lib/organization";
 import { PROJECT_CLOSED, PROJECT_STATUS, deadlineState, formatProjectNumber, projectProgress, waitOverview } from "@/lib/projects";
 import { WaitOverview } from "./wait-overview";
+import { timeFormOptions } from "@/server/hours";
+import { formatHM } from "@/lib/hours";
+import { LogTimeButton, StartTimerButton } from "../../uren/time-ui";
 import { TASK_PRIORITY, describeDue, isoDay, todayAmsterdam } from "@/lib/tasks";
 import { can, requirePagePermission } from "@/server/auth/current-user";
 import { avatarUrl } from "@/server/team";
@@ -83,6 +86,13 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
     canAssign ? db.user.findMany({ where: { status: { in: ["ACTIVE", "INVITED", "PREPARED"] } }, orderBy: { name: "asc" }, select: { id: true, name: true } }) : [],
   ]);
 
+  const canLog = can(me, "uren.aanmaken");
+  const [timeOptions, logged, loggedBillable] = await Promise.all([
+    canLog ? timeFormOptions(me) : null,
+    db.timeEntry.aggregate({ where: { projectId: id }, _sum: { minutes: true } }),
+    db.timeEntry.aggregate({ where: { projectId: id, billable: true }, _sum: { minutes: true } }),
+  ]);
+  const loggedMin = logged._sum.minutes ?? 0;
   const today = todayAmsterdam();
   const progress = projectProgress(allTasks, p.phases);
   const closed = PROJECT_CLOSED.includes(p.status);
@@ -116,7 +126,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
               <Row label="Deadline">{p.deadline && <span className={state === "late" ? "font-medium text-danger" : state === "soon" ? "font-medium text-warning" : ""}>{describeDue(p.deadline, today)}</span>}</Row>
               <Row label="Urenbudget">{p.hoursBudgetMinutes ? `${minutesToHours(p.hoursBudgetMinutes)} uur` : null}</Row>
               <Row label="Ingeschat in taken">{estimated ? <span className={p.hoursBudgetMinutes && estimated > p.hoursBudgetMinutes ? "font-medium text-danger" : ""}>{minutesToHours(estimated)} uur{p.hoursBudgetMinutes ? ` (${Math.round((estimated / p.hoursBudgetMinutes) * 100)}%)` : ""}</span> : null}</Row>
-              <Row label="Geregistreerd"><span className="text-muted">Volgt met urenregistratie (fase 7)</span></Row>
+              <Row label="Geregistreerd">{loggedMin ? <span className={p.hoursBudgetMinutes && loggedMin > p.hoursBudgetMinutes ? "font-medium text-danger" : ""}>{formatHM(loggedMin)} uur{p.hoursBudgetMinutes ? ` (${Math.round((loggedMin / p.hoursBudgetMinutes) * 100)}% van budget)` : ""}{loggedBillable._sum.minutes !== loggedMin ? <span className="block text-xs text-muted">waarvan declarabel {formatHM(loggedBillable._sum.minutes ?? 0)}</span> : null}</span> : null}</Row>
               {showBudget && <Row label="Projectbudget">{p.budgetCents != null ? formatCents(p.budgetCents) : null}</Row>}
             </dl>
           </div>
@@ -152,10 +162,14 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
             {disciplineChips.map((d) => <Badge key={d.id} tone={(d.domain as "social" | "web" | "content" | null) ?? "neutral"}>{d.name}</Badge>)}
           </span>
         }
-        actions={(canEdit || canDelete) && options ? <ProjectActions options={options} canEdit={canEdit} canDelete={canDelete} showBudget={showBudget}
+        actions={<div className="flex flex-wrap gap-2">
+          {canLog && <StartTimerButton projectId={p.id} />}
+          {timeOptions && <LogTimeButton options={timeOptions} defaults={{ projectId: p.id }} />}
+          {(canEdit || canDelete) && options ? <ProjectActions options={options} canEdit={canEdit} canDelete={canDelete} showBudget={showBudget}
           values={{ id: p.id, name: p.name, clientId: p.clientId, projectType: p.projectType, leadId: p.leadId, status: p.status, priority: p.priority, briefing: p.briefing,
             startDate: p.startDate ? isoDay(p.startDate) : null, deadline: p.deadline ? isoDay(p.deadline) : null, budgetCents: showBudget ? p.budgetCents : null,
-            hoursBudgetMinutes: p.hoursBudgetMinutes, internalNotes: p.internalNotes }} /> : undefined} />
+            hoursBudgetMinutes: p.hoursBudgetMinutes, internalNotes: p.internalNotes }} /> : null}
+        </div>} />
       <Tabs className="[&>[role=tablist]]:mb-5" items={[
         { key: "overzicht", label: "Overzicht", content: overview },
         { key: "taken", label: "Taken", count: tasks.filter((t) => !["DONE", "APPROVED", "CANCELLED"].includes(t.status)).length,

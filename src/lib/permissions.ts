@@ -174,8 +174,8 @@ export const DEFAULT_ROLES: RoleDef[] = [
     description: "Eigen werkzaamheden en relevante klantdossiers. Geen omzet, salarissen of contractbedragen.",
     permissions: grants({
       klanten: { actions: ["bekijken", "bewerken"], scope: "toegewezen" }, projecten: { actions: ["bekijken"], scope: "toegewezen" },
-      taken: { actions: ["bekijken", "aanmaken", "bewerken"], scope: "toegewezen" }, planning: { actions: ["bekijken"], scope: "eigen" },
-      uren: { actions: ["bekijken", "aanmaken", "bewerken"], scope: "eigen" }, losse_uren: { actions: ["bekijken", "aanmaken"], scope: "eigen" },
+      taken: { actions: ["bekijken", "aanmaken", "bewerken"], scope: "toegewezen" }, planning: { actions: ["bekijken", "aanmaken", "bewerken", "verwijderen"], scope: "eigen" },
+      uren: { actions: ["bekijken", "aanmaken", "bewerken", "verwijderen"], scope: "eigen" }, losse_uren: { actions: ["bekijken", "aanmaken", "bewerken"], scope: "eigen" },
       rapportages: { actions: ["bekijken", "bewerken"], scope: "toegewezen" }, tools: { actions: ["bekijken"] },
     }),
   },
@@ -184,7 +184,8 @@ export const DEFAULT_ROLES: RoleDef[] = [
     description: "Alleen toegewezen taken en projecten, onder begeleiding. Geen bedragen. Toegang met einddatum.",
     permissions: grants({
       projecten: { actions: ["bekijken"], scope: "toegewezen" }, taken: { actions: ["bekijken", "bewerken"], scope: "toegewezen" },
-      uren: { actions: ["bekijken", "aanmaken"], scope: "eigen" }, planning: { actions: ["bekijken"], scope: "eigen" }, tools: { actions: ["bekijken"] },
+      uren: { actions: ["bekijken", "aanmaken", "bewerken", "verwijderen"], scope: "eigen" }, planning: { actions: ["bekijken", "aanmaken", "bewerken", "verwijderen"], scope: "eigen" },
+      losse_uren: { actions: ["bekijken", "aanmaken", "bewerken"], scope: "eigen" }, tools: { actions: ["bekijken"] },
     }),
   },
   {
@@ -192,7 +193,8 @@ export const DEFAULT_ROLES: RoleDef[] = [
     description: "Tijdelijke toegang tot specifiek toegewezen projecten, taken en bestanden.",
     permissions: grants({
       projecten: { actions: ["bekijken"], scope: "toegewezen" }, taken: { actions: ["bekijken", "bewerken"], scope: "toegewezen" },
-      uren: { actions: ["bekijken", "aanmaken"], scope: "eigen" },
+      uren: { actions: ["bekijken", "aanmaken"], scope: "eigen" }, planning: { actions: ["aanmaken", "bewerken", "verwijderen"], scope: "eigen" },
+      losse_uren: { actions: ["bekijken", "aanmaken"], scope: "eigen" },
     }),
   },
 ];

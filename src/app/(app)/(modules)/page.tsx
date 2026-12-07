@@ -18,6 +18,9 @@ import { CLIENT_HEALTH, formatClientNumber } from "@/lib/clients";
 import { describeDue, formatTaskNumber, todayAmsterdam } from "@/lib/tasks";
 import { PROJECT_CLOSED, formatProjectNumber, projectProgress } from "@/lib/projects";
 import { projectScopeWhere } from "@/server/projects";
+import { addDays, formatHM, formatHours, weekStart } from "@/lib/hours";
+import { canProcessLoose, looseValueCents } from "@/server/loose-hours";
+import { formatCents } from "@/lib/format";
 
 export const metadata = { title: "Dashboard" };
 
@@ -73,6 +76,15 @@ export default async function DashboardPage() {
     orderBy: [{ deadline: { sort: "asc", nulls: "last" } }], take: 5,
     include: { phases: { select: { status: true, name: true }, orderBy: { sortOrder: "asc" } }, tasks: { where: { deletedAt: null, parentId: null }, select: { status: true } }, client: { select: { name: true } } },
   }) : null;
+
+  // Uren deze week en (voor Arshed) losse uren
+  const wk = weekStart(todayAmsterdam());
+  const myWeek = can(me, "uren.bekijken") ? await db.timeEntry.aggregate({ where: { userId: me.id, date: { gte: wk, lt: addDays(wk, 7) } }, _sum: { minutes: true } }) : null;
+  const looseOpen = canProcessLoose(me) ? await Promise.all([
+    db.looseHours.count({ where: { status: { in: ["SUBMITTED", "IN_REVIEW"] } } }),
+    db.looseHours.count({ where: { status: "INFO_NEEDED" } }),
+    db.looseHours.findMany({ where: { status: "APPROVED" }, select: { minutes: true, billableMinutes: true, rateCents: true, discountPercent: true } }),
+  ]) : null;
 
   const hour = Number(new Intl.DateTimeFormat("nl-NL", { timeZone: "Europe/Amsterdam", hour: "numeric" }).format(new Date()));
   const greeting = hour < 12 ? "Goedemorgen" : hour < 18 ? "Goedemiddag" : "Goedenavond";
@@ -215,6 +227,31 @@ export default async function DashboardPage() {
       </Widget>
     ),
   });
+  if (myWeek) widgets.push({
+    key: "uren", title: "Mijn uren", description: "Geregistreerde uren deze week tegenover je contracturen",
+    node: (
+      <Widget title="Mijn uren" subtitle="Deze week" actions={link("/uren", "Uren")}>
+        <p className="text-2xl font-semibold tabular">{formatHM(myWeek._sum.minutes ?? 0)}{self.weeklyMinutes ? <span className="text-sm font-normal text-muted"> / {formatHours(self.weeklyMinutes)} uur</span> : null}</p>
+        {self.weeklyMinutes ? <div className="mt-2"><Progress label="Uren deze week" value={Math.min(100, ((myWeek._sum.minutes ?? 0) / self.weeklyMinutes) * 100)} showValue={false} /></div> : null}
+        <p className="mt-2 text-xs text-muted">Start een timer met het klokje bovenin.</p>
+      </Widget>
+    ),
+  });
+  if (looseOpen) {
+    const [newCount, infoCount, approved] = looseOpen;
+    widgets.push({
+      key: "losse-uren", title: "Losse uren te verwerken", description: "Inbox losse uren en meerwerk (verwerking en facturatie)",
+      node: (
+        <Widget title="Losse uren & meerwerk" actions={link("/losse-uren", "Inbox")}>
+          <dl className="grid grid-cols-3 gap-3">
+            {[["Te verwerken", String(newCount)], ["Info nodig", String(infoCount)], ["Te factureren", formatCents(approved.reduce((s2, l) => s2 + looseValueCents(l), 0), { rounded: true })]].map(([l, v]) => (
+              <div key={l} className="rounded-md bg-surface-2/60 px-3 py-2"><dt className="text-xs text-muted">{l}</dt><dd className="text-lg font-semibold tabular">{v}</dd></div>
+            ))}
+          </dl>
+        </Widget>
+      ),
+    });
+  }
   if (clientData) {
     const [mine, attention] = clientData;
     widgets.push({
@@ -281,8 +318,8 @@ export default async function DashboardPage() {
   });
 
   const defaultOrder = isManager
-    ? ["teamoverzicht", "taken", "projecten", "klanten", "roadmap", "team", "notities", "activiteit", "beveiliging", "tools", "nieuw", "profiel"]
-    : ["taken", "projecten", "klanten", "profiel", "team", "notities", "tools", "nieuw", "beveiliging", "activiteit"];
+    ? ["teamoverzicht", "losse-uren", "taken", "uren", "projecten", "klanten", "roadmap", "team", "notities", "activiteit", "beveiliging", "tools", "nieuw", "profiel"]
+    : ["taken", "uren", "projecten", "klanten", "profiel", "team", "notities", "tools", "nieuw", "beveiliging", "activiteit"];
 
   return (
     <>

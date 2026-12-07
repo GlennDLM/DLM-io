@@ -63,11 +63,11 @@ export const NAV_MAIN: NavModule[] = [
     m("goedkeuringen", "Goedkeuringen", "approvals", "13", "Goedkeuringen per versie, met feedback en historie."),
     m("support", "Support", "support", "14", "Support- en wijzigingsverzoeken."),
   ] }),
-  m("planning", "Planning & uren", "planning", "7", "Agenda, teamplanning, urenregistratie en losse uren.", { permissions: ["planning.bekijken", "uren.bekijken"], children: [
-    m("agenda", "Agenda", "calendar", "7", "Persoonlijke, team- en bedrijfsagenda."),
-    m("teamplanning", "Teamplanning", "planning", "7", "Capaciteit, beschikbaarheid, werkdruk en verlof."),
-    m("uren", "Urenregistratie", "clock", "7", "Timer, handmatige invoer en urengoedkeuring."),
-    m("losse-uren", "Losse uren & meerwerk", "extra-hours", "7", "Losse uren indienen; verwerking en facturatievoorbereiding door Arshed."),
+  m("planning", "Planning & uren", "planning", "7", "Uren, losse uren, agenda, teamplanning en goedkeuring.", { status: "beschikbaar", href: "/uren", permissions: ["uren.bekijken", "losse_uren.bekijken", "planning.bekijken"], children: [
+    m("agenda", "Agenda", "calendar", "7", "Persoonlijke, team- en bedrijfsagenda met verlof en deadlines.", { status: "beschikbaar" }),
+    m("teamplanning", "Teamplanning", "planning", "7", "Capaciteit, beschikbaarheid, werkdruk en verlof.", { status: "beschikbaar", permissions: ["planning.bekijken"] }),
+    m("uren", "Urenregistratie", "clock", "7", "Timer, handmatige invoer, overzicht en goedkeuren.", { status: "beschikbaar", permissions: ["uren.bekijken"] }),
+    m("losse-uren", "Losse uren & meerwerk", "extra-hours", "7", "Losse uren indienen; verwerking en facturatievoorbereiding door Arshed.", { status: "beschikbaar", permissions: ["losse_uren.bekijken"] }),
   ] }),
   m("werkplekken", "Werkplekken", "web", "12", "Werkplekken per vakgebied.", { children: [
     m("webdesign", "Webdesign", "web", "12A", "Websiteprojecten, briefings, staging en livegang.", { domain: "web" }),
@@ -102,13 +102,14 @@ export const NAV_MAIN: NavModule[] = [
 export const NAV_FOOTER: NavModule[] = [
   m("instellingen", "Instellingen", "settings", "1", "Bedrijfsgegevens, gebruikers, rollen en beveiliging.", {
     status: "beschikbaar",
-    permissions: ["instellingen.bekijken", "gebruikers.bekijken", "rollen.bekijken", "beveiliging.bekijken", "auditlog.bekijken", "beveiligingslog.bekijken", "prullenbak.bekijken"],
+    permissions: ["instellingen.bekijken", "gebruikers.bekijken", "rollen.bekijken", "beveiliging.bekijken", "auditlog.bekijken", "beveiligingslog.bekijken", "prullenbak.bekijken", "financien.bekijken"],
     children: [
       m("organisatie", "Organisatie", "planning", "3", "Afdelingen en vakgebieden.", { status: "beschikbaar", permissions: ["instellingen.bekijken"] }),
       m("gebruikers", "Gebruikers", "team", "2", "Gebruikers uitnodigen, rollen toekennen, blokkeren en tijdelijke toegang.", { status: "beschikbaar", permissions: ["gebruikers.bekijken"] }),
       m("rollen", "Rollen & rechten", "roles", "2", "Rollen en rechtenmatrix per onderdeel, handeling en bereik.", { status: "beschikbaar", permissions: ["rollen.bekijken"] }),
       m("beveiliging", "Beveiliging", "security", "2", "Beveiligingsbeleid en actieve sessies.", { status: "beschikbaar", permissions: ["beveiliging.bekijken"] }),
       m("auditlog", "Logboek", "audit", "2", "Onwijzigbaar logboek van wijzigingen en inlogactiviteit.", { status: "beschikbaar", permissions: ["auditlog.bekijken", "beveiligingslog.bekijken"] }),
+      m("tarieven", "Tarieven", "finance", "7", "Uurtarieven en afwijkende tarieven per klant.", { status: "beschikbaar", permissions: ["financien.bekijken"] }),
       m("prullenbak", "Prullenbak", "trash", "2", "Verwijderde gegevens herstellen binnen de bewaartermijn.", { status: "beschikbaar", permissions: ["prullenbak.bekijken"] }),
       m("automatiseringen", "Automatiseringen", "automation", "17", "Trigger → voorwaarden → actie, met uitvoeringslogboek.", { permissions: ["instellingen.bewerken"] }),
       m("koppelingen", "Koppelingen", "integrations", "18", "Verbindingen met agenda, e-mail, boekhouding en platforms.", { permissions: ["koppelingen.bekijken"] }),

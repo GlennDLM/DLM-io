@@ -11,8 +11,10 @@ import { ToastProvider } from "@/components/ui/toast";
 import { cn } from "@/lib/cn";
 import type { ShellUser, SidebarTool } from "./types";
 import type { Preferences } from "@/lib/preferences";
+import type { RunningTimerInfo } from "@/server/hours";
+import { TopbarTimer } from "@/app/(app)/(modules)/uren/time-ui";
 
-type Props = { children: ReactNode; tools: SidebarTool[]; envLabel: string | null; showDesignLink: boolean; user: ShellUser; preferences: Preferences };
+type Props = { children: ReactNode; tools: SidebarTool[]; envLabel: string | null; showDesignLink: boolean; user: ShellUser; preferences: Preferences; timer?: RunningTimerInfo };
 
 export function AppShell(props: Props) {
   return (
@@ -24,7 +26,7 @@ export function AppShell(props: Props) {
   );
 }
 
-function Shell({ children, tools, envLabel, showDesignLink, user }: Props) {
+function Shell({ children, tools, envLabel, showDesignLink, user, timer = null }: Props) {
   const { sidebarCollapsed } = usePreferences();
   const [mobileOpen, setMobileOpen] = useState(false);
   const pathname = usePathname();
@@ -43,6 +45,7 @@ function Shell({ children, tools, envLabel, showDesignLink, user }: Props) {
           {envLabel && (
             <span className="hidden rounded-full border border-warning/30 bg-warning-soft px-2 py-0.5 text-[11px] font-medium text-warning md:inline">{envLabel}</span>
           )}
+          <TopbarTimer timer={timer} canLog={user.permissions.includes("uren.aanmaken")} />
           <QuickActions permissions={user.permissions} />
           <NotificationCenter />
           <UserMenu showDesignLink={showDesignLink} user={user} />

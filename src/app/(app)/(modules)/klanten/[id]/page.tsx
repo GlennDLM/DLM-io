@@ -13,6 +13,8 @@ import { findClientFor, scopeFor, staffOptions } from "@/server/clients";
 import { TASK_ORDER, TASK_ROW_INCLUDE, taskFormOptions, taskScopeWhere, toTaskRow } from "@/server/tasks";
 import { isoDay, todayAmsterdam } from "@/lib/tasks";
 import { ClientTasks } from "./client-tasks";
+import { timeFormOptions } from "@/server/hours";
+import { LogTimeButton } from "../../uren/time-ui";
 import { projectScopeWhere } from "@/server/projects";
 import { PROJECT_CLOSED, PROJECT_STATUS, formatProjectNumber, projectProgress } from "@/lib/projects";
 import { ClientActions, ContactsPanel, HealthPanel, LocationsPanel, NotesPanel, TeamPanel, WebsitesPanel } from "./client-card";
@@ -166,7 +168,10 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
             {c.email && <a href={`mailto:${c.email}`} className="inline-flex items-center gap-1 hover:text-accent"><Mail className="size-3.5" />{c.email}</a>}
           </span>
         }
-        actions={(canEdit || canDelete) ? <ClientActions values={values} staff={staff} canEdit={canEdit} canDelete={canDelete} canAssign={canAssign} meId={me.id} /> : undefined} />
+        actions={<div className="flex flex-wrap gap-2">
+          {can(me, "uren.aanmaken") && <LogTimeButton options={await timeFormOptions(me)} defaults={{ clientId: c.id }} />}
+          {(canEdit || canDelete) && <ClientActions values={values} staff={staff} canEdit={canEdit} canDelete={canDelete} canAssign={canAssign} meId={me.id} />}
+        </div>} />
       <Tabs items={[
         { key: "overzicht", label: "Overzicht", content: overview },
         { key: "bedrijf", label: "Bedrijfsgegevens", content: company },

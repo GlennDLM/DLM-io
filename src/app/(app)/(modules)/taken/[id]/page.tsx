@@ -15,6 +15,9 @@ import { TASK_ROW_INCLUDE, findTaskFor, taskFormOptions, toTaskRow } from "@/ser
 import { DueLabel, QuickAdd, StatusSelect, TaskRow } from "../task-ui";
 import { Checklist, Comments, Dependencies, TaskActions, Watchers } from "./task-detail";
 import { formatProjectNumber } from "@/lib/projects";
+import { timeFormOptions } from "@/server/hours";
+import { formatHM } from "@/lib/hours";
+import { LogTimeButton, StartTimerButton } from "../../uren/time-ui";
 
 /** Titel alleen binnen het eigen bereik (geen lek via de paginatitel). */
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
@@ -59,6 +62,11 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
   const options = await taskFormOptions(me);
   const today = isoDay(todayAmsterdam());
   const closed = isClosed(t.status);
+  const canLog = can(me, "uren.aanmaken");
+  const [timeOptions, logged] = await Promise.all([
+    canLog ? timeFormOptions(me) : null,
+    db.timeEntry.aggregate({ where: { taskId: id }, _sum: { minutes: true } }),
+  ]);
   const people = await db.user.findMany({ where: { status: { in: ["ACTIVE", "INVITED", "PREPARED"] } }, orderBy: { name: "asc" }, select: { id: true, name: true } });
 
   return (
@@ -74,11 +82,14 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
             {t.recurrence !== "NONE" && <span className="inline-flex items-center gap-1"><Repeat className="size-3.5" />{TASK_RECURRENCE[t.recurrence]}</span>}
           </span>
         }
-        actions={<TaskActions canEdit={canEdit} canDelete={canDelete} options={options} canTake={canEdit && !t.assigneeId}
+        actions={<div className="flex flex-wrap gap-2">
+          {canLog && <StartTimerButton taskId={t.id} />}
+          {timeOptions && <LogTimeButton options={timeOptions} defaults={{ taskId: t.id, description: t.title }} />}
+          <TaskActions canEdit={canEdit} canDelete={canDelete} options={options} canTake={canEdit && !t.assigneeId}
           values={{ id: t.id, title: t.title, description: t.description, priority: t.priority, kind: t.kind, clientId: t.clientId, assigneeId: t.assigneeId,
             dueDate: t.dueDate ? isoDay(t.dueDate) : null, estimateMinutes: t.estimateMinutes, recurrence: t.recurrence, parentId: t.parentId, status: t.status,
             projectId: t.projectId, phaseId: t.phaseId }}
-          parentId={t.parentId} title={t.title} />} />
+          parentId={t.parentId} title={t.title} /></div>} />
 
       <div className="grid gap-5 xl:grid-cols-3">
         <div className="space-y-5 xl:col-span-2">
@@ -110,6 +121,7 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
               <Row label="Soort werk">{TASK_KIND[t.kind]}</Row>
               <Row label="Prioriteit">{TASK_PRIORITY[t.priority].label}</Row>
               <Row label="Geschatte tijd">{t.estimateMinutes ? `${minutesToHours(t.estimateMinutes)} uur` : null}</Row>
+              <Row label="Geregistreerd">{logged._sum.minutes ? <span className={t.estimateMinutes && logged._sum.minutes > t.estimateMinutes ? "font-medium text-danger" : ""}>{formatHM(logged._sum.minutes)} uur{t.estimateMinutes ? ` (${Math.round((logged._sum.minutes / t.estimateMinutes) * 100)}% van de schatting)` : ""}</span> : null}</Row>
               <Row label="Aangemaakt door">{t.createdBy ? `${t.createdBy.name}, ${formatDateTime(t.createdAt)}` : formatDateTime(t.createdAt)}</Row>
               {t.completedAt && <Row label="Afgesloten">{formatDateTime(t.completedAt)}</Row>}
             </dl>

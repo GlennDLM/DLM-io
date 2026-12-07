@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.11.0] – 2026-12-07 – Fase 7: planning, urenregistratie en losse uren
+
+### Toegevoegd
+- Urenregistratie: timer in de bovenbalk en vanuit taak/project/klant, handmatig boeken (1:30, 1,5, 90m …), Mijn uren per dag/week/maand, goedkeuren en afkeuren met reden, geregistreerde uren op taak en project.
+- Losse uren & meerwerk: indienen (met prijsafspraak), inbox voor Arshed met statusflow, info opvragen, goedkeuren (declarabel/niet-declarabel/binnen contract), correcties met historie, afwijzen; medewerkers zien nooit tarieven of bedragen.
+- Facturatievoorbereiding: groeperen per klant en maand, apart per tarief met korting, facturatieverzoeken (F-0001) die uren nooit dubbel laten factureren; gefactureerd/betaald/annuleren.
+- Tarieven: centraal en afwijkend per klant (Instellingen → Tarieven).
+- Agenda: week/maand, persoonlijk/team/bedrijf, afspraken, shoots, verlof en afwezigheid (zonder reden voor collega's), uitnodigingen, deadlines en mijlpalen.
+- Teamplanning: capaciteit per medewerker en vakgebied (contracturen, werkdagen, verlof, geplande en geregistreerde uren, overbezetting).
+- Menu Planning & uren, dashboardwidgets Mijn uren en Losse uren te verwerken, snelle acties Losse uren registreren en Uren boeken, nieuwe meldingen.
+
+### Gewijzigd
+- Bestaande rollen aangevuld (alleen toevoegingen): medewerkers en stagiairs mogen eigen afspraken/verlof aanmaken en eigen uren en losse uren corrigeren.
+
 ## [0.10.0] – 2026-12-03 – Fase 6: projectmanagement
 
 ### Toegevoegd
