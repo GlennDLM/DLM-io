@@ -173,3 +173,7 @@ export function invoiceLines(items: { minutes: number; rateCents: number; discou
   const lines = [...map.values()].map((l) => ({ ...l, cents: lineCents(l.minutes, l.rateCents, l.discountPercent) }));
   return { lines, totalCents: lines.reduce((s, l) => s + l.cents, 0), totalMinutes: lines.reduce((s, l) => s + l.minutes, 0) };
 }
+
+export const INVOICE_REQUEST_STATUS: Record<"OPEN" | "INVOICED" | "PAID" | "CANCELLED", { label: string; tone: "neutral" | "social" | "success" | "content" }> = {
+  OPEN: { label: "Open", tone: "content" }, INVOICED: { label: "Gefactureerd", tone: "social" }, PAID: { label: "Betaald", tone: "success" }, CANCELLED: { label: "Geannuleerd", tone: "neutral" },
+};

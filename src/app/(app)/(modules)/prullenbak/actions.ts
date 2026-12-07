@@ -9,7 +9,7 @@ import { clientIp, guard, UserFacingError } from "@/server/auth/guard";
 import { POLICY } from "@/server/auth/policy";
 import { logClientEvent } from "@/server/clients";
 
-export type TrashKind = "tool" | "client" | "task" | "project" | "lead" | "quote" | "service";
+export type TrashKind = "tool" | "client" | "task" | "project" | "lead" | "quote" | "service" | "contract";
 
 /** Eén plek per soort: ophalen, herstellen en definitief verwijderen. */
 const KINDS = {
@@ -85,6 +85,19 @@ const KINDS = {
     restore: async (id: string) => { await db.service.update({ where: { id }, data: { deletedAt: null } }); },
     // Offerteregels die naar deze dienst verwezen blijven bestaan (met hun eigen omschrijving en prijs).
     purge: async (id: string) => { await db.service.delete({ where: { id } }); },
+  },
+  contract: {
+    label: "Contract", entityType: "contract",
+    find: (id: string) => db.contract.findFirst({ where: { id, deletedAt: { not: null } }, select: { title: true, deletedAt: true } }).then((c) => (c ? { name: c.title, deletedAt: c.deletedAt } : null)),
+    restore: async (id: string, actor: { id: string; name: string }) => {
+      await db.$transaction(async (tx) => {
+        await tx.contract.update({ where: { id }, data: { deletedAt: null } });
+        await tx.contractEvent.create({ data: { contractId: id, type: "restored", summary: "Hersteld uit de prullenbak", actorId: actor.id, actorLabel: actor.name } });
+      });
+    },
+    // Verwijdert regels, deliverables, terugkerend werk, het uitvoeringslog en de historie (cascade).
+    // Facturatieverzoeken, taken en onboardings blijven bestaan, zonder koppeling. Alleen concept- of beëindigde contracten kunnen in de prullenbak.
+    purge: async (id: string) => { await db.contract.delete({ where: { id } }); },
   },
 } as const;
 

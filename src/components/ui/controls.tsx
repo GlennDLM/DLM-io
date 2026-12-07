@@ -65,8 +65,8 @@ export function Switch({ checked, onChange, label, description }: { checked: boo
         {description && <span className="block text-xs text-muted">{description}</span>}
       </span>
       <button type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)}
-        className={cn("relative mt-0.5 h-5 w-9 shrink-0 rounded-full transition-colors", checked ? "bg-accent" : "bg-border-strong")}>
-        <span className={cn("absolute top-0.5 size-4 rounded-full bg-white shadow transition-transform", checked ? "translate-x-[18px]" : "translate-x-0.5")} />
+        className={cn("relative mt-0.5 box-content h-5 w-9 shrink-0 rounded-full border-0 p-0 transition-colors", checked ? "bg-accent" : "bg-border-strong")}>
+        <span className={cn("absolute left-0 top-0.5 size-4 rounded-full bg-white shadow transition-transform", checked ? "translate-x-[18px]" : "translate-x-0.5")} />
       </button>
     </label>
   );

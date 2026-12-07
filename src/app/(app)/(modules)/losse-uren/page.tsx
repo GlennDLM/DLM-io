@@ -34,7 +34,7 @@ export default async function LooseHoursPage({ searchParams }: { searchParams: P
       orderBy: [{ date: "desc" }, { createdAt: "desc" }], take: 500, include,
     }),
     processor ? db.looseHours.groupBy({ by: ["status"], _count: true, _sum: { minutes: true } }) : Promise.resolve([]),
-    processor ? db.invoiceRequest.findMany({ orderBy: { createdAt: "desc" }, take: 50, include: { client: { select: { name: true } }, _count: { select: { looseHours: true } } } }) : Promise.resolve([]),
+    processor ? db.invoiceRequest.findMany({ orderBy: { createdAt: "desc" }, take: 50, include: { client: { select: { name: true } }, contract: { select: { id: true, number: true } }, _count: { select: { looseHours: true, lines: true } } } }) : Promise.resolve([]),
     processor ? db.hourlyRate.findMany({ where: { isActive: true }, orderBy: [{ isDefault: "desc" }, { name: "asc" }] }) : Promise.resolve([]),
     processor ? db.client.findMany({ where: { deletedAt: null }, orderBy: { name: "asc" }, select: { id: true, name: true, rateId: true } }) : Promise.resolve([]),
     can(me, "losse_uren.aanmaken") ? timeFormOptions(me) : null,
@@ -73,7 +73,7 @@ export default async function LooseHoursPage({ searchParams }: { searchParams: P
         stats={processor ? { open: count(LOOSE_OPEN), info: count(["INFO_NEEDED"]), toInvoiceMinutes: toInvoice.reduce((s, l) => s + (l.billableMinutes ?? l.minutes), 0), toInvoiceCents: toInvoice.reduce((s, l) => s + looseValueCents(l), 0), openValueCents: openValue } : null}
         rates={rates.map((r) => ({ value: r.id, label: `${r.name} – € ${(r.cents / 100).toLocaleString("nl-NL", { minimumFractionDigits: 2 })}`, isDefault: r.isDefault }))}
         clients={allClients.map((c) => ({ value: c.id, label: c.name, rateId: c.rateId }))}
-        invoiceRequests={invoiceRequests.map((r) => ({ id: r.id, number: r.number, client: r.client.name, period: r.period, status: r.status, totalCents: r.totalCents, count: r._count.looseHours, createdAt: r.createdAt.toISOString() }))}
+        invoiceRequests={invoiceRequests.map((r) => ({ id: r.id, number: r.number, client: r.client.name, period: r.period, status: r.status, totalCents: r.totalCents, count: r._count.looseHours, lineCount: r._count.lines, contract: r.contract, createdAt: r.createdAt.toISOString() }))}
       />
     </>
   );

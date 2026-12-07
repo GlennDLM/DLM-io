@@ -11,6 +11,7 @@ import { DEFAULT_DEPARTMENTS, DEFAULT_DISCIPLINES } from "../src/lib/organizatio
 import { DEFAULT_TEMPLATES } from "../src/lib/projects";
 import { INTERNAL_TOOLS, internalHref } from "../src/lib/tools";
 import { DEFAULT_STAGES } from "../src/lib/sales";
+import { DEFAULT_TEMPLATES as ONBOARDING_TEMPLATES } from "../src/lib/onboarding";
 const db = new PrismaClient();
 
 async function main() {
@@ -64,6 +65,13 @@ async function main() {
   // Salespipeline (masterplan §8.1): standaardfases alleen als er nog geen enkele fase is, daarna zelf beheerd
   if ((await db.salesStage.count()) === 0) {
     for (const [i, st] of DEFAULT_STAGES.entries()) await db.salesStage.create({ data: { ...st, sortOrder: (i + 1) * 10 } });
+  }
+  // Fase 10: onboardingtemplates (masterplan §20), alleen als er nog geen zijn
+  if ((await db.onboardingTemplate.count()) === 0) {
+    for (const [i, t] of ONBOARDING_TEMPLATES.entries()) {
+      await db.onboardingTemplate.create({ data: { name: t.name, description: t.description, sortOrder: (i + 1) * 10,
+        items: { create: t.items.map((it, n) => ({ title: it.title, category: it.category, kind: it.kind, instructions: it.instructions, link: it.link ?? null, required: it.required ?? true, blocksProject: it.blocksProject ?? false, sortOrder: n })) } } });
+    }
   }
   console.log("Seed voltooid.");
 }

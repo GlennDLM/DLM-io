@@ -162,6 +162,8 @@ export const NOTIFICATION_TYPES = {
   "sales.followup": "Opvolging van een lead of offerte staat gepland",
   "quote.review": "Offerte wacht op jouw goedkeuring",
   "quote.status": "Offerte goedgekeurd, bekeken, geaccepteerd of afgewezen",
+  "contract.signal": "Contract kan binnenkort worden opgezegd of loopt af",
+  "onboarding.delivered": "Klant heeft onboardinginformatie aangeleverd",
 } as const;
 export type NotificationType = keyof typeof NOTIFICATION_TYPES;
 /** Standaard per e-mail: toewijzingen, vermeldingen en verlopen deadlines. */
@@ -170,4 +172,5 @@ export const EMAIL_DEFAULTS: Record<NotificationType, boolean> = {
   "project.member": true, "project.delivery": true,
   "hours.rejected": true, "loose.submitted": true, "loose.status": true, "calendar.invite": false, "transfer.downloaded": false,
   "sales.assigned": true, "sales.followup": false, "quote.review": true, "quote.status": true,
+  "contract.signal": true, "onboarding.delivered": false,
 };

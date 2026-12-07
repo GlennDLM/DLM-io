@@ -18,27 +18,29 @@ datasource db {
 
 /// Algemene bedrijfsinstellingen. Precies één rij (id = "default").
 model CompanySettings {
-  id                 String   @id @default("default")
-  companyName        String   @map("company_name")
-  legalName          String?  @map("legal_name")
-  kvkNumber          String?  @map("kvk_number")
-  vatNumber          String?  @map("vat_number")
-  email              String?
-  phone              String?
-  website            String?
-  addressLine        String?  @map("address_line")
-  postalCode         String?  @map("postal_code")
-  city               String?
-  defaultVatRate     Int      @default(21) @map("default_vat_rate") // procent
-  defaultWeeklyHours Int      @default(40) @map("default_weekly_hours")
-  iban               String?
-  quoteValidityDays  Int      @default(30) @map("quote_validity_days")
-  paymentTermDays    Int      @default(14) @map("payment_term_days")
-  quoteIntro         String?  @map("quote_intro")
-  quoteTerms         String?  @map("quote_terms") // algemene voorwaarden op offertes
-  quoteFollowUpDays  Int      @default(7) @map("quote_follow_up_days")
-  createdAt          DateTime @default(now()) @map("created_at")
-  updatedAt          DateTime @updatedAt @map("updated_at")
+  id                   String   @id @default("default")
+  companyName          String   @map("company_name")
+  legalName            String?  @map("legal_name")
+  kvkNumber            String?  @map("kvk_number")
+  vatNumber            String?  @map("vat_number")
+  email                String?
+  phone                String?
+  website              String?
+  addressLine          String?  @map("address_line")
+  postalCode           String?  @map("postal_code")
+  city                 String?
+  defaultVatRate       Int      @default(21) @map("default_vat_rate") // procent
+  defaultWeeklyHours   Int      @default(40) @map("default_weekly_hours")
+  iban                 String?
+  quoteValidityDays    Int      @default(30) @map("quote_validity_days")
+  paymentTermDays      Int      @default(14) @map("payment_term_days")
+  quoteIntro           String?  @map("quote_intro")
+  quoteTerms           String?  @map("quote_terms") // algemene voorwaarden op offertes
+  quoteFollowUpDays    Int      @default(7) @map("quote_follow_up_days")
+  createdAt            DateTime @default(now()) @map("created_at")
+  updatedAt            DateTime @updatedAt @map("updated_at")
+  contractReminderDays Int      @default(60) @map("contract_reminder_days") // signalering vóór opzeg-/einddatum
+  onboardingIntro      String?  @map("onboarding_intro")
 
   @@map("company_settings")
 }
@@ -130,40 +132,43 @@ model User {
   roles               UserRole[]
   sessions            Session[]
   tokens              AuthToken[]
-  department          Department?        @relation(fields: [departmentId], references: [id], onDelete: SetNull)
-  supervisor          User?              @relation("Supervisor", fields: [supervisorId], references: [id], onDelete: SetNull)
-  supervisees         User[]             @relation("Supervisor")
+  department          Department?             @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  supervisor          User?                   @relation("Supervisor", fields: [supervisorId], references: [id], onDelete: SetNull)
+  supervisees         User[]                  @relation("Supervisor")
   disciplines         UserDiscipline[]
-  managedClients      Client[]           @relation("ClientAccountManager")
-  healthUpdates       Client[]           @relation("ClientHealthUpdatedBy")
-  createdClients      Client[]           @relation("ClientCreatedBy")
+  managedClients      Client[]                @relation("ClientAccountManager")
+  healthUpdates       Client[]                @relation("ClientHealthUpdatedBy")
+  createdClients      Client[]                @relation("ClientCreatedBy")
   clientMemberships   ClientMember[]
-  clientNotes         ClientNote[]       @relation("ClientNoteAuthor")
-  assignedTasks       Task[]             @relation("TaskAssignee")
-  createdTasks        Task[]             @relation("TaskCreatedBy")
+  clientNotes         ClientNote[]            @relation("ClientNoteAuthor")
+  assignedTasks       Task[]                  @relation("TaskAssignee")
+  createdTasks        Task[]                  @relation("TaskCreatedBy")
   watchedTasks        TaskWatcher[]
-  taskComments        TaskComment[]      @relation("TaskCommentAuthor")
-  notifications       Notification[]     @relation("NotificationUser")
-  causedNotifications Notification[]     @relation("NotificationActor")
-  ledProjects         Project[]          @relation("ProjectLead")
-  createdProjects     Project[]          @relation("ProjectCreatedBy")
+  taskComments        TaskComment[]           @relation("TaskCommentAuthor")
+  notifications       Notification[]          @relation("NotificationUser")
+  causedNotifications Notification[]          @relation("NotificationActor")
+  ledProjects         Project[]               @relation("ProjectLead")
+  createdProjects     Project[]               @relation("ProjectCreatedBy")
   projectMemberships  ProjectMember[]
-  calendarEvents      CalendarEvent[]    @relation("CalendarOwner")
+  calendarEvents      CalendarEvent[]         @relation("CalendarOwner")
   calendarInvites     CalendarAttendee[]
-  timeEntries         TimeEntry[]        @relation("TimeEntryUser")
-  reviewedTimeEntries TimeEntry[]        @relation("TimeEntryReviewer")
+  timeEntries         TimeEntry[]             @relation("TimeEntryUser")
+  reviewedTimeEntries TimeEntry[]             @relation("TimeEntryReviewer")
   runningTimer        RunningTimer?
-  looseHours          LooseHours[]       @relation("LooseHoursUser")
-  invoiceRequests     InvoiceRequest[]   @relation("InvoiceRequestCreatedBy")
+  looseHours          LooseHours[]            @relation("LooseHoursUser")
+  invoiceRequests     InvoiceRequest[]        @relation("InvoiceRequestCreatedBy")
   toolFavorites       ToolFavorite[]
-  transfers           Transfer[]         @relation("TransferSender")
-  leadsOwned          Lead[]             @relation("LeadOwner")
-  leadsCreated        Lead[]             @relation("LeadCreatedBy")
-  leadActivities      LeadActivity[]     @relation("LeadActivityAuthor")
-  quotesOwned         Quote[]            @relation("QuoteOwner")
-  quotesApproved      Quote[]            @relation("QuoteApprovedBy")
-  quotesCreated       Quote[]            @relation("QuoteCreatedBy")
-  quoteEvents         QuoteEvent[]       @relation("QuoteEventActor")
+  transfers           Transfer[]              @relation("TransferSender")
+  leadsOwned          Lead[]                  @relation("LeadOwner")
+  leadsCreated        Lead[]                  @relation("LeadCreatedBy")
+  leadActivities      LeadActivity[]          @relation("LeadActivityAuthor")
+  quotesOwned         Quote[]                 @relation("QuoteOwner")
+  quotesApproved      Quote[]                 @relation("QuoteApprovedBy")
+  quotesCreated       Quote[]                 @relation("QuoteCreatedBy")
+  quoteEvents         QuoteEvent[]            @relation("QuoteEventActor")
+  contractsOwned      Contract[]              @relation("ContractOwner")
+  contractTasks       ContractRecurringTask[] @relation("ContractTaskAssignee")
+  onboardingsOwned    Onboarding[]            @relation("OnboardingOwner")
 
   @@index([status])
   @@index([departmentId])
@@ -358,6 +363,8 @@ model Client {
   leads           Lead[]
   quotes          Quote[]
   rate            HourlyRate?      @relation(fields: [rateId], references: [id], onDelete: SetNull)
+  contracts       Contract[]
+  onboardings     Onboarding[]
 
   @@index([deletedAt, status])
   @@index([accountManagerId])
@@ -751,6 +758,7 @@ model Project {
   timeEntries    TimeEntry[]
   looseHours     LooseHours[]
   transfers      Transfer[]
+  onboardings    Onboarding[]
 
   @@index([deletedAt, status])
   @@index([clientId])
@@ -1078,6 +1086,9 @@ model InvoiceRequest {
   client      Client               @relation(fields: [clientId], references: [id], onDelete: Restrict)
   createdBy   User?                @relation("InvoiceRequestCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   looseHours  LooseHours[]
+  contractId  String?              @map("contract_id")
+  contract    Contract?            @relation(fields: [contractId], references: [id], onDelete: SetNull)
+  lines       InvoiceRequestLine[]
 
   @@index([status])
   @@index([clientId])
@@ -1188,28 +1199,31 @@ enum BillingInterval {
 
 /// Diensten- en productenbibliotheek (masterplan §9). Basis voor offertes en later contracten en facturatie.
 model Service {
-  id                String           @id @default(cuid())
-  name              String
-  category          String
-  description       String?
-  unit              String           @default("stuk") // stuk, uur, maand, pagina …
-  priceCents        Int              @map("price_cents") // verkoopprijs per eenheid, excl. btw
-  costCents         Int?             @map("cost_cents") // inkoopprijs (gevoelig)
-  vatRate           Int              @default(21) @map("vat_rate")
-  estimatedMinutes  Int?             @map("estimated_minutes")
-  interval          BillingInterval  @default(ONCE)
-  tiers             Json? // staffels: [{ fromQty, priceCents }]
-  disciplineId      String?          @map("discipline_id")
-  projectTemplateId String?          @map("project_template_id")
-  terms             String? // voorwaarden die bij deze dienst horen
-  isActive          Boolean          @default(true) @map("is_active")
-  sortOrder         Int              @default(100) @map("sort_order")
-  createdAt         DateTime         @default(now()) @map("created_at")
-  updatedAt         DateTime         @updatedAt @map("updated_at")
-  deletedAt         DateTime?        @map("deleted_at")
-  discipline        Discipline?      @relation(fields: [disciplineId], references: [id], onDelete: SetNull)
-  projectTemplate   ProjectTemplate? @relation(fields: [projectTemplateId], references: [id], onDelete: SetNull)
-  quoteLines        QuoteLine[]
+  id                   String              @id @default(cuid())
+  name                 String
+  category             String
+  description          String?
+  unit                 String              @default("stuk") // stuk, uur, maand, pagina …
+  priceCents           Int                 @map("price_cents") // verkoopprijs per eenheid, excl. btw
+  costCents            Int?                @map("cost_cents") // inkoopprijs (gevoelig)
+  vatRate              Int                 @default(21) @map("vat_rate")
+  estimatedMinutes     Int?                @map("estimated_minutes")
+  interval             BillingInterval     @default(ONCE)
+  tiers                Json? // staffels: [{ fromQty, priceCents }]
+  disciplineId         String?             @map("discipline_id")
+  projectTemplateId    String?             @map("project_template_id")
+  terms                String? // voorwaarden die bij deze dienst horen
+  isActive             Boolean             @default(true) @map("is_active")
+  sortOrder            Int                 @default(100) @map("sort_order")
+  createdAt            DateTime            @default(now()) @map("created_at")
+  updatedAt            DateTime            @updatedAt @map("updated_at")
+  deletedAt            DateTime?           @map("deleted_at")
+  discipline           Discipline?         @relation(fields: [disciplineId], references: [id], onDelete: SetNull)
+  projectTemplate      ProjectTemplate?    @relation(fields: [projectTemplateId], references: [id], onDelete: SetNull)
+  quoteLines           QuoteLine[]
+  onboardingTemplateId String?             @map("onboarding_template_id")
+  onboardingTemplate   OnboardingTemplate? @relation(fields: [onboardingTemplateId], references: [id], onDelete: SetNull)
+  contractLines        ContractLine[]
 
   @@index([deletedAt, isActive])
   @@map("services")
@@ -1362,6 +1376,8 @@ model Quote {
   versions          QuoteVersion[] @relation("QuoteVersions")
   acceptedVersion   QuoteVersion?  @relation("QuoteAcceptedVersion", fields: [acceptedVersionId], references: [id], onDelete: SetNull)
   events            QuoteEvent[]
+  contract          Contract?
+  onboarding        Onboarding?
 
   @@index([deletedAt, status])
   @@index([clientId])
@@ -1421,4 +1437,304 @@ model QuoteEvent {
 
   @@index([quoteId, at])
   @@map("quote_events")
+}
+
+// ───────────────────────── Fase 10: contracten en klantonboarding ─────────────────────────
+
+enum ContractStatus {
+  DRAFT // Concept
+  ACTIVE // Lopend
+  NOTICE_GIVEN // Opgezegd (loopt tot de einddatum van de opzegging)
+  ENDED // Beëindigd
+}
+
+/// Contract of abonnement van een klant (masterplan §11).
+model Contract {
+  id                   String                  @id @default(cuid())
+  number               Int                     @unique @default(autoincrement()) // C-0001
+  title                String
+  clientId             String                  @map("client_id")
+  quoteId              String?                 @unique @map("quote_id") // overgedragen vanuit deze offerte
+  status               ContractStatus          @default(DRAFT)
+  startDate            DateTime                @map("start_date") @db.Date
+  endDate              DateTime?               @map("end_date") @db.Date // leeg = onbepaalde tijd
+  noticeMonths         Int                     @default(1) @map("notice_months") // opzegtermijn
+  autoRenew            Boolean                 @default(true) @map("auto_renew")
+  renewalMonths        Int?                    @map("renewal_months") // verlengingsperiode, standaard 12
+  ownerId              String?                 @map("owner_id")
+  includedHoursMonthly Decimal?                @map("included_hours_monthly") @db.Decimal(7, 2)
+  includedWork         String?                 @map("included_work")
+  extraRateCents       Int?                    @map("extra_rate_cents") // meerwerktarief per uur
+  billingDay           Int                     @default(1) @map("billing_day") // dag van de maand voor facturatieverzoeken
+  autoInvoice          Boolean                 @default(true) @map("auto_invoice")
+  notes                String?
+  noticeGivenAt        DateTime?               @map("notice_given_at") @db.Date
+  noticeEffectiveAt    DateTime?               @map("notice_effective_at") @db.Date
+  noticeBy             String?                 @map("notice_by") // klant of De Leo Media
+  noticeReason         String?                 @map("notice_reason")
+  endedAt              DateTime?               @map("ended_at")
+  createdById          String?                 @map("created_by_id")
+  createdAt            DateTime                @default(now()) @map("created_at")
+  updatedAt            DateTime                @updatedAt @map("updated_at")
+  deletedAt            DateTime?               @map("deleted_at")
+  client               Client                  @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  quote                Quote?                  @relation(fields: [quoteId], references: [id], onDelete: SetNull)
+  owner                User?                   @relation("ContractOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  lines                ContractLine[]
+  deliverables         ContractDeliverable[]
+  recurringTasks       ContractRecurringTask[]
+  runs                 ContractRun[]
+  events               ContractEvent[]
+  files                StoredFile[]
+  invoiceRequests      InvoiceRequest[]
+  onboardings          Onboarding[]
+
+  @@index([clientId])
+  @@index([status, deletedAt])
+  @@map("contracts")
+}
+
+/// Afgenomen dienst met bedrag en frequentie.
+model ContractLine {
+  id              String          @id @default(cuid())
+  contractId      String          @map("contract_id")
+  serviceId       String?         @map("service_id")
+  description     String
+  quantity        Decimal         @default(1) @db.Decimal(10, 2)
+  unit            String          @default("stuk")
+  unitPriceCents  Int             @map("unit_price_cents")
+  discountPercent Int?            @map("discount_percent")
+  vatRate         Int             @default(21) @map("vat_rate")
+  interval        BillingInterval @default(MONTHLY)
+  sortOrder       Int             @default(0) @map("sort_order")
+  contract        Contract        @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  service         Service?        @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+
+  @@index([contractId])
+  @@map("contract_lines")
+}
+
+/// Afgesproken aantallen deliverables (bijv. 12 posts per maand).
+model ContractDeliverable {
+  id         String          @id @default(cuid())
+  contractId String          @map("contract_id")
+  name       String
+  quantity   Int
+  period     BillingInterval @default(MONTHLY) // ONCE = totaal over de looptijd
+  sortOrder  Int             @default(0) @map("sort_order")
+  contract   Contract        @relation(fields: [contractId], references: [id], onDelete: Cascade)
+
+  @@index([contractId])
+  @@map("contract_deliverables")
+}
+
+/// Terugkerend werk: wordt per periode als taak aangemaakt.
+model ContractRecurringTask {
+  id           String          @id @default(cuid())
+  contractId   String          @map("contract_id")
+  title        String
+  description  String?
+  assigneeId   String?         @map("assignee_id")
+  interval     BillingInterval @default(MONTHLY) // MONTHLY, QUARTERLY of YEARLY
+  dayOfMonth   Int             @default(1) @map("day_of_month") // deadline binnen de periode
+  estimateMins Int?            @map("estimate_mins")
+  isActive     Boolean         @default(true) @map("is_active")
+  sortOrder    Int             @default(0) @map("sort_order")
+  contract     Contract        @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  assignee     User?           @relation("ContractTaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+
+  @@index([contractId])
+  @@map("contract_recurring_tasks")
+}
+
+/// Log van automatische uitvoeringen; de unieke sleutel voorkomt dubbele taken, facturatieverzoeken en verlengingstaken.
+model ContractRun {
+  id         String   @id @default(cuid())
+  contractId String   @map("contract_id")
+  kind       String // task | invoice | renewal | renew | end
+  refKey     String   @map("ref_key") // bijv. id van het terugkerende werk, of "all"
+  period     String // "2026-12" of een datum
+  resultId   String?  @map("result_id") // aangemaakte taak of facturatieverzoek
+  summary    String
+  createdAt  DateTime @default(now()) @map("created_at")
+  contract   Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+
+  @@unique([contractId, kind, refKey, period])
+  @@index([contractId, createdAt])
+  @@map("contract_runs")
+}
+
+model ContractEvent {
+  id         String   @id @default(cuid())
+  contractId String   @map("contract_id")
+  type       String
+  summary    String
+  actorId    String?  @map("actor_id")
+  actorLabel String   @map("actor_label")
+  occurredAt DateTime @default(now()) @map("occurred_at")
+  contract   Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+
+  @@index([contractId, occurredAt])
+  @@map("contract_events")
+}
+
+/// Opgeslagen bestand (S3/R2 of lokaal): ondertekende contractdocumenten en aangeleverde onboardingbestanden.
+model StoredFile {
+  id               String          @id @default(cuid())
+  storageKey       String          @unique @map("storage_key")
+  name             String
+  size             BigInt
+  contentType      String          @map("content_type")
+  uploadedAt       DateTime?       @map("uploaded_at") // gezet na controle; leeg = upload niet afgerond
+  uploadedById     String?         @map("uploaded_by_id")
+  uploadedByLabel  String          @map("uploaded_by_label")
+  contractId       String?         @map("contract_id")
+  onboardingItemId String?         @map("onboarding_item_id")
+  createdAt        DateTime        @default(now()) @map("created_at")
+  deletedAt        DateTime?       @map("deleted_at")
+  contract         Contract?       @relation(fields: [contractId], references: [id], onDelete: SetNull)
+  onboardingItem   OnboardingItem? @relation(fields: [onboardingItemId], references: [id], onDelete: SetNull)
+
+  @@index([contractId])
+  @@index([onboardingItemId])
+  @@map("stored_files")
+}
+
+/// Regel op een facturatieverzoek (contractbedragen; losse uren blijven via loose_hours gekoppeld).
+model InvoiceRequestLine {
+  id               String         @id @default(cuid())
+  invoiceRequestId String         @map("invoice_request_id")
+  description      String
+  quantity         Decimal        @default(1) @db.Decimal(10, 2)
+  unitPriceCents   Int            @map("unit_price_cents")
+  amountCents      Int            @map("amount_cents")
+  vatRate          Int            @default(21) @map("vat_rate")
+  sortOrder        Int            @default(0) @map("sort_order")
+  invoiceRequest   InvoiceRequest @relation(fields: [invoiceRequestId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceRequestId])
+  @@map("invoice_request_lines")
+}
+
+enum OnboardingItemKind {
+  INFO // informatie aanleveren (tekst)
+  UPLOAD // bestanden aanleveren
+  ACCESS // toegang verlenen
+  QUESTION // intakevraag
+}
+
+enum OnboardingItemStatus {
+  OPEN // nog niet aangevraagd
+  REQUESTED // aangevraagd bij de klant
+  DELIVERED // aangeleverd, te controleren
+  APPROVED // gecontroleerd en goedgekeurd
+  REJECTED // afgekeurd (opnieuw aanleveren)
+  NOT_NEEDED // niet van toepassing
+}
+
+enum OnboardingStatus {
+  OPEN
+  COMPLETED
+  CANCELLED
+}
+
+/// Onboardingtemplate: welke onderdelen bij een dienst horen (masterplan §20).
+model OnboardingTemplate {
+  id          String                   @id @default(cuid())
+  name        String                   @unique
+  description String?
+  isActive    Boolean                  @default(true) @map("is_active")
+  sortOrder   Int                      @default(100) @map("sort_order")
+  createdAt   DateTime                 @default(now()) @map("created_at")
+  updatedAt   DateTime                 @updatedAt @map("updated_at")
+  items       OnboardingTemplateItem[]
+  services    Service[]
+
+  @@map("onboarding_templates")
+}
+
+model OnboardingTemplateItem {
+  id            String             @id @default(cuid())
+  templateId    String             @map("template_id")
+  title         String
+  category      String
+  kind          OnboardingItemKind @default(INFO)
+  instructions  String?
+  link          String?
+  required      Boolean            @default(true)
+  blocksProject Boolean            @default(false) @map("blocks_project")
+  sortOrder     Int                @default(0) @map("sort_order")
+  template      OnboardingTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+
+  @@index([templateId])
+  @@map("onboarding_template_items")
+}
+
+/// Onboardingtraject van een klant, met een persoonlijke link voor de klant.
+model Onboarding {
+  id          String            @id @default(cuid())
+  title       String
+  clientId    String            @map("client_id")
+  contractId  String?           @map("contract_id")
+  projectId   String?           @map("project_id")
+  quoteId     String?           @unique @map("quote_id")
+  status      OnboardingStatus  @default(OPEN)
+  token       String            @unique
+  intro       String?
+  dueDate     DateTime?         @map("due_date") @db.Date
+  ownerId     String?           @map("owner_id")
+  createdById String?           @map("created_by_id")
+  completedAt DateTime?         @map("completed_at")
+  createdAt   DateTime          @default(now()) @map("created_at")
+  updatedAt   DateTime          @updatedAt @map("updated_at")
+  deletedAt   DateTime?         @map("deleted_at")
+  client      Client            @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  contract    Contract?         @relation(fields: [contractId], references: [id], onDelete: SetNull)
+  project     Project?          @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  quote       Quote?            @relation(fields: [quoteId], references: [id], onDelete: SetNull)
+  owner       User?             @relation("OnboardingOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  items       OnboardingItem[]
+  events      OnboardingEvent[]
+
+  @@index([clientId])
+  @@index([projectId])
+  @@index([status, deletedAt])
+  @@map("onboardings")
+}
+
+model OnboardingItem {
+  id            String               @id @default(cuid())
+  onboardingId  String               @map("onboarding_id")
+  title         String
+  category      String
+  kind          OnboardingItemKind   @default(INFO)
+  instructions  String?
+  link          String?
+  required      Boolean              @default(true)
+  blocksProject Boolean              @default(false) @map("blocks_project")
+  status        OnboardingItemStatus @default(REQUESTED)
+  answer        String? // antwoord of toelichting van de klant (nooit wachtwoorden)
+  reviewNote    String?              @map("review_note") // reden van afkeuren
+  deliveredAt   DateTime?            @map("delivered_at")
+  reviewedById  String?              @map("reviewed_by_id")
+  reviewedAt    DateTime?            @map("reviewed_at")
+  sortOrder     Int                  @default(0) @map("sort_order")
+  onboarding    Onboarding           @relation(fields: [onboardingId], references: [id], onDelete: Cascade)
+  files         StoredFile[]
+
+  @@index([onboardingId])
+  @@map("onboarding_items")
+}
+
+model OnboardingEvent {
+  id           String     @id @default(cuid())
+  onboardingId String     @map("onboarding_id")
+  summary      String
+  actorId      String?    @map("actor_id")
+  actorLabel   String     @map("actor_label")
+  occurredAt   DateTime   @default(now()) @map("occurred_at")
+  onboarding   Onboarding @relation(fields: [onboardingId], references: [id], onDelete: Cascade)
+
+  @@index([onboardingId, occurredAt])
+  @@map("onboarding_events")
 }

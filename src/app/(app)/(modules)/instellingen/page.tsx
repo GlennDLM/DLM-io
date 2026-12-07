@@ -45,7 +45,7 @@ export default async function SettingsPage() {
           <CardBody><CompanyForm settings={settings} readOnly={!canEdit} /></CardBody>
         </Card>
         <Card id="offertes" className="scroll-mt-20">
-          <CardHeader title="Offertes" description="Standaarden voor nieuwe offertes. Bestaande offertes veranderen niet mee." />
+          <CardHeader title="Offertes en contracten" description="Standaarden voor nieuwe offertes, contractsignalen en de intake. Bestaande offertes veranderen niet mee." />
           <CardBody><QuoteSettingsForm settings={settings} readOnly={!canEdit} /></CardBody>
         </Card>
         </div>

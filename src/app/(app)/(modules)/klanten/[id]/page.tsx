@@ -22,6 +22,8 @@ import { listQuotes } from "@/server/quotes";
 import { QUOTE_STATUS, leadCode, quoteCode } from "@/lib/sales";
 import { formatCents } from "@/lib/format";
 import { NewLeadButton } from "../../sales/lead-form";
+import { listContracts } from "@/server/contracts";
+import { CONTRACT_STATUS, contractCode } from "@/lib/contracts";
 import { ClientActions, ContactsPanel, HealthPanel, LocationsPanel, NotesPanel, TeamPanel, WebsitesPanel } from "./client-card";
 
 /** Titel alleen binnen het eigen bereik (anders zou de klantnaam via de paginatitel uitlekken). */
@@ -95,6 +97,7 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
     canQuotes ? listQuotes(me, { clientId: id }) : Promise.resolve(null),
     can(me, "sales.aanmaken") ? leadFormOptions(me) : Promise.resolve(null),
   ]);
+  const clientContracts = can(me, "contracten.bekijken") ? await listContracts(me, { clientId: id, status: "alle" }) : null;
   const lastContact = c.notes.filter((n) => NOTE_TYPES[n.type].contact).sort((a, b) => b.occurredAt.getTime() - a.occurredAt.getTime())[0] ?? null;
   const primary = c.contacts.find((x) => x.isPrimary) ?? null;
   const signals = healthSignals({ status: c.status, lastContactAt: lastContact?.occurredAt ?? null, hasPrimaryContact: !!primary, hasAccountManager: !!c.accountManagerId });
@@ -241,6 +244,23 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
               )}
             </Card>}
           </div>
+        ) }] : []),
+        ...(clientContracts ? [{ key: "contracten", label: "Contracten", count: clientContracts.filter((x) => x.status === "ACTIVE" || x.status === "NOTICE_GIVEN").length, content: (
+          <Card>
+            <CardHeader title="Contracten" description="Lopende en afgelopen contracten en abonnementen (bedragen excl. btw)."
+              actions={can(me, "contracten.aanmaken") ? <Link href={`/sales/contracten/nieuw?klant=${c.id}`} className="text-[13px] text-accent hover:underline">Contract toevoegen</Link> : undefined} />
+            {clientContracts.length === 0 ? <p className="px-5 pb-5 text-sm text-muted">Nog geen contracten.</p> : (
+              <ul className="divide-y divide-border border-t border-border" aria-label="Contracten bij deze klant">
+                {clientContracts.map((x) => (
+                  <li key={x.id}><Link href={`/sales/contracten/${x.id}`} className="flex items-center gap-3 px-5 py-3 hover:bg-surface-2/60">
+                    <span className="min-w-0 flex-1"><span className="block text-[13.5px] font-medium">{x.title}</span><span className="block text-xs text-muted">{contractCode(x.number)} · {formatDate(x.startDate)} – {x.noticeEffectiveAt ? formatDate(x.noticeEffectiveAt) : x.endDate ? formatDate(x.endDate) : "onbepaalde tijd"}{x.signal ? ` · ${x.signal.kind === "notice" ? "opzeggen uiterlijk" : "loopt af"} ${formatDate(x.signal.date)}` : ""}</span></span>
+                    {x.monthlyCents > 0 && <span className="tabular text-xs text-muted">{formatCents(x.monthlyCents)} p/m</span>}
+                    <Badge tone={CONTRACT_STATUS[x.status].tone}>{CONTRACT_STATUS[x.status].label}</Badge>
+                  </Link></li>
+                ))}
+              </ul>
+            )}
+          </Card>
         ) }] : []),
         { key: "communicatie", label: "Communicatie", count: notes.length, content: <NotesPanel clientId={c.id} canEdit={canEdit} canDeleteAny={canDelete} meId={me.id} notes={notes} contacts={contacts.map((x) => ({ id: x.id, name: `${x.firstName} ${x.lastName}`.trim() }))} /> },
         { key: "historie", label: "Historie", content: <Card><CardHeader title="Klantlogboek" description="Alle belangrijke gebeurtenissen, nieuwste eerst." /><EventList events={c.events} /></Card> },

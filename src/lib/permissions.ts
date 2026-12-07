@@ -46,6 +46,7 @@ export const PERMISSION_MODULES: ModuleDef[] = [
   { key: "offertes", label: "Offertes", group: "Commercieel", actions: [...ALL, "goedkeuren"], scoped: true },
   { key: "diensten", label: "Diensten & producten", group: "Commercieel", actions: ["bekijken", "aanmaken", "bewerken", "verwijderen"], scoped: false },
   { key: "contracten", label: "Contracten", group: "Commercieel", actions: [...ALL, "goedkeuren"], scoped: true },
+  { key: "onboarding", label: "Klantonboarding", group: "Commercieel", actions: ["bekijken", "aanmaken", "bewerken", "verwijderen"], scoped: true },
   { key: "projecten", label: "Projecten", group: "Uitvoering", actions: [...ALL, "toewijzen", "goedkeuren"], scoped: true },
   { key: "taken", label: "Taken", group: "Uitvoering", actions: [...ALL, "toewijzen", "goedkeuren"], scoped: true },
   { key: "planning", label: "Planning", group: "Uitvoering", actions: ["bekijken", "aanmaken", "bewerken", "verwijderen"], scoped: true },
@@ -124,7 +125,7 @@ export type RoleDef = {
   permissions: { permission: string; scope: string }[];
 };
 
-const OPERATIONEEL = ["klanten", "sales", "offertes", "diensten", "contracten", "projecten", "taken", "planning", "uren", "losse_uren", "rapportages"];
+const OPERATIONEEL = ["klanten", "sales", "offertes", "diensten", "contracten", "onboarding", "projecten", "taken", "planning", "uren", "losse_uren", "rapportages"];
 
 export const SUPER_ADMIN_KEY = "super_admin";
 
@@ -170,6 +171,7 @@ export const DEFAULT_ROLES: RoleDef[] = [
       projecten: { actions: "*", scope: "toegewezen" }, taken: { actions: "*", scope: "toegewezen" },
       planning: { actions: ["bekijken", "bewerken"], scope: "toegewezen" }, uren: { actions: ["bekijken", "goedkeuren"], scope: "toegewezen" },
       projectbudgetten: { actions: "*", scope: "toegewezen" }, klanten: { actions: ["bekijken"], scope: "toegewezen" },
+      onboarding: { actions: ["bekijken"], scope: "toegewezen" },
     }),
   },
   {
@@ -181,6 +183,7 @@ export const DEFAULT_ROLES: RoleDef[] = [
       uren: { actions: ["bekijken", "aanmaken", "bewerken", "verwijderen"], scope: "eigen" }, losse_uren: { actions: ["bekijken", "aanmaken", "bewerken"], scope: "eigen" },
       rapportages: { actions: ["bekijken", "bewerken"], scope: "toegewezen" }, tools: { actions: ["bekijken"] },
       sales: { actions: ["bekijken", "aanmaken", "bewerken"], scope: "eigen" }, diensten: { actions: ["bekijken"] },
+      onboarding: { actions: ["bekijken", "bewerken"], scope: "toegewezen" },
       transfers: { actions: ["bekijken", "aanmaken", "verwijderen"], scope: "eigen" },
     }),
   },

@@ -44,4 +44,7 @@ export const quoteSettingsSchema = z.object({
   quoteFollowUpDays: z.coerce.number().int("Hele dagen").min(1, "Minimaal 1 dag").max(90, "Maximaal 90 dagen"),
   quoteIntro: optional(3000),
   quoteTerms: optional(10000),
+  // Fase 10: contracten en onboarding
+  contractReminderDays: z.coerce.number().int("Hele dagen").min(7, "Minimaal 7 dagen").max(365, "Maximaal 365 dagen"),
+  onboardingIntro: optional(3000),
 });

@@ -37,7 +37,7 @@ export async function updateCompanySettings(_prev: ActionResult, formData: FormD
   });
 }
 
-const QUOTE_KEYS = ["iban", "quoteValidityDays", "paymentTermDays", "quoteFollowUpDays", "quoteIntro", "quoteTerms"] as const;
+const QUOTE_KEYS = ["iban", "quoteValidityDays", "paymentTermDays", "quoteFollowUpDays", "quoteIntro", "quoteTerms", "contractReminderDays", "onboardingIntro"] as const;
 
 /** Offertestandaarden: IBAN, geldigheid, betaaltermijn, opvolging, standaardtekst en voorwaarden. */
 export async function updateQuoteSettings(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
@@ -51,11 +51,11 @@ export async function updateQuoteSettings(_prev: ActionResult, formData: FormDat
     await tx.companySettings.upsert({ where: { id: "default" }, update: data, create: { id: "default", companyName: "De Leo Media", ...data } });
     const changes = diff(before as Record<string, unknown> | null, data, [...QUOTE_KEYS]);
     if (Object.keys(changes).length) {
-      await writeAudit({ action: "settings.update", entityType: "company_settings", entityId: "default", summary: `Offertestandaarden gewijzigd (${Object.keys(changes).length} velden)`, changes, actor: user }, tx);
+      await writeAudit({ action: "settings.update", entityType: "company_settings", entityId: "default", summary: `Offerte- en contractstandaarden gewijzigd (${Object.keys(changes).length} velden)`, changes, actor: user }, tx);
     }
   });
   revalidatePath("/instellingen");
-  return { ok: true, message: "Offertestandaarden opgeslagen." };
+  return { ok: true, message: "Standaarden opgeslagen." };
   });
 }
 

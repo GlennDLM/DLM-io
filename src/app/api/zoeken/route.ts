@@ -9,6 +9,8 @@ import { formatProjectNumber, parseProjectNumber } from "@/lib/projects";
 import { leadCode, quoteCode } from "@/lib/sales";
 import { leadScopeWhere } from "@/server/sales";
 import { quoteScopeWhere } from "@/server/quotes";
+import { contractScopeWhere } from "@/server/contracts";
+import { contractCode } from "@/lib/contracts";
 
 /** Server-side zoeken voor Ctrl+K: alleen gegevens binnen de eigen rechten. */
 export async function GET(req: Request) {
@@ -32,19 +34,23 @@ export async function GET(req: Request) {
   }) : [];
   const projectResults = projects.map((p) => ({ id: `project-${p.id}`, kind: "project", label: p.name, sub: `Project · ${formatProjectNumber(p.number)}${p.client ? ` · ${p.client.name}` : ""}`, href: `/projecten/${p.id}` }));
   // Leads/kansen en offertes (L-0001 / O-0001 of op titel en bedrijfsnaam)
-  const [leadScope, quoteScope] = await Promise.all([leadScopeWhere(me, "sales.bekijken"), quoteScopeWhere(me, "offertes.bekijken")]);
+  const [leadScope, quoteScope, contractScope] = await Promise.all([leadScopeWhere(me, "sales.bekijken"), quoteScopeWhere(me, "offertes.bekijken"), contractScopeWhere(me, "contracten.bekijken")]);
+  const cnum = /^c-?\d+$/i.test(q) ? Number(q.replace(/\D/g, "")) : null;
   const lnum = /^l-?\d+$/i.test(q) ? Number(q.replace(/\D/g, "")) : null;
   const onum = /^o-?\d+$/i.test(q) ? Number(q.replace(/\D/g, "")) : null;
   const ci = { contains: q, mode: "insensitive" as const };
-  const [leads, quotes] = await Promise.all([
+  const [leads, quotes, contracts] = await Promise.all([
     leadScope ? db.lead.findMany({ where: { AND: [{ deletedAt: null }, leadScope, { OR: [{ title: ci }, { companyName: ci }, { contactName: ci }, ...(lnum !== null ? [{ number: lnum }] : [])] }] },
       orderBy: { updatedAt: "desc" }, take: 5, select: { id: true, number: true, title: true, kind: true, companyName: true, client: { select: { name: true } } } }) : [],
     quoteScope ? db.quote.findMany({ where: { AND: [{ deletedAt: null }, quoteScope, { OR: [{ title: ci }, { client: { name: ci } }, ...(onum !== null ? [{ number: onum }] : [])] }] },
       orderBy: { updatedAt: "desc" }, take: 5, select: { id: true, number: true, title: true, client: { select: { name: true } }, lead: { select: { companyName: true } } } }) : [],
+    contractScope ? db.contract.findMany({ where: { AND: [{ deletedAt: null }, contractScope, { OR: [{ title: ci }, { client: { name: ci } }, ...(cnum !== null ? [{ number: cnum }] : [])] }] },
+      orderBy: { updatedAt: "desc" }, take: 5, select: { id: true, number: true, title: true, client: { select: { name: true } } } }) : [],
   ]);
   const salesResults = [
     ...leads.map((l) => ({ id: `lead-${l.id}`, kind: "lead", label: l.title, sub: `${l.kind === "OPPORTUNITY" ? "Kans" : "Lead"} · ${leadCode(l.number)}${l.client?.name ?? l.companyName ? ` · ${l.client?.name ?? l.companyName}` : ""}`, href: `/sales/leads/${l.id}` })),
     ...quotes.map((o) => ({ id: `quote-${o.id}`, kind: "quote", label: o.title, sub: `Offerte · ${quoteCode(o.number)}${o.client?.name ?? o.lead?.companyName ? ` · ${o.client?.name ?? o.lead?.companyName}` : ""}`, href: `/sales/offertes/${o.id}` })),
+    ...contracts.map((c) => ({ id: `contract-${c.id}`, kind: "contract", label: c.title, sub: `Contract · ${contractCode(c.number)} · ${c.client.name}`, href: `/sales/contracten/${c.id}` })),
   ];
   if (!scope) return Response.json({ results: [...projectResults, ...taskResults, ...salesResults] }, { headers: { "Cache-Control": "no-store" } });
 

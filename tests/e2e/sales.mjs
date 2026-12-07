@@ -233,7 +233,7 @@ await qs.getByText("Ongeldig IBAN").waitFor();
 await qs.getByLabel("IBAN").fill("NL91 ABNA 0417 1643 00");
 await qs.getByLabel("Geldigheid (dagen)").fill("21");
 await qs.getByRole("button", { name: "Opslaan" }).click();
-await toast(page, "Offertestandaarden opgeslagen.");
+await toast(page, "Standaarden opgeslagen.");
 ok("offertestandaarden (IBAN, geldigheid) opslaan met validatie");
 
 // 13. Rechten: medewerker ziet eigen leads, geen offertes en kan geen diensten beheren

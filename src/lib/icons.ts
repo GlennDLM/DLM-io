@@ -4,7 +4,7 @@ import {
   Target, Clapperboard, Camera, PenTool, Plane, Wallet, BarChart3, Users, BookOpen, Folder, Sparkles,
   Workflow, Plug, Settings, ShieldCheck, Wrench, QrCode, Send, Link2, Contact, UserPlus, Timer, BadgeCheck,
   Server, LayoutTemplate, Files, CalendarCheck, Share2, LineChart, Receipt, PiggyBank, IdCard, Briefcase,
-  KeyRound, ScrollText, Trash2, type LucideIcon,
+  KeyRound, ScrollText, Trash2, ClipboardCheck, type LucideIcon,
 } from "lucide-react";
 
 /** Vaste iconenset. Opslag in de database gebeurt via de sleutel, nooit via het component. */
@@ -19,7 +19,7 @@ export const ICONS = {
   contacts: Contact, leads: UserPlus, "extra-hours": Timer, approvals: BadgeCheck, hosting: Server,
   "report-builder": LayoutTemplate, templates: Files, "calendar-check": CalendarCheck, share: Share2,
   "chart-line": LineChart, invoice: Receipt, costs: PiggyBank, personnel: IdCard, toolbox: Briefcase,
-  roles: KeyRound, audit: ScrollText, trash: Trash2,
+  roles: KeyRound, audit: ScrollText, trash: Trash2, onboarding: ClipboardCheck,
 } satisfies Record<string, LucideIcon>;
 
 export type IconKey = keyof typeof ICONS;

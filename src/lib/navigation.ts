@@ -49,13 +49,14 @@ export const NAV_MAIN: NavModule[] = [
   ] }),
   m("klanten", "Klanten", "clients", "4", "Klantdossiers met contactpersonen, klantgezondheid en klantlogboek.", { status: "beschikbaar", permissions: ["klanten.bekijken"], children: [
     m("contactpersonen", "Contactpersonen", "contacts", "4", "Alle contactpersonen met rol, voorkeuren en bevoegdheden.", { status: "beschikbaar", href: "/klanten/contactpersonen", permissions: ["klanten.bekijken"] }),
+    m("onboarding", "Onboarding", "onboarding", "10", "Onboardingtrajecten, intake en toegangschecklists per klant.", { status: "beschikbaar", href: "/klanten/onboarding", permissions: ["onboarding.bekijken"] }),
   ] }),
-  m("sales", "Sales", "sales", "9", "Leads, pipeline, offertes, diensten en contracten.", { status: "beschikbaar", href: "/sales/pipeline", permissions: ["sales.bekijken", "offertes.bekijken", "diensten.bekijken"], children: [
+  m("sales", "Sales", "sales", "9", "Leads, pipeline, offertes, diensten en contracten.", { status: "beschikbaar", href: "/sales/pipeline", permissions: ["sales.bekijken", "offertes.bekijken", "diensten.bekijken", "contracten.bekijken"], children: [
     m("pipeline", "Salespipeline", "sales", "9", "Pipeline met aanpasbare fases en commerciële kansen.", { status: "beschikbaar", href: "/sales/pipeline", permissions: ["sales.bekijken"] }),
     m("leads", "Leads & kansen", "leads", "9", "Leaddossiers met herkomst, verwachte waarde en opvolging.", { status: "beschikbaar", href: "/sales/leads", permissions: ["sales.bekijken"] }),
     m("offertes", "Offertes", "quote", "9", "Offertebouwer met PDF, versies, interne goedkeuring en digitaal akkoord.", { status: "beschikbaar", href: "/sales/offertes", permissions: ["offertes.bekijken"] }),
     m("diensten", "Diensten", "services", "9", "Diensten- en productenbibliotheek met prijzen en templates.", { status: "beschikbaar", href: "/sales/diensten", permissions: ["diensten.bekijken"] }),
-    m("contracten", "Contracten", "contract", "10", "Contracten, abonnementen, inbegrepen uren en verlengingen."),
+    m("contracten", "Contracten", "contract", "10", "Contracten, abonnementen, inbegrepen uren en verlengingen.", { status: "beschikbaar", href: "/sales/contracten", permissions: ["contracten.bekijken"] }),
   ] }),
   m("projecten", "Projecten", "projects", "6", "Projecten met fases, mijlpalen, opleveringen en team.", { status: "beschikbaar", permissions: ["projecten.bekijken"], children: [
     m("projecttemplates", "Projecttemplates", "templates", "6", "Fases en standaardtaken per projecttype.", { status: "beschikbaar", href: "/projecten/templates", permissions: ["projecten.bewerken"] }),
