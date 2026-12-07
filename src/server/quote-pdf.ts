@@ -6,6 +6,9 @@ import { PDFDocument, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import { formatCents, formatDateLong } from "@/lib/format";
 import { INTERVAL_LABEL, INTERVAL_SUFFIX, formatQty, type Interval } from "@/lib/sales";
 import type { QuoteSnapshot } from "@/server/quotes";
+import { wrap } from "@/lib/text-wrap";
+
+export { wrap };
 
 const RASPBERRY = rgb(0x87 / 255, 0x12 / 255, 0x47 / 255);
 const PRUSSIAN = rgb(0x0e / 255, 0x14 / 255, 0x28 / 255);
@@ -25,31 +28,6 @@ const loadAssets = () => (assets ??= (async () => {
   ]);
   return { regular, bold, mark };
 })());
-
-/** Tekst opbreken op woordgrenzen zodat hij binnen `width` past (respecteert harde regeleinden). */
-export function wrap(text: string, font: { widthOfTextAtSize(t: string, s: number): number }, size: number, width: number): string[] {
-  const out: string[] = [];
-  for (const para of text.replace(/\r/g, "").split("\n")) {
-    if (!para.trim()) { out.push(""); continue; }
-    let line = "";
-    for (const word of para.split(/\s+/)) {
-      const tryLine = line ? `${line} ${word}` : word;
-      if (font.widthOfTextAtSize(tryLine, size) <= width) { line = tryLine; continue; }
-      if (line) out.push(line);
-      // Te lang woord (bijv. een URL): hard afbreken
-      let w = word;
-      while (font.widthOfTextAtSize(w, size) > width) {
-        let i = w.length;
-        while (i > 1 && font.widthOfTextAtSize(w.slice(0, i), size) > width) i--;
-        out.push(w.slice(0, i));
-        w = w.slice(i);
-      }
-      line = w;
-    }
-    out.push(line);
-  }
-  return out;
-}
 
 /** Offerte als PDF (A4) in de huisstijl van De Leo Media. */
 export async function quotePdf(s: QuoteSnapshot, opts: { draft?: boolean } = {}): Promise<Uint8Array> {

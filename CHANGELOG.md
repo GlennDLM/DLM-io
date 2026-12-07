@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.13.0] – 2026-12-07 – Fase 9: diensten, sales en offertes
+
+### Toegevoegd
+- Dienstenbibliotheek: prijzen, eenheid, inkoopprijs (afgeschermd), btw, frequentie, staffels, geschatte uren, vakgebied, projecttemplate en voorwaarden. Geen vooraf ingevulde prijzen.
+- Leads en commerciële kansen bij bestaande klanten, met leaddossier, historie (notities, gesprekken, afspraken), opvolgdatum en meldingen.
+- Salespipeline met aanpasbare fases (de 10 uit het masterplan staan klaar), slepen of kiezen, verplichte reden bij verloren, (gewogen) waarde per fase.
+- Omzetten van lead naar klant zonder dubbel dossier (koppelt aan een bestaande klant met hetzelfde KvK-nummer of dezelfde naam).
+- Offertebouwer: diensten, uren tegen tarief en eigen regels, korting, optionele regels, live totalen per frequentie en btw-tarief, interne goedkeuring, versturen met bevroren versie, nieuwe versies, historie, project aanmaken na acceptatie.
+- PDF-export in de huisstijl (Lufga) voor medewerkers en klant.
+- Publieke offertepagina met digitale acceptatie (optionele onderdelen kiezen, naam, akkoord), afwijzen met reden, automatische status Bekeken en Verlopen.
+- Tabblad Sales op de klantkaart, kaart Offertes in Instellingen, Nieuwe lead en Nieuwe offerte in + Nieuw, leads en offertes in Ctrl+K en de prullenbak.
+- Dagelijkse taak `/api/cron/daily` (transfers opruimen en offertes laten verlopen).
+
+### Gewijzigd
+- Rollen aangevuld (alleen toevoegingen): nieuw onderdeel Diensten & producten; Medewerker krijgt eigen leads en diensten bekijken; Financieel beheerder krijgt diensten en offertes bekijken en offertes exporteren.
+- Sales staat in het menu als werkend onderdeel (Contracten blijft gepland voor fase 10).
+
 ## [0.12.0] – 2026-12-07 – Fase 8: tools-omgeving en transfertool
 
 ### Toegevoegd

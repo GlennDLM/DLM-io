@@ -16,7 +16,7 @@ export function CompanyForm({ settings, readOnly = false }: { settings: Settings
   const v = (x: string | null) => x ?? "";
 
   return (
-    <form onSubmit={onSubmit} className="space-y-6" noValidate>
+    <form onSubmit={onSubmit} className="space-y-6" noValidate aria-label="Bedrijfsgegevens">
       <fieldset disabled={readOnly} className="contents">
       <fieldset className="grid gap-4 sm:grid-cols-2">
         <legend className="sr-only">Bedrijf</legend>

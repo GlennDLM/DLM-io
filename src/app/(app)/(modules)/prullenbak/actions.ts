@@ -9,7 +9,7 @@ import { clientIp, guard, UserFacingError } from "@/server/auth/guard";
 import { POLICY } from "@/server/auth/policy";
 import { logClientEvent } from "@/server/clients";
 
-export type TrashKind = "tool" | "client" | "task" | "project";
+export type TrashKind = "tool" | "client" | "task" | "project" | "lead" | "quote" | "service";
 
 /** Eén plek per soort: ophalen, herstellen en definitief verwijderen. */
 const KINDS = {
@@ -54,6 +54,37 @@ const KINDS = {
     },
     // Verwijdert fases, mijlpalen, opleveringen en het logboek; taken blijven bestaan (zonder project). Het auditlog blijft.
     purge: async (id: string) => { await db.project.delete({ where: { id } }); },
+  },
+  lead: {
+    label: "Lead", entityType: "lead",
+    find: (id: string) => db.lead.findFirst({ where: { id, deletedAt: { not: null } }, select: { title: true, deletedAt: true } }).then((l) => (l ? { name: l.title, deletedAt: l.deletedAt } : null)),
+    restore: async (id: string, actor: { id: string; name: string }) => {
+      await db.$transaction(async (tx) => {
+        await tx.lead.update({ where: { id }, data: { deletedAt: null } });
+        await tx.leadActivity.create({ data: { leadId: id, type: "SYSTEM", body: "Hersteld uit de prullenbak", authorId: actor.id } });
+      });
+    },
+    // Verwijdert ook de leadhistorie (cascade); offertes blijven bestaan, zonder lead. Het auditlog blijft.
+    purge: async (id: string) => { await db.lead.delete({ where: { id } }); },
+  },
+  quote: {
+    label: "Offerte", entityType: "quote",
+    find: (id: string) => db.quote.findFirst({ where: { id, deletedAt: { not: null } }, select: { title: true, deletedAt: true } }).then((q) => (q ? { name: q.title, deletedAt: q.deletedAt } : null)),
+    restore: async (id: string, actor: { id: string; name: string }) => {
+      await db.$transaction(async (tx) => {
+        await tx.quote.update({ where: { id }, data: { deletedAt: null } });
+        await tx.quoteEvent.create({ data: { quoteId: id, type: "restored", summary: "Hersteld uit de prullenbak", actorId: actor.id } });
+      });
+    },
+    // Verwijdert ook regels, bewaarde versies en de historie (cascade). Geaccepteerde offertes kunnen niet in de prullenbak komen.
+    purge: async (id: string) => { await db.quote.delete({ where: { id } }); },
+  },
+  service: {
+    label: "Dienst", entityType: "service",
+    find: (id: string) => db.service.findFirst({ where: { id, deletedAt: { not: null } }, select: { name: true, deletedAt: true } }),
+    restore: async (id: string) => { await db.service.update({ where: { id }, data: { deletedAt: null } }); },
+    // Offerteregels die naar deze dienst verwezen blijven bestaan (met hun eigen omschrijving en prijs).
+    purge: async (id: string) => { await db.service.delete({ where: { id } }); },
   },
 } as const;
 

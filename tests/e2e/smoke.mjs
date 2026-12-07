@@ -23,7 +23,7 @@ page.on("console", (m) => { if (m.type() === "error") console.log("[browser]", m
 await page.goto(BASE + "/");
 await page.getByRole("heading", { name: /^Goede(morgen|middag|navond), / }).waitFor();
 const nav = page.getByRole("navigation", { name: "Hoofdmenu" });
-assert.equal(await nav.getByRole("link").count(), 7, "standaard alleen werkende onderdelen (Dashboard, Mijn werk, Klanten, Projecten, Planning & uren, Team, Instellingen)");
+assert.equal(await nav.getByRole("link").count(), 8, "standaard alleen werkende onderdelen (Dashboard, Mijn werk, Klanten, Projecten, Sales, Planning & uren, Team, Instellingen)");
 await nav.getByRole("button", { name: "Tools" }).click();
 // Submenu Tools: favorieten (na tools.mjs de UTM-generator), anders alle tools (o.a. de QR-generator)
 await nav.getByRole("link", { name: /Alle tools/ }).waitFor();
@@ -31,11 +31,11 @@ assert.ok(await nav.getByRole("link", { name: /QR-generator|UTM-generator/ }).fi
 ok("dashboard laadt; menu toont alleen werkende onderdelen; tools onder Tools");
 await shot(page, "01-dashboard");
 
-await page.goto(BASE + "/sales");
+await page.goto(BASE + "/rapportages");
 await page.getByText("Dit onderdeel is nog niet gebouwd").waitFor();
-await page.getByRole("link", { name: /Offertes/ }).click();
+await page.getByRole("main").getByRole("link", { name: /Rapportagebouwer/ }).click();
 await page.getByText("Dit onderdeel is nog niet gebouwd").waitFor();
-await page.getByRole("navigation", { name: "Kruimelpad" }).getByRole("link", { name: "Sales" }).waitFor();
+await page.getByRole("navigation", { name: "Kruimelpad" }).getByRole("link", { name: "Rapportages" }).waitFor();
 // Navigeer in een realistisch tempo: direct (<~100 ms) na een vorige client-navigatie
 // opnieuw navigeren laat de Next.js-router soms de oude pagina tonen (bekend punt, zie FASE-01).
 await page.waitForLoadState("networkidle");
@@ -53,7 +53,7 @@ ok("zoekfunctie (Ctrl+K) navigeert");
 await page.getByLabel("KvK-nummer").fill("123");
 await page.getByLabel("Postcode").fill("abc");
 await page.getByLabel("Plaats").fill("Groningen");
-await page.getByRole("button", { name: "Opslaan" }).click();
+await page.getByRole("form", { name: "Bedrijfsgegevens" }).getByRole("button", { name: "Opslaan" }).click();
 await page.getByText("Een KvK-nummer bestaat uit 8 cijfers").waitFor();
 assert.equal(await page.getByLabel("Plaats").inputValue(), "Groningen", "invoer blijft behouden na fout");
 await page.getByText("Controleer de gemarkeerde velden.").waitFor();
@@ -65,7 +65,7 @@ await page.getByLabel("KvK-nummer").fill("12345678");
 await page.getByLabel("Postcode").fill("9711ab");
 const phone = "050-" + String(Date.now()).slice(-7); // unieke wijziging per run
 await page.getByLabel("Telefoonnummer").fill(phone);
-await page.getByRole("button", { name: "Opslaan" }).click();
+await page.getByRole("form", { name: "Bedrijfsgegevens" }).getByRole("button", { name: "Opslaan" }).click();
 await page.getByText("Bedrijfsgegevens opgeslagen.").waitFor();
 await page.reload();
 assert.equal(await page.getByLabel("Postcode").inputValue(), "9711 AB");
@@ -100,7 +100,8 @@ ok("tool verwijderen (met bevestiging) werkt");
 
 // Bovenbalk: snelle acties, meldingen, gebruikersmenu
 await page.getByRole("button", { name: "Nieuw" }).click();
-assert.equal(await page.getByRole("menuitem", { name: /Nieuwe lead/ }).getAttribute("aria-disabled"), "true");
+assert.equal(await page.getByRole("menuitem", { name: /Nieuwe lead/ }).getAttribute("href"), "/sales/pipeline?nieuw=1", "nieuwe lead werkt sinds fase 9");
+assert.equal(await page.getByRole("menuitem", { name: /Nieuwe offerte/ }).getAttribute("href"), "/sales/offertes/nieuw");
 await page.keyboard.press("Escape");
 await page.getByRole("button", { name: /^Meldingen/ }).click();
 await page.getByRole("link", { name: "Alle meldingen" }).waitFor();

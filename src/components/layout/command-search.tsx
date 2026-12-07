@@ -80,7 +80,7 @@ export function CommandSearch({ tools }: { tools: SidebarTool[] }) {
       fetch(`/api/zoeken?q=${encodeURIComponent(term)}`, { signal: ctrl.signal })
         .then((r) => (r.ok ? r.json() : { results: [] }))
         .then((d: { results: { id: string; kind: string; label: string; sub: string; href: string }[] }) =>
-          setRemote(d.results.map((x) => ({ ...x, icon: x.kind === "client" ? ICONS.clients : x.kind === "task" ? ICONS.tasks : x.kind === "project" ? ICONS.projects : ICONS.contacts }))))
+          setRemote(d.results.map((x) => ({ ...x, icon: x.kind === "client" ? ICONS.clients : x.kind === "task" ? ICONS.tasks : x.kind === "project" ? ICONS.projects : x.kind === "lead" ? ICONS.sales : x.kind === "quote" ? ICONS.quote : ICONS.contacts }))))
         .catch(() => {});
     }, 150);
     return () => { clearTimeout(t); ctrl.abort(); };

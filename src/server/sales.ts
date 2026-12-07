@@ -263,7 +263,7 @@ export async function stages() {
   return db.salesStage.findMany({ where: { isActive: true }, orderBy: { sortOrder: "asc" } });
 }
 
-export type LeadFilters = { q?: string; owner?: string; kind?: string; stage?: string; open?: string };
+export type LeadFilters = { q?: string; owner?: string; kind?: string; stage?: string; open?: string; clientId?: string };
 
 export async function listLeads(u: CurrentUser, f: LeadFilters = {}) {
   const where = await leadScopeWhere(u, "sales.bekijken");
@@ -274,6 +274,7 @@ export async function listLeads(u: CurrentUser, f: LeadFilters = {}) {
       f.owner === "me" ? { ownerId: u.id } : f.owner ? { ownerId: f.owner } : {},
       f.kind === "LEAD" || f.kind === "OPPORTUNITY" ? { kind: f.kind } : {},
       f.stage ? { stageId: f.stage } : {},
+      f.clientId ? { clientId: f.clientId } : {},
       f.open === "1" ? { closedAt: null } : {},
       q ? { OR: [{ title: { contains: q, mode: "insensitive" } }, { companyName: { contains: q, mode: "insensitive" } }, { contactName: { contains: q, mode: "insensitive" } }, { email: { contains: q, mode: "insensitive" } }, ...(/^l-?\d+$/i.test(q) ? [{ number: Number(q.replace(/\D/g, "")) }] : [])] } : {},
     ] },

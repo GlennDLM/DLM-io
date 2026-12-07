@@ -10,11 +10,14 @@ export const metadata = { title: "Prullenbak" };
 
 export default async function TrashPage() {
   const me = await requirePagePermission("prullenbak.bekijken");
-  const [tools, clients, tasks, projects] = await Promise.all([
+  const [tools, clients, tasks, projects, leads, quotes, services] = await Promise.all([
     db.externalTool.findMany({ where: { deletedAt: { not: null } }, select: { id: true, name: true, deletedAt: true } }),
     db.client.findMany({ where: { deletedAt: { not: null } }, select: { id: true, name: true, deletedAt: true } }),
     db.task.findMany({ where: { deletedAt: { not: null } }, select: { id: true, title: true, deletedAt: true } }),
     db.project.findMany({ where: { deletedAt: { not: null } }, select: { id: true, name: true, deletedAt: true } }),
+    db.lead.findMany({ where: { deletedAt: { not: null } }, select: { id: true, title: true, deletedAt: true } }),
+    db.quote.findMany({ where: { deletedAt: { not: null } }, select: { id: true, title: true, deletedAt: true } }),
+    db.service.findMany({ where: { deletedAt: { not: null } }, select: { id: true, name: true, deletedAt: true } }),
   ]);
   const ms = POLICY.trashRetentionDays * 86_400_000;
   const items = [
@@ -22,6 +25,9 @@ export default async function TrashPage() {
     ...clients.map((c) => ({ ...c, kind: "client" as const, type: "Klant" })),
     ...tasks.map((t) => ({ id: t.id, name: t.title, deletedAt: t.deletedAt, kind: "task" as const, type: "Taak" })),
     ...projects.map((p) => ({ ...p, kind: "project" as const, type: "Project" })),
+    ...leads.map((l) => ({ id: l.id, name: l.title, deletedAt: l.deletedAt, kind: "lead" as const, type: "Lead" })),
+    ...quotes.map((q) => ({ id: q.id, name: q.title, deletedAt: q.deletedAt, kind: "quote" as const, type: "Offerte" })),
+    ...services.map((x) => ({ ...x, kind: "service" as const, type: "Dienst" })),
   ].sort((a, b) => b.deletedAt!.getTime() - a.deletedAt!.getTime());
   return (
     <>

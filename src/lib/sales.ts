@@ -1,3 +1,4 @@
+import { parseEuroToCents } from "@/lib/format";
 /**
  * Sales en offertes: vaste lijsten en rekenlogica (puur, zonder database; ook in de browser bruikbaar).
  * Alle bedragen in centen, excl. btw tenzij anders vermeld.
@@ -111,3 +112,16 @@ export const quoteCode = (n: number) => `O-${String(n).padStart(4, "0")}`;
 
 /** Aantal tonen zonder overbodige decimalen: 1, 2,5, 0,25. */
 export const formatQty = (q: number) => q.toLocaleString("nl-NL", { maximumFractionDigits: 2 });
+
+/** Staffels uit tekst: één per regel, bijv. "10: 85,00" (vanaf 10 stuks € 85,00). */
+export function parseTiersText(text: string): { tiers: Tier[] } | { error: string } {
+  const tiers: Tier[] = [];
+  for (const raw of text.split(/\n/).map((l) => l.trim()).filter(Boolean)) {
+    const m = raw.match(/^(?:vanaf\s*)?(\d+(?:[.,]\d+)?)\s*[:=]\s*(?:€\s*)?(.+)$/i);
+    const cents = m ? parseEuroToCents(m[2]) : null;
+    if (!m || cents === null || cents < 0) return { error: `Staffel "${raw}" klopt niet. Gebruik bijv. "10: 85,00".` };
+    tiers.push({ fromQty: Number(m[1].replace(",", ".")), priceCents: cents });
+  }
+  return { tiers: tiers.sort((a, b) => a.fromQty - b.fromQty) };
+}
+export const tiersToText = (t: Tier[]) => t.map((x) => `${String(x.fromQty).replace(".", ",")}: ${(x.priceCents / 100).toFixed(2).replace(".", ",")}`).join("\n");

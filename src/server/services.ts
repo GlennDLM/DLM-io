@@ -3,7 +3,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { diff, writeAudit } from "@/lib/audit";
 import { parseEuroToCents } from "@/lib/format";
-import { type Tier } from "@/lib/sales";
+import { parseTiersText, type Tier } from "@/lib/sales";
 import { ForbiddenError, type CurrentUser } from "@/server/auth/current-user";
 import { UserFacingError } from "@/server/auth/guard";
 import { scopeFor } from "@/server/clients";
@@ -19,17 +19,7 @@ const euro = (msg: string, required: boolean) => z.string().trim().transform((v,
 });
 
 /** Staffels als tekst, één per regel: "10: 85,00" = vanaf 10 stuks € 85,00 per stuk. */
-export function parseTiersText(text: string): { tiers: Tier[] } | { error: string } {
-  const tiers: Tier[] = [];
-  for (const raw of text.split(/\n/).map((l) => l.trim()).filter(Boolean)) {
-    const m = raw.match(/^(?:vanaf\s*)?(\d+(?:[.,]\d+)?)\s*[:=]\s*(?:€\s*)?(.+)$/i);
-    const cents = m ? parseEuroToCents(m[2]) : null;
-    if (!m || cents === null || cents < 0) return { error: `Staffel "${raw}" klopt niet. Gebruik bijv. "10: 85,00".` };
-    tiers.push({ fromQty: Number(m[1].replace(",", ".")), priceCents: cents });
-  }
-  return { tiers: tiers.sort((a, b) => a.fromQty - b.fromQty) };
-}
-export const tiersToText = (t: Tier[]) => t.map((x) => `${String(x.fromQty).replace(".", ",")}: ${(x.priceCents / 100).toFixed(2).replace(".", ",")}`).join("\n");
+export { parseTiersText, tiersToText } from "@/lib/sales";
 
 const optText = (max: number) => z.string().trim().max(max, `Maximaal ${max} tekens`).optional().transform((v) => v || null);
 

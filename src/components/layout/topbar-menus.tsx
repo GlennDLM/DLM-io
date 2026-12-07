@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { Bell, BellOff, Building2, Clock, FolderKanban, ListPlus, LogOut, Palette, Plus, Settings, SquareCheckBig, Timer, UserCog, UserPlus, Wrench } from "lucide-react";
+import { Bell, BellOff, Building2, Clock, FileText, FolderKanban, ListPlus, LogOut, Palette, Plus, Settings, SquareCheckBig, Timer, UserCog, UserPlus, Wrench } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { logout } from "@/server/auth/actions";
 import { markRead } from "@/app/(app)/(modules)/meldingen/actions";
@@ -37,7 +37,8 @@ export function QuickActions({ permissions }: { permissions: string[] }) {
           {has("taken.aanmaken") && <MenuItem icon={SquareCheckBig} href="/taken?nieuw=1" onSelect={close}>Nieuwe taak</MenuItem>}
           {has("projecten.aanmaken") && <MenuItem icon={FolderKanban} href="/projecten?nieuw=1" onSelect={close}>Nieuw project</MenuItem>}
           {has("klanten.aanmaken") && <MenuItem icon={Building2} href="/klanten?nieuw=1" onSelect={close}>Nieuwe klant</MenuItem>}
-          <MenuItem icon={ListPlus} disabled hint="fase 9">Nieuwe lead</MenuItem>
+          {has("sales.aanmaken") && <MenuItem icon={ListPlus} href="/sales/pipeline?nieuw=1" onSelect={close}>Nieuwe lead</MenuItem>}
+          {has("offertes.aanmaken") && <MenuItem icon={FileText} href="/sales/offertes/nieuw" onSelect={close}>Nieuwe offerte</MenuItem>}
           {(has("gebruikers.aanmaken") || has("tools.aanmaken") || has("instellingen.bewerken")) && <MenuSeparator />}
           {has("gebruikers.aanmaken") && <MenuItem icon={UserPlus} href="/team?toevoegen=1" onSelect={close}>Medewerker toevoegen</MenuItem>}
           {has("tools.aanmaken") && <MenuItem icon={Wrench} href="/instellingen#tools" onSelect={close}>Tool toevoegen</MenuItem>}

@@ -17,6 +17,11 @@ import { timeFormOptions } from "@/server/hours";
 import { LogTimeButton } from "../../uren/time-ui";
 import { projectScopeWhere } from "@/server/projects";
 import { PROJECT_CLOSED, PROJECT_STATUS, formatProjectNumber, projectProgress } from "@/lib/projects";
+import { leadFormOptions, listLeads } from "@/server/sales";
+import { listQuotes } from "@/server/quotes";
+import { QUOTE_STATUS, leadCode, quoteCode } from "@/lib/sales";
+import { formatCents } from "@/lib/format";
+import { NewLeadButton } from "../../sales/lead-form";
 import { ClientActions, ContactsPanel, HealthPanel, LocationsPanel, NotesPanel, TeamPanel, WebsitesPanel } from "./client-card";
 
 /** Titel alleen binnen het eigen bereik (anders zou de klantnaam via de paginatitel uitlekken). */
@@ -83,6 +88,13 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
     where: { AND: [{ clientId: id, deletedAt: null }, projectScope] }, orderBy: [{ createdAt: "desc" }],
     include: { phases: { select: { status: true, name: true }, orderBy: { sortOrder: "asc" } }, tasks: { where: { deletedAt: null, parentId: null }, select: { status: true } }, lead: { select: { name: true } } },
   }) : null;
+  // Sales: kansen en offertes bij deze klant (binnen het eigen salesbereik)
+  const canSales = can(me, "sales.bekijken"), canQuotes = can(me, "offertes.bekijken");
+  const [clientLeads, clientQuotes, leadOptions] = await Promise.all([
+    canSales ? listLeads(me, { clientId: id }) : Promise.resolve(null),
+    canQuotes ? listQuotes(me, { clientId: id }) : Promise.resolve(null),
+    can(me, "sales.aanmaken") ? leadFormOptions(me) : Promise.resolve(null),
+  ]);
   const lastContact = c.notes.filter((n) => NOTE_TYPES[n.type].contact).sort((a, b) => b.occurredAt.getTime() - a.occurredAt.getTime())[0] ?? null;
   const primary = c.contacts.find((x) => x.isPrimary) ?? null;
   const signals = healthSignals({ status: c.status, lastContactAt: lastContact?.occurredAt ?? null, hasPrimaryContact: !!primary, hasAccountManager: !!c.accountManagerId });
@@ -197,6 +209,39 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
           </Card>
         ) }] : []),
         ...(clientTasks ? [{ key: "taken", label: "Taken", count: clientTasks.filter((t) => t.status !== "DONE" && t.status !== "CANCELLED").length, content: <ClientTasks clientId={c.id} tasks={clientTasks} today={isoDay(todayAmsterdam())} options={taskOptions} /> }] : []),
+        ...(clientLeads || clientQuotes ? [{ key: "sales", label: "Sales", count: (clientLeads?.filter((l) => !l.closed).length ?? 0) + (clientQuotes?.filter((q) => ["SENT", "VIEWED"].includes(q.status)).length ?? 0), content: (
+          <div className="space-y-6">
+            {clientLeads && <Card>
+              <CardHeader title="Kansen" description="Commerciële kansen en leads die aan deze klant gekoppeld zijn."
+                actions={leadOptions ? <NewLeadButton options={leadOptions} defaults={{ kind: "OPPORTUNITY", clientId: c.id }} label="Kans signaleren" variant="secondary" /> : undefined} />
+              {clientLeads.length === 0 ? <p className="px-5 pb-5 text-sm text-muted">Nog geen kansen.</p> : (
+                <ul className="divide-y divide-border border-t border-border" aria-label="Kansen bij deze klant">
+                  {clientLeads.map((l) => (
+                    <li key={l.id}><Link href={`/sales/leads/${l.id}`} className="flex items-center gap-3 px-5 py-3 hover:bg-surface-2/60">
+                      <span className="min-w-0 flex-1"><span className="block text-[13.5px] font-medium">{l.title}</span><span className="block text-xs text-muted">{leadCode(l.number)}{l.opportunityType ? ` · ${l.opportunityType}` : ""}{l.owner ? ` · ${l.owner.name}` : ""}</span></span>
+                      {l.valueCents !== null && <span className="tabular text-xs text-muted">{formatCents(l.valueCents, { rounded: true })}</span>}
+                      <Badge tone={l.stage.kind === "WON" ? "success" : l.stage.kind === "LOST" ? "neutral" : "accent"}>{l.stage.name}</Badge>
+                    </Link></li>
+                  ))}
+                </ul>
+              )}
+            </Card>}
+            {clientQuotes && <Card>
+              <CardHeader title="Offertes" actions={can(me, "offertes.aanmaken") ? <Link href={`/sales/offertes/nieuw?klant=${c.id}`} className="text-[13px] text-accent hover:underline">Offerte maken</Link> : undefined} />
+              {clientQuotes.length === 0 ? <p className="px-5 pb-5 text-sm text-muted">Nog geen offertes.</p> : (
+                <ul className="divide-y divide-border border-t border-border" aria-label="Offertes bij deze klant">
+                  {clientQuotes.map((q) => (
+                    <li key={q.id}><Link href={`/sales/offertes/${q.id}`} className="flex items-center gap-3 px-5 py-3 hover:bg-surface-2/60">
+                      <span className="min-w-0 flex-1"><span className="block text-[13.5px] font-medium">{q.title}</span><span className="block text-xs text-muted">{quoteCode(q.number)}{q.version > 1 ? ` · v${q.version}` : ""} · geldig t/m {formatDate(q.validUntil)}</span></span>
+                      <span className="tabular text-xs text-muted">{formatCents(q.firstYearCents)}</span>
+                      <Badge tone={QUOTE_STATUS[q.status].tone}>{QUOTE_STATUS[q.status].label}</Badge>
+                    </Link></li>
+                  ))}
+                </ul>
+              )}
+            </Card>}
+          </div>
+        ) }] : []),
         { key: "communicatie", label: "Communicatie", count: notes.length, content: <NotesPanel clientId={c.id} canEdit={canEdit} canDeleteAny={canDelete} meId={me.id} notes={notes} contacts={contacts.map((x) => ({ id: x.id, name: `${x.firstName} ${x.lastName}`.trim() }))} /> },
         { key: "historie", label: "Historie", content: <Card><CardHeader title="Klantlogboek" description="Alle belangrijke gebeurtenissen, nieuwste eerst." /><EventList events={c.events} /></Card> },
       ]} className="[&>[role=tablist]]:mb-5" />
