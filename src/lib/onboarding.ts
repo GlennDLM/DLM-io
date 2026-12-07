@@ -92,3 +92,7 @@ export const blockingItems = <T extends { status: ItemStatus; blocksProject: boo
   items.filter((i) => i.blocksProject && !DONE.includes(i.status));
 
 export const fillEmail = (text: string | null | undefined, email: string | null) => (text ?? "").replaceAll("{email}", email || "ons e-mailadres");
+
+export const ONBOARDING_STATUS = {
+  OPEN: { label: "Lopend", tone: "accent" }, COMPLETED: { label: "Afgerond", tone: "success" }, CANCELLED: { label: "Geannuleerd", tone: "neutral" },
+} as const;

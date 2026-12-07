@@ -24,6 +24,9 @@ import { formatCents } from "@/lib/format";
 import { NewLeadButton } from "../../sales/lead-form";
 import { listContracts } from "@/server/contracts";
 import { CONTRACT_STATUS, contractCode } from "@/lib/contracts";
+import { listOnboardings } from "@/server/onboarding";
+import { ONBOARDING_STATUS } from "@/lib/onboarding";
+import { Progress } from "@/components/ui/progress";
 import { ClientActions, ContactsPanel, HealthPanel, LocationsPanel, NotesPanel, TeamPanel, WebsitesPanel } from "./client-card";
 
 /** Titel alleen binnen het eigen bereik (anders zou de klantnaam via de paginatitel uitlekken). */
@@ -97,7 +100,10 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
     canQuotes ? listQuotes(me, { clientId: id }) : Promise.resolve(null),
     can(me, "sales.aanmaken") ? leadFormOptions(me) : Promise.resolve(null),
   ]);
-  const clientContracts = can(me, "contracten.bekijken") ? await listContracts(me, { clientId: id, status: "alle" }) : null;
+  const [clientContracts, clientOnboardings] = await Promise.all([
+    can(me, "contracten.bekijken") ? listContracts(me, { clientId: id, status: "alle" }) : Promise.resolve(null),
+    can(me, "onboarding.bekijken") ? listOnboardings(me, { clientId: id, status: "alle" }) : Promise.resolve(null),
+  ]);
   const lastContact = c.notes.filter((n) => NOTE_TYPES[n.type].contact).sort((a, b) => b.occurredAt.getTime() - a.occurredAt.getTime())[0] ?? null;
   const primary = c.contacts.find((x) => x.isPrimary) ?? null;
   const signals = healthSignals({ status: c.status, lastContactAt: lastContact?.occurredAt ?? null, hasPrimaryContact: !!primary, hasAccountManager: !!c.accountManagerId });
@@ -256,6 +262,23 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
                     <span className="min-w-0 flex-1"><span className="block text-[13.5px] font-medium">{x.title}</span><span className="block text-xs text-muted">{contractCode(x.number)} · {formatDate(x.startDate)} – {x.noticeEffectiveAt ? formatDate(x.noticeEffectiveAt) : x.endDate ? formatDate(x.endDate) : "onbepaalde tijd"}{x.signal ? ` · ${x.signal.kind === "notice" ? "opzeggen uiterlijk" : "loopt af"} ${formatDate(x.signal.date)}` : ""}</span></span>
                     {x.monthlyCents > 0 && <span className="tabular text-xs text-muted">{formatCents(x.monthlyCents)} p/m</span>}
                     <Badge tone={CONTRACT_STATUS[x.status].tone}>{CONTRACT_STATUS[x.status].label}</Badge>
+                  </Link></li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        ) }] : []),
+        ...(clientOnboardings ? [{ key: "onboarding", label: "Onboarding", count: clientOnboardings.filter((x) => x.status === "OPEN").length, content: (
+          <Card>
+            <CardHeader title="Onboarding" description="Wat we van deze klant nodig hebben: gegevens, bestanden en toegang."
+              actions={can(me, "onboarding.aanmaken") ? <Link href={`/klanten/onboarding/nieuw?klant=${c.id}`} className="text-[13px] text-accent hover:underline">Onboarding starten</Link> : undefined} />
+            {clientOnboardings.length === 0 ? <p className="px-5 pb-5 text-sm text-muted">Nog geen onboarding.</p> : (
+              <ul className="divide-y divide-border border-t border-border" aria-label="Onboardings bij deze klant">
+                {clientOnboardings.map((x) => (
+                  <li key={x.id}><Link href={`/klanten/onboarding/${x.id}`} className="flex items-center gap-3 px-5 py-3 hover:bg-surface-2/60">
+                    <span className="min-w-0 flex-1"><span className="block text-[13.5px] font-medium">{x.title}</span><span className="block text-xs text-muted">{x.progress.done} van {x.progress.total} afgerond{x.progress.toReview ? ` · ${x.progress.toReview} te controleren` : ""}{x.blocking && x.status === "OPEN" ? ` · ${x.blocking} blokkerend` : ""}</span></span>
+                    <span className="hidden w-32 sm:block"><Progress value={x.progress.percent} label={`Voortgang ${x.title}`} showValue={false} /></span>
+                    <Badge tone={ONBOARDING_STATUS[x.status].tone}>{ONBOARDING_STATUS[x.status].label}</Badge>
                   </Link></li>
                 ))}
               </ul>

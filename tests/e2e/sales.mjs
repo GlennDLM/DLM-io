@@ -193,10 +193,15 @@ await page.getByRole("tab", { name: /Sales/ }).click();
 await page.getByLabel("Offertes bij deze klant").getByText("Webshop en hosting").waitFor();
 await page.getByLabel("Kansen bij deze klant").getByText("E2E Webshop").waitFor();
 await page.goto(quoteUrl);
-await page.getByRole("button", { name: "Project aanmaken" }).click();
-await page.waitForURL(/\/projecten\/[^/?]+/);
-await page.getByRole("heading", { name: "Webshop en hosting" }).first().waitFor();
-ok("klantkaart toont kansen en offertes; project aangemaakt vanuit de geaccepteerde offerte");
+await page.getByRole("button", { name: "Overdragen naar uitvoering" }).click();
+await page.waitForURL(/\/klanten\/onboarding\/[^/?]+/);
+await page.getByRole("heading", { name: "Onboarding Webshop en hosting" }).first().waitFor();
+await page.getByRole("link", { name: "Webshop en hosting" }).first().waitFor(); // gekoppeld project
+// Nogmaals overdragen maakt niets dubbel
+await page.goto(quoteUrl);
+await page.getByRole("button", { name: "Overdragen naar uitvoering" }).click();
+await page.getByText(/project bestond al/).first().waitFor();
+ok("klantkaart toont kansen en offertes; overdracht maakt project en onboarding (idempotent)");
 
 // 11. Kans signaleren bij bestaande klant
 await page.goto(BASE + "/sales/pipeline?nieuw=1");

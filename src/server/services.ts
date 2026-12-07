@@ -41,6 +41,7 @@ export const serviceSchema = z.object({
   tiers: z.string().optional().default(""),
   disciplineId: z.string().optional().transform((v) => v || null),
   projectTemplateId: z.string().optional().transform((v) => v || null),
+  onboardingTemplateId: z.string().optional().transform((v) => v || null),
   terms: optText(4000),
   isActive: z.preprocess((v) => v === "on" || v === true, z.boolean()),
   sortOrder: z.coerce.number().int().min(0).max(9999).default(100),
@@ -54,10 +55,11 @@ async function serviceData(v: ServiceInput) {
   if ("error" in t) throw new ServiceFieldError("tiers", t.error);
   if (v.disciplineId && !(await db.discipline.findUnique({ where: { id: v.disciplineId } }))) throw new ServiceFieldError("disciplineId", "Onbekend vakgebied");
   if (v.projectTemplateId && !(await db.projectTemplate.findUnique({ where: { id: v.projectTemplateId } }))) throw new ServiceFieldError("projectTemplateId", "Onbekende projecttemplate");
+  if (v.onboardingTemplateId && !(await db.onboardingTemplate.findUnique({ where: { id: v.onboardingTemplateId } }))) throw new ServiceFieldError("onboardingTemplateId", "Onbekende onboardingtemplate");
   return {
     name: v.name, category: v.category, description: v.description, unit: v.unit, priceCents: v.price!, costCents: v.cost, vatRate: v.vatRate,
     estimatedMinutes: v.estimatedHours, interval: v.interval, tiers: t.tiers.length ? t.tiers : undefined, disciplineId: v.disciplineId,
-    projectTemplateId: v.projectTemplateId, terms: v.terms, isActive: v.isActive, sortOrder: v.sortOrder,
+    projectTemplateId: v.projectTemplateId, onboardingTemplateId: v.onboardingTemplateId, terms: v.terms, isActive: v.isActive, sortOrder: v.sortOrder,
   };
 }
 
@@ -94,13 +96,13 @@ export async function listServices(u: CurrentUser, opts: { activeOnly?: boolean 
   const rows = await db.service.findMany({
     where: { deletedAt: null, ...(opts.activeOnly ? { isActive: true } : {}) },
     orderBy: [{ category: "asc" }, { sortOrder: "asc" }, { name: "asc" }],
-    include: { discipline: { select: { id: true, name: true, domain: true } }, projectTemplate: { select: { id: true, name: true } } },
+    include: { discipline: { select: { id: true, name: true, domain: true } }, projectTemplate: { select: { id: true, name: true } }, onboardingTemplate: { select: { id: true, name: true } } },
   });
   const cost = canSeeCost(u);
   return rows.map((s) => ({
     id: s.id, name: s.name, category: s.category, description: s.description, unit: s.unit, priceCents: s.priceCents,
     costCents: cost ? s.costCents : null, vatRate: s.vatRate, estimatedMinutes: s.estimatedMinutes, interval: s.interval,
-    tiers: (Array.isArray(s.tiers) ? s.tiers : []) as Tier[], discipline: s.discipline, projectTemplate: s.projectTemplate,
+    tiers: (Array.isArray(s.tiers) ? s.tiers : []) as Tier[], discipline: s.discipline, projectTemplate: s.projectTemplate, onboardingTemplate: s.onboardingTemplate,
     terms: s.terms, isActive: s.isActive, sortOrder: s.sortOrder,
   }));
 }

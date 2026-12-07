@@ -334,6 +334,9 @@ export async function projectFromQuote(actor: CurrentUser, id: string) {
   if (q.status !== "ACCEPTED") throw new UserFacingError("Maak pas een project aan als de offerte is geaccepteerd.");
   if (!q.clientId) throw new UserFacingError("Zet de lead eerst om naar een klant.");
   if (!scopeFor(actor, "projecten.aanmaken")) throw new UserFacingError("Je hebt geen rechten om projecten aan te maken.");
+  // Eén project per offerte: bestaat het al, dan dat project teruggeven (geen dubbele projecten).
+  const existing = await db.project.findFirst({ where: { quoteId: id, deletedAt: null } });
+  if (existing) return Object.assign(existing, { existed: true as const });
   const lines = await db.quoteLine.findMany({ where: { quoteId: id, selected: true }, include: { service: { select: { projectTemplateId: true, estimatedMinutes: true } } }, orderBy: { sortOrder: "asc" } });
   const templateId = lines.find((l) => l.service?.projectTemplateId)?.service?.projectTemplateId ?? null;
   const hours = lines.reduce((s, l) => s + (l.service?.estimatedMinutes ?? 0) * Number(l.quantity), 0);
@@ -345,8 +348,9 @@ export async function projectFromQuote(actor: CurrentUser, id: string) {
     briefing: briefing.slice(0, 5000), startDate: null, deadline: null, budget: snap ? snap.totals.ONCE.subtotal : null, hoursBudget: hours ? Math.round(hours) : null, internalNotes: null,
   };
   const p = await createProject(actor, input);
+  await db.project.update({ where: { id: p.id }, data: { quoteId: id } });
   await db.quoteEvent.create({ data: { quoteId: id, type: "project", summary: `Project aangemaakt: ${p.name}`, actorId: actor.id } });
-  return p;
+  return Object.assign(p, { existed: false as const });
 }
 
 // ───────────────────────── Publieke pagina (klant) ─────────────────────────

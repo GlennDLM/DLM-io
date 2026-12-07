@@ -759,10 +759,13 @@ model Project {
   looseHours     LooseHours[]
   transfers      Transfer[]
   onboardings    Onboarding[]
+  quoteId        String?              @map("quote_id") // aangemaakt vanuit deze offerte (fase 10: geen dubbele projecten)
+  quote          Quote?               @relation("ProjectFromQuote", fields: [quoteId], references: [id], onDelete: SetNull)
 
   @@index([deletedAt, status])
   @@index([clientId])
   @@index([leadId])
+  @@index([quoteId])
   @@map("projects")
 }
 
@@ -1378,6 +1381,8 @@ model Quote {
   events            QuoteEvent[]
   contract          Contract?
   onboarding        Onboarding?
+
+  projects Project[] @relation("ProjectFromQuote")
 
   @@index([deletedAt, status])
   @@index([clientId])

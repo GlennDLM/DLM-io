@@ -16,7 +16,7 @@ import { formatCents, formatDate, formatDateTime, parseEuroToCents } from "@/lib
 import { EDITABLE_QUOTE, INTERVAL_LABEL, INTERVAL_SUFFIX, formatQty, lineTotal, quoteTotals, tierPrice, type Interval, type QuoteStatusKey, type Tier } from "@/lib/sales";
 import type { ServiceRow } from "@/server/services";
 import {
-  deleteQuoteAction, newVersionAction, projectFromQuoteAction, reviewQuoteAction, saveQuoteAction, sendQuoteAction, submitReviewAction,
+  deleteQuoteAction, handoverAction, newVersionAction, reviewQuoteAction, saveQuoteAction, sendQuoteAction, submitReviewAction,
 } from "../../actions";
 
 type Line = {
@@ -124,7 +124,7 @@ export function QuoteBuilder({ quote, lines: initialLines, services, rates, staf
       )}
       {["SENT", "VIEWED", "ACCEPTED", "REJECTED", "EXPIRED"].includes(s) && <Button size="sm" variant="secondary" onClick={copy}><Copy className="size-4" />Klantlink kopiëren</Button>}
       {can.edit && ["SENT", "VIEWED", "REJECTED", "EXPIRED"].includes(s) && <Button size="sm" variant="secondary" disabled={pending} onClick={() => act(() => newVersionAction(quote.id))}><Undo2 className="size-4" />Nieuwe versie</Button>}
-      {s === "ACCEPTED" && can.project && quote.clientId && <Button size="sm" disabled={pending} onClick={() => act(() => projectFromQuoteAction(quote.id), (d) => router.push(`/projecten/${(d as { projectId: string }).projectId}`))}><FolderPlus className="size-4" />Project aanmaken</Button>}
+      {s === "ACCEPTED" && can.project && quote.clientId && <Button size="sm" disabled={pending} onClick={() => act(() => handoverAction(quote.id), (d) => router.push((d as { href: string }).href))}><FolderPlus className="size-4" />Overdragen naar uitvoering</Button>}
       <a href={`/sales/offertes/${quote.id}/pdf`} className={buttonClasses("secondary", "sm")} target="_blank" rel="noopener"><Download className="size-4" />PDF</a>
       {can.del && s !== "ACCEPTED" && <Button size="sm" variant="ghost" aria-label="Offerte verwijderen" onClick={() => setDialog("delete")}><Trash2 className="size-4" /></Button>}
     </div>

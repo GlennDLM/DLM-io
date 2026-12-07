@@ -17,6 +17,8 @@ import { avatarUrl } from "@/server/team";
 import { canAssignProjects, canSeeBudget, findProjectFor, projectFormOptions } from "@/server/projects";
 import { TASK_ROW_INCLUDE, TASK_ORDER, taskFormOptions, taskScopeWhere, toTaskRow } from "@/server/tasks";
 import { ProgressBar } from "../project-ui";
+import { projectBlockers } from "@/server/onboarding";
+import { ITEM_STATUS } from "@/lib/onboarding";
 import { DeliverablesPanel, MilestonesPanel, PhasesPanel, ProjectActions, ProjectTasks, ProjectTeam } from "./project-card";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
@@ -150,6 +152,10 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
     </div>
   );
 
+  // Ontbrekende klantinformatie uit de onboarding die dit project blokkeert
+  const blockers = await projectBlockers(p.id);
+  const canOnboarding = can(me, "onboarding.bekijken");
+
   return (
     <>
       <PageHeader title={p.name} breadcrumbs={[{ label: "Projecten", href: "/projecten" }, { label: formatProjectNumber(p.number) }]}
@@ -170,6 +176,12 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
             startDate: p.startDate ? isoDay(p.startDate) : null, deadline: p.deadline ? isoDay(p.deadline) : null, budgetCents: showBudget ? p.budgetCents : null,
             hoursBudgetMinutes: p.hoursBudgetMinutes, internalNotes: p.internalNotes }} /> : null}
         </div>} />
+      {blockers.map((b) => (
+        <div key={b.id} role="status" className="mb-4 rounded-md border border-danger/40 bg-danger/5 px-4 py-2.5 text-[13.5px]">
+          <strong>Wacht op klantinformatie:</strong> {b.items.map((i) => `${i.title} (${ITEM_STATUS[i.status].label.toLowerCase()})`).join(", ")}.{" "}
+          {canOnboarding ? <Link href={`/klanten/onboarding/${b.id}`} className="font-medium text-accent hover:underline">Naar de onboarding</Link> : <span className="text-muted">Zie de onboarding: {b.title}.</span>}
+        </div>
+      ))}
       <Tabs className="[&>[role=tablist]]:mb-5" items={[
         { key: "overzicht", label: "Overzicht", content: overview },
         { key: "taken", label: "Taken", count: tasks.filter((t) => !["DONE", "APPROVED", "CANCELLED"].includes(t.status)).length,

@@ -60,7 +60,7 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
         services={services} rates={rates} staff={opts.staff}
         events={q.events.map((e) => ({ id: e.id, summary: e.summary, at: e.at.toISOString(), actor: e.actor?.name ?? null }))}
         versions={q.versions.map((v) => ({ ...v, createdAt: v.createdAt.toISOString() }))}
-        can={{ edit: can(me, "offertes.bewerken"), approve: canApproveQuotes(me), del: can(me, "offertes.verwijderen"), project: can(me, "projecten.aanmaken") }} />
+        can={{ edit: can(me, "offertes.bewerken"), approve: canApproveQuotes(me), del: can(me, "offertes.verwijderen"), project: can(me, "projecten.aanmaken") || can(me, "contracten.aanmaken") || can(me, "onboarding.aanmaken") }} />
     </>
   );
 }

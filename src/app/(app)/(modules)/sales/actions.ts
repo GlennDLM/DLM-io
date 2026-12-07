@@ -188,6 +188,19 @@ export async function projectFromQuoteAction(id: string): Promise<ActionResult<{
     const p = await projectFromQuote(actor, id);
     refresh();
     revalidatePath("/projecten", "layout");
-    return { ok: true, message: `Project ${p.name} aangemaakt.`, data: { projectId: p.id } };
+    return { ok: true, message: p.existed ? `Er bestaat al een project voor deze offerte: ${p.name}.` : `Project ${p.name} aangemaakt.`, data: { projectId: p.id } };
+  });
+}
+
+export async function handoverAction(id: string): Promise<ActionResult<{ href: string }>> {
+  return guard(async () => {
+    const actor = await requireActionPermission("offertes.bekijken");
+    const { handoverFromQuote } = await import("@/server/onboarding");
+    const r = await handoverFromQuote(actor, id);
+    refresh();
+    revalidatePath("/projecten", "layout"); revalidatePath("/klanten", "layout");
+    const href = r.onboardingId ? `/klanten/onboarding/${r.onboardingId}` : r.projectId ? `/projecten/${r.projectId}` : `/sales/contracten/${r.contractId}`;
+    const text = r.summary.join(", ");
+    return { ok: true, message: `Overgedragen: ${text.charAt(0).toUpperCase()}${text.slice(1)}.`, data: { href } };
   });
 }

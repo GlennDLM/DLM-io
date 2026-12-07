@@ -9,7 +9,7 @@ import { clientIp, guard, UserFacingError } from "@/server/auth/guard";
 import { POLICY } from "@/server/auth/policy";
 import { logClientEvent } from "@/server/clients";
 
-export type TrashKind = "tool" | "client" | "task" | "project" | "lead" | "quote" | "service" | "contract";
+export type TrashKind = "tool" | "client" | "task" | "project" | "lead" | "quote" | "service" | "contract" | "onboarding";
 
 /** Eén plek per soort: ophalen, herstellen en definitief verwijderen. */
 const KINDS = {
@@ -97,7 +97,29 @@ const KINDS = {
     },
     // Verwijdert regels, deliverables, terugkerend werk, het uitvoeringslog en de historie (cascade).
     // Facturatieverzoeken, taken en onboardings blijven bestaan, zonder koppeling. Alleen concept- of beëindigde contracten kunnen in de prullenbak.
-    purge: async (id: string) => { await db.contract.delete({ where: { id } }); },
+    purge: async (id: string) => {
+      await db.$transaction(async (tx) => {
+        await tx.storedFile.updateMany({ where: { contractId: id }, data: { deletedAt: new Date() } });
+        await tx.contract.delete({ where: { id } });
+      });
+    },
+  },
+  onboarding: {
+    label: "Onboarding", entityType: "onboarding",
+    find: (id: string) => db.onboarding.findFirst({ where: { id, deletedAt: { not: null } }, select: { title: true, deletedAt: true } }).then((o) => (o ? { name: o.title, deletedAt: o.deletedAt } : null)),
+    restore: async (id: string, actor: { id: string; name: string }) => {
+      await db.$transaction(async (tx) => {
+        await tx.onboarding.update({ where: { id }, data: { deletedAt: null } });
+        await tx.onboardingEvent.create({ data: { onboardingId: id, summary: "Hersteld uit de prullenbak", actorId: actor.id, actorLabel: actor.name } });
+      });
+    },
+    // Verwijdert onderdelen en historie (cascade). Aangeleverde bestanden worden losgekoppeld en als verwijderd gemarkeerd.
+    purge: async (id: string) => {
+      await db.$transaction(async (tx) => {
+        await tx.storedFile.updateMany({ where: { onboardingItem: { onboardingId: id } }, data: { deletedAt: new Date() } });
+        await tx.onboarding.delete({ where: { id } });
+      });
+    },
   },
 } as const;
 

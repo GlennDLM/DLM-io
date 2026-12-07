@@ -50,6 +50,8 @@ function transferHost(): string | null {
 const isTransferPath = (p: string) => p === "/t" || p.startsWith("/t/");
 /** Publieke offertepagina's (bekijken, PDF, digitaal accepteren) voor klanten zonder account. */
 const isQuotePath = (p: string) => p.startsWith("/o/");
+/** Publieke intakepagina's (klantonboarding) voor klanten zonder account. */
+const isIntakePath = (p: string) => p.startsWith("/i/");
 
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
@@ -60,7 +62,7 @@ export function middleware(req: NextRequest) {
     if (isTransferPath(pathname) || pathname === "/api/storage/local") return NextResponse.next();
     return new NextResponse("Niet gevonden", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
   }
-  if (isTransferPath(pathname) || isQuotePath(pathname) || pathname.startsWith("/api/cron/")) return NextResponse.next();
+  if (isTransferPath(pathname) || isQuotePath(pathname) || isIntakePath(pathname) || pathname.startsWith("/api/cron/")) return NextResponse.next();
   if (!passesGate(req)) {
     return new NextResponse("Toegang vereist", {
       status: 401,

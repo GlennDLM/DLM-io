@@ -21,7 +21,7 @@ type Row = ServiceRow & { tiersText: string };
 type Opt = { value: string; label: string };
 const cents = (c: number | null) => (c === null ? "" : (c / 100).toFixed(2).replace(".", ","));
 
-function ServiceForm({ s, onDone, disciplines, templates, showCost, defaultVat }: { s: Row | null; onDone: () => void; disciplines: Opt[]; templates: Opt[]; showCost: boolean; defaultVat: number }) {
+function ServiceForm({ s, onDone, disciplines, templates, onboardingTemplates, showCost, defaultVat }: { s: Row | null; onDone: () => void; disciplines: Opt[]; templates: Opt[]; onboardingTemplates: Opt[]; showCost: boolean; defaultVat: number }) {
   const { onSubmit, pending, fieldError: err } = useFormAction(saveServiceAction, { onSuccess: onDone });
   return (
     <form onSubmit={onSubmit} noValidate className="grid gap-4 sm:grid-cols-2">
@@ -40,6 +40,7 @@ function ServiceForm({ s, onDone, disciplines, templates, showCost, defaultVat }
       <TextField name="estimatedHours" label="Geschat aantal uren (per eenheid)" inputMode="decimal" defaultValue={s?.estimatedMinutes ? String(s.estimatedMinutes / 60).replace(".", ",") : ""} error={err("estimatedHours")} />
       <SelectField name="disciplineId" label="Verantwoordelijk vakgebied" defaultValue={s?.discipline?.id ?? ""} options={[{ value: "", label: "Geen" }, ...disciplines]} error={err("disciplineId")} />
       <SelectField name="projectTemplateId" label="Standaard projecttemplate" defaultValue={s?.projectTemplate?.id ?? ""} options={[{ value: "", label: "Geen" }, ...templates]} error={err("projectTemplateId")} hint="Gebruikt bij een project vanuit een geaccepteerde offerte" />
+      <SelectField name="onboardingTemplateId" label="Onboardingtemplate" defaultValue={s?.onboardingTemplate?.id ?? ""} options={[{ value: "", label: "Geen" }, ...onboardingTemplates]} error={err("onboardingTemplateId")} hint="Wat we van de klant nodig hebben; gebruikt bij overdracht naar uitvoering" />
       <TextAreaField name="tiers" label="Staffels (optioneel)" rows={3} defaultValue={s?.tiersText ?? ""} error={err("tiers")} placeholder={"10: 85,00\n25: 75,00"} hint="Per regel: vanaf aantal, prijs per eenheid" />
       <TextAreaField name="terms" label="Voorwaarden bij deze dienst" rows={3} defaultValue={s?.terms ?? ""} error={err("terms")} />
       <TextField name="sortOrder" type="number" min={0} label="Volgorde" defaultValue={s?.sortOrder ?? 100} />
@@ -52,8 +53,8 @@ function ServiceForm({ s, onDone, disciplines, templates, showCost, defaultVat }
   );
 }
 
-export function ServicesManager({ services, disciplines, templates, canCreate, canEdit, canDelete, showCost, defaultVat }: {
-  services: Row[]; disciplines: Opt[]; templates: Opt[]; canCreate: boolean; canEdit: boolean; canDelete: boolean; showCost: boolean; defaultVat: number;
+export function ServicesManager({ services, disciplines, templates, onboardingTemplates, canCreate, canEdit, canDelete, showCost, defaultVat }: {
+  services: Row[]; disciplines: Opt[]; templates: Opt[]; onboardingTemplates: Opt[]; canCreate: boolean; canEdit: boolean; canDelete: boolean; showCost: boolean; defaultVat: number;
 }) {
   const [editing, setEditing] = useState<Row | "new" | null>(null);
   const [snap, setSnap] = useState<Row | null>(null);
@@ -91,7 +92,7 @@ export function ServicesManager({ services, disciplines, templates, canCreate, c
                   </div>
                   {s.description && <p className="mt-0.5 line-clamp-2 text-[13px] text-muted">{s.description}</p>}
                   <p className="mt-1 text-[12.5px] text-muted">
-                    {[s.discipline?.name, s.estimatedMinutes ? `± ${String(s.estimatedMinutes / 60).replace(".", ",")} uur` : null, s.projectTemplate ? `Template: ${s.projectTemplate.name}` : null, `btw ${s.vatRate}%`].filter(Boolean).join(" · ")}
+                    {[s.discipline?.name, s.estimatedMinutes ? `± ${String(s.estimatedMinutes / 60).replace(".", ",")} uur` : null, s.projectTemplate ? `Template: ${s.projectTemplate.name}` : null, s.onboardingTemplate ? `Onboarding: ${s.onboardingTemplate.name}` : null, `btw ${s.vatRate}%`].filter(Boolean).join(" · ")}
                   </p>
                 </div>
                 <div className="text-right">
@@ -109,7 +110,7 @@ export function ServicesManager({ services, disciplines, templates, canCreate, c
       ))}
 
       <Modal open={!!editing} onClose={() => setEditing(null)} title={editing === "new" ? "Dienst toevoegen" : "Dienst bewerken"} size="lg">
-        {editing && <ServiceForm key={editing === "new" ? "new" : editing.id} s={editing === "new" ? null : snap} onDone={() => setEditing(null)} disciplines={disciplines} templates={templates} showCost={showCost} defaultVat={defaultVat} />}
+        {editing && <ServiceForm key={editing === "new" ? "new" : editing.id} s={editing === "new" ? null : snap} onDone={() => setEditing(null)} disciplines={disciplines} templates={templates} onboardingTemplates={onboardingTemplates} showCost={showCost} defaultVat={defaultVat} />}
       </Modal>
       <ConfirmDialog open={!!deleting} title="Dienst verwijderen?" confirmLabel="Verwijderen" loading={pending}
         description={<>“{deleting?.name}” is daarna niet meer te kiezen. Bestaande offertes behouden hun regels en bedragen.</>}
