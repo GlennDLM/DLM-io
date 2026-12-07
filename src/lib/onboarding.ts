@@ -96,3 +96,8 @@ export const fillEmail = (text: string | null | undefined, email: string | null)
 export const ONBOARDING_STATUS = {
   OPEN: { label: "Lopend", tone: "accent" }, COMPLETED: { label: "Afgerond", tone: "success" }, CANCELLED: { label: "Geannuleerd", tone: "neutral" },
 } as const;
+
+/** Een veelvoorkomende vergissing tegenhouden: wachtwoorden horen niet in het intakeformulier. */
+export function looksLikePassword(text: string) {
+  return /(^|[^\p{L}])(wachtwoord|password|passwd|pass|pw|ww)\s*[:=]\s*\S+/iu.test(text);
+}

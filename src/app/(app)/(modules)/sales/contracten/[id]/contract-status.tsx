@@ -37,7 +37,7 @@ export function ContractStatusActions({ id, status, hasEnd, today, noticePreview
   const close = () => setDialog(null);
   return (
     <div className="flex flex-wrap gap-2">
-      {canEdit && status === "DRAFT" && <Button size="sm" loading={pending} onClick={() => run(() => activateContractAction(id))}><Play className="size-4" />Starten</Button>}
+      {canEdit && status === "DRAFT" && <Button size="sm" loading={pending} onClick={() => run(() => activateContractAction(id))}><Play className="size-4" />Contract starten</Button>}
       {canEdit && (status === "ACTIVE" || status === "NOTICE_GIVEN") && <Button size="sm" variant="secondary" loading={pending} onClick={() => run(() => runContractAction(id))}><RefreshCw className="size-4" />Nu bijwerken</Button>}
       {canEdit && status === "ACTIVE" && hasEnd && <Button size="sm" variant="secondary" onClick={() => setDialog("renew")}><RotateCcw className="size-4" />Verlengen</Button>}
       {canEdit && status === "ACTIVE" && <Button size="sm" variant="secondary" onClick={() => setDialog("notice")}><CalendarClock className="size-4" />Opzeggen</Button>}

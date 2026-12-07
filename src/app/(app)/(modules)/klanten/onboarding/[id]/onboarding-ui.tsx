@@ -65,7 +65,7 @@ export function OnboardingStatusActions({ id, status, canEdit, canDelete }: { id
       {canEdit && status !== "CANCELLED" && <Button size="sm" variant="secondary" onClick={() => setDialog("cancel")}><Ban className="size-4" />Annuleren</Button>}
       {canEdit && status === "CANCELLED" && <Button size="sm" variant="secondary" loading={pending} onClick={() => run(() => setStatusAction(id, "OPEN"))}><RotateCcw className="size-4" />Heropenen</Button>}
       {canDelete && <Button size="sm" variant="ghost" onClick={() => setDialog("delete")}><Trash2 className="size-4" />Verwijderen</Button>}
-      <ConfirmDialog open={dialog === "cancel"} title="Onboarding annuleren?" description="De klantlink werkt daarna niet meer. Je kunt de onboarding later heropenen." confirmLabel="Annuleren"
+      <ConfirmDialog open={dialog === "cancel"} title="Onboarding annuleren?" description="De klantlink werkt daarna niet meer. Je kunt de onboarding later heropenen." confirmLabel="Onboarding annuleren"
         loading={pending} onCancel={() => setDialog(null)} onConfirm={() => run(() => setStatusAction(id, "CANCELLED"), () => setDialog(null))} />
       <ConfirmDialog open={dialog === "delete"} title="Onboarding verwijderen?" description="De onboarding gaat naar de prullenbak en kan daar worden teruggezet." confirmLabel="Verwijderen"
         loading={pending} onCancel={() => setDialog(null)} onConfirm={() => run(() => deleteOnboardingAction(id), () => router.push("/klanten/onboarding"))} />

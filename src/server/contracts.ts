@@ -328,15 +328,16 @@ export async function runContract(id: string, today: Date, actor: { id: string; 
     for (const rt of c.recurringTasks) {
       if (!dueInPeriod(rt.interval as Interval, c.startDate, period)) continue;
       const due = dayInPeriod(period, rt.dayOfMonth);
+      const assigneeId = rt.assigneeId ?? c.ownerId; // zonder uitvoerder: de verantwoordelijke van het contract
       const created = await once(id, "task", rt.id, period, async (tx) => {
         const t = await tx.task.create({
           data: {
-            title: `${rt.title} – ${label}`, description: rt.description, kind: "CONTRACT", clientId: c!.clientId, assigneeId: rt.assigneeId,
+            title: `${rt.title} – ${label}`, description: rt.description, kind: "CONTRACT", clientId: c!.clientId, assigneeId,
             dueDate: due, estimateMinutes: rt.estimateMins, createdById: actor?.id ?? null,
           },
         });
         await tx.taskEvent.create({ data: { taskId: t.id, type: "created", summary: `Automatisch aangemaakt vanuit contract ${contractCode(c!.number)}`, actorId: actor?.id ?? null, actorLabel: actorLabel(actor) } });
-        if (rt.assigneeId) sent.push(...await notify([{ userId: rt.assigneeId, type: "task.assigned", title: `Nieuwe taak: ${t.title}`, body: `Uit contract ${contractCode(c!.number)} (${c!.client.name})`, href: `/taken/${t.id}`, actorId: actor?.id ?? null }], tx));
+        if (assigneeId) sent.push(...await notify([{ userId: assigneeId, type: "task.assigned", title: `Nieuwe taak: ${t.title}`, body: `Uit contract ${contractCode(c!.number)} (${c!.client.name})`, href: `/taken/${t.id}`, actorId: actor?.id ?? null }], tx));
         return { resultId: t.id, summary: `Taak ${t.title}` };
       });
       if (created) res.tasks++;

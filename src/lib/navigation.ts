@@ -157,7 +157,7 @@ export const PHASES: { nr: number; title: string; group: string; done: boolean }
   { nr: 7, title: "Planning, uren & losse uren", group: "Kern", done: true },
   { nr: 8, title: "Tools-omgeving", group: "Kern", done: true },
   { nr: 9, title: "Diensten, sales & offertes", group: "Commercie", done: true },
-  { nr: 10, title: "Contracten & klantonboarding", group: "Commercie", done: false },
+  { nr: 10, title: "Contracten & klantonboarding", group: "Commercie", done: true },
   { nr: 11, title: "Rapportagebouwer", group: "Commercie", done: false },
   { nr: 12, title: "Vakgebied-werkplekken", group: "Werkplekken", done: false },
   { nr: 13, title: "Bestanden, feedback & goedkeuringen", group: "Werkplekken", done: false },

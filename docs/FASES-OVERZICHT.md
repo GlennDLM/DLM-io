@@ -13,7 +13,8 @@ Wat er per fase is gebouwd, in het kort. De volledige verslagen staan in `docs/f
 | 7 | Planning, urenregistratie en losse uren | 0.11.0 | Live |
 | 8 | Tools-omgeving en transfertool | 0.12.0 | Live |
 | 9 | Diensten, sales en offertes | 0.13.0 | Live |
-| 10–20 | Contracten, rapportages, werkplekken, financiën en verder | – | Gepland (zie `docs/MASTERPLAN.md`) |
+| 10 | Contracten en klantonboarding | 0.14.0 | Gebouwd, wacht op livegang |
+| 11–20 | Rapportages, werkplekken, financiën en verder | – | Gepland (zie `docs/MASTERPLAN.md`) |
 
 ## Fase 1 – Technisch fundament en designsysteem
 - **Basis:** Next.js, TypeScript, PostgreSQL met Prisma; Nederlandse opmaak (euro excl. btw, Europe/Amsterdam).
@@ -77,3 +78,12 @@ Wat er per fase is gebouwd, in het kort. De volledige verslagen staan in `docs/f
 - **Offertebouwer** met live totalen, optionele regels, interne goedkeuring, bevroren versies en historie.
 - **PDF in de huisstijl** en **digitale acceptatie** door de klant via een publieke link.
 - **Project aanmaken** vanuit een geaccepteerde offerte; tabblad Sales op de klantkaart.
+
+## Fase 10 – Contracten en klantonboarding
+- **Contracten** met diensten, looptijd, opzegtermijn, stilzwijgende verlenging, inbegrepen uren, meerwerktarief, deliverables en ondertekende documenten.
+- **Opzeggen** met automatisch berekende einddatum; verlengen en beëindigen.
+- **Automatisch en nooit dubbel:** terugkerend werk als taak, maandelijks facturatieverzoek, verlengingssignaal; alles gelogd.
+- **Urengebruik** tegenover de inbegrepen uren, met meerwerk.
+- **Klantonboarding** met templates per dienst, statussen per onderdeel en blokkades op het project.
+- **Intakepagina** voor de klant (zonder account; geen wachtwoorden).
+- **Overdragen naar uitvoering:** contract, project en onboarding vanuit een geaccepteerde offerte.

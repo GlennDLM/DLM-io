@@ -102,7 +102,7 @@ export function ContractEditor({ id, header, lines: l0, deliverables: d0, tasks:
                     <td className="px-2"><select aria-label={`Btw regel ${i + 1}`} value={l.vatRate} onChange={(e) => updLine(l.key, { vatRate: Number(e.target.value) })} className={input}>{[21, 9, 0].map((v) => <option key={v} value={v}>{v}%</option>)}</select></td>
                     <td className="px-2"><select aria-label={`Frequentie regel ${i + 1}`} value={l.interval} onChange={(e) => updLine(l.key, { interval: e.target.value as Interval })} className={input}>{INTERVALS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></td>
                     <td className="tabular px-2 text-right">{formatCents(lineTotal(l))}{INTERVAL_SUFFIX[l.interval]}</td>
-                    <td className="pl-1"><Button type="button" variant="ghost" size="sm" aria-label={`Regel ${i + 1} verwijderen`} onClick={() => setLines((xs) => xs.filter((x) => x.key !== l.key))}><Trash2 className="size-4" /></Button></td>
+                    <td className="pl-1">{editable && <Button type="button" variant="ghost" size="sm" aria-label={`Regel ${i + 1} verwijderen`} onClick={() => setLines((xs) => xs.filter((x) => x.key !== l.key))}><Trash2 className="size-4" /></Button>}</td>
                   </tr>
                 ))}
                 {!lines.length && <tr><td colSpan={9} className="py-3 text-muted">Nog geen diensten. Kies er een uit de dienstenbibliotheek of voeg een vrije regel toe.</td></tr>}
@@ -136,7 +136,7 @@ export function ContractEditor({ id, header, lines: l0, deliverables: d0, tasks:
                   <select aria-label={`Periode deliverable ${i + 1}`} value={d.period} onChange={(e) => updDel(d.key, { period: e.target.value as Interval })} className={input}>
                     {INTERVALS.map(([v, t]) => <option key={v} value={v}>{v === "ONCE" ? "Totaal" : t}</option>)}
                   </select>
-                  <Button type="button" variant="ghost" size="sm" aria-label={`Deliverable ${i + 1} verwijderen`} onClick={() => setDels((xs) => xs.filter((x) => x.key !== d.key))}><Trash2 className="size-4" /></Button>
+                  {editable && <Button type="button" variant="ghost" size="sm" aria-label={`Deliverable ${i + 1} verwijderen`} onClick={() => setDels((xs) => xs.filter((x) => x.key !== d.key))}><Trash2 className="size-4" /></Button>}
                 </div>
               ))}
               {editable && <Button type="button" variant="secondary" size="sm" onClick={() => setDels((xs) => [...xs, { key: k(), name: "", quantity: 1, period: "MONTHLY" }])}><Plus className="size-4" />Deliverable</Button>}
@@ -149,7 +149,7 @@ export function ContractEditor({ id, header, lines: l0, deliverables: d0, tasks:
                 <div key={t.key} className="rounded-md border border-border p-2.5">
                   <div className="flex flex-wrap items-center gap-2">
                     <input aria-label={`Terugkerend werk ${i + 1}`} value={t.title} onChange={(e) => updTask(t.key, { title: e.target.value })} placeholder="Bijv. Maandrapportage" className={cn(input, "min-w-40 flex-1")} />
-                    <Button type="button" variant="ghost" size="sm" aria-label={`Terugkerend werk ${i + 1} verwijderen`} onClick={() => setTasks((xs) => xs.filter((x) => x.key !== t.key))}><Trash2 className="size-4" /></Button>
+                    {editable && <Button type="button" variant="ghost" size="sm" aria-label={`Terugkerend werk ${i + 1} verwijderen`} onClick={() => setTasks((xs) => xs.filter((x) => x.key !== t.key))}><Trash2 className="size-4" /></Button>}
                   </div>
                   <div className="mt-2 flex flex-wrap items-center gap-2 text-[12.5px] text-muted">
                     <select aria-label={`Frequentie werk ${i + 1}`} value={t.interval} onChange={(e) => updTask(t.key, { interval: e.target.value as EditorTask["interval"] })} className={input}>

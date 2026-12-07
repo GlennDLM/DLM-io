@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.14.0] – 2026-12-07 – Fase 10: contracten en klantonboarding
+
+### Toegevoegd
+- Contractbeheer: diensten (bibliotheek of vrij) met frequentie, looptijd, opzegtermijn, stilzwijgende verlenging, inbegrepen uren, meerwerktarief, deliverables, facturatiedag, notities en ondertekende documenten.
+- Opzeggen met automatisch berekende einddatum, opzegging intrekken, handmatig verlengen en beëindigen.
+- Automatisch (dagelijks, bij starten en met "Nu bijwerken"): terugkerend werk als taak, maandelijks facturatieverzoek met regels, verlengingssignaal (taak en melding), automatisch verlengen of beëindigen. Nooit dubbel; elke actie staat in een log.
+- Urengebruik per maand tegenover de inbegrepen uren, met meerwerk in uren en euro.
+- Klantonboarding: templates per dienst (4 standaardtemplates uit masterplan §20), trajecten met statussen per onderdeel, controleren en afkeuren, blokkerende onderdelen op het project.
+- Publieke intakepagina `/i/<code>`: aanleveren van antwoorden, bestanden en toegang zonder account; wachtwoorden worden geweigerd.
+- "Overdragen naar uitvoering" op een geaccepteerde offerte: contract, project en onboarding in één keer, idempotent.
+- Tabbladen Contracten en Onboarding op de klantkaart, Nieuw contract in + Nieuw, contracten in Ctrl+K, contracten en onboardings in de prullenbak, contractkoppeling bij facturatieverzoeken.
+- Instellingen: signaleringstermijn voor contracten en standaard welkomsttekst voor de intake. Diensten krijgen een onboardingtemplate.
+
+### Gewijzigd
+- Rollen aangevuld (alleen toevoegingen): nieuw onderdeel Klantonboarding; Medewerker mag toegewezen onboardings bekijken en bewerken, Projectleider bekijken.
+- Een project vanuit een offerte wordt aan die offerte gekoppeld; nogmaals aanmaken maakt geen tweede project.
+- Contracten en Onboarding staan in het menu als werkende onderdelen.
+
+### Opgelost
+- De schakelaar (o.a. meldingsvoorkeuren en designcomponenten) bleef bij "aan" niet binnen de kaders.
+
 ## [0.13.0] – 2026-12-07 – Fase 9: diensten, sales en offertes
 
 ### Toegevoegd

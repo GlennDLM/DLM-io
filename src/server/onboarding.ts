@@ -6,7 +6,7 @@ import { db } from "@/lib/db";
 import { writeAudit } from "@/lib/audit";
 import { formatDateLong } from "@/lib/format";
 import { type Permission } from "@/lib/permissions";
-import { ITEM_STATUS, blockingItems, fillEmail, mergeItems, onboardingProgress, type ItemKind, type ItemStatus } from "@/lib/onboarding";
+import { ITEM_STATUS, blockingItems, fillEmail, looksLikePassword, mergeItems, onboardingProgress, type ItemKind, type ItemStatus } from "@/lib/onboarding";
 import { ForbiddenError, type CurrentUser } from "@/server/auth/current-user";
 import { UserFacingError } from "@/server/auth/guard";
 import { newToken } from "@/server/auth/crypto";
@@ -421,10 +421,6 @@ async function publicItem(token: string, itemId: string) {
   return it;
 }
 
-/** Een veelvoorkomende vergissing tegenhouden: wachtwoorden horen niet in het formulier. */
-export function looksLikePassword(text: string) {
-  return /\b(wachtwoord|password|passwd|wachtw|ww)\s*[:=]\s*\S+/i.test(text);
-}
 
 async function notifyDelivered(tx: Prisma.TransactionClient, o: { id: string; title: string; ownerId: string | null; createdById: string | null }, itemTitle: string) {
   const userId = o.ownerId ?? o.createdById;
