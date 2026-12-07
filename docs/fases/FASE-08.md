@@ -1,7 +1,7 @@
 # Fase 8 – Tools-omgeving en transfertool
 
 **Masterplan:** v2 §19 (tools-omgeving, transfertool, toolbeheer), §36 fase 8.
-**Status:** klaar voor review op branch `fase-8-tools` (nog niet live).
+**Status:** goedgekeurd en live (7 december 2026).
 
 ## 1. Inventarisatie
 - **Tools** bestonden al als simpele lijst van externe links (Instellingen → Tools), met alleen naam, link, icoon en volgorde. Ze openden altijd in een nieuw tabblad.
