@@ -6,6 +6,7 @@
 - Projecten: overzicht met voortgang, huidige fase, vakgebieden en deadlinestatus; filters en zoeken.
 - Projectpagina: briefing, fases (afronden zet de volgende actief), mijlpalen, opleveringen met revisies en akkoord, voortgang, urenbudget tegenover geschatte uren, projectbudget (gevoelig), team met vakgebieden, logboek.
 - Projecttemplates: de 8 uit masterplan §12.2 staan klaar; zelf aan te maken met fases en standaardtaken.
+- Tabblad Afhankelijkheden: één overzicht per project van wie op wie wacht (per persoon, eerst oppakken, alle relaties incl. subtaken, toevoegen/verwijderen). Een hoofdtaak wacht op zijn open subtaken.
 - Taken: koppeling aan project en fase, filter op project, afhankelijkheden ("wacht op") die afronden blokkeren, kringdetectie.
 - Rechten per bereik voor projecten; budget alleen met projectbudgetten-rechten; teamleden zien projecttaken.
 - Meldingen voor nieuw teamlid/projectleider en voor revisie/akkoord op opleveringen.

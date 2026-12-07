@@ -128,6 +128,63 @@ await page.getByText("Dat zou een kring maken").waitFor();
 await shot(page, "f6-02-afhankelijkheid");
 ok("afhankelijkheid: afronden geblokkeerd zolang de andere taak open is; kringen geweigerd");
 
+// 6b. Eén overzicht van afhankelijkheden: wie wacht op wie (ook met subtaken)
+// Wireframes krijgt Dean als verantwoordelijke; "Thema en pagina's bouwen" (beheerder) gaat erop wachten.
+await page.goto(projectUrl);
+await page.getByRole("tab", { name: /Taken/ }).click();
+await page.getByRole("link", { name: "Wireframes" }).click();
+await page.getByRole("heading", { name: "Wireframes", level: 1 }).waitFor();
+const wireframesUrl = page.url();
+await page.getByRole("button", { name: "Bewerken", exact: true }).click();
+dlg = page.getByRole("dialog", { name: "Taak bewerken" });
+await dlg.getByLabel("Verantwoordelijke").selectOption({ label: "Dean Vermaas" });
+await dlg.getByRole("button", { name: "Opslaan" }).click();
+await toast(page, "Taak opgeslagen.");
+// Subtaak onder "Visueel ontwerp homepage"
+await page.goto(projectUrl);
+await page.getByRole("tab", { name: /Taken/ }).click();
+await page.getByRole("link", { name: "Visueel ontwerp homepage" }).click();
+await page.getByLabel("Nieuwe subtaak").fill("Foto's aanleveren");
+await page.getByLabel("Nieuwe subtaak").press("Enter");
+await page.getByRole("list", { name: "Subtaken" }).getByText("Foto's aanleveren").waitFor();
+await page.getByRole("list", { name: "Wacht op" }).getByText("Foto's aanleveren (subtaak)").waitFor();
+// Afhankelijkheid toevoegen vanuit het overzicht zelf
+await page.goto(projectUrl);
+await page.getByRole("tab", { name: /Afhankelijkheden/ }).click();
+const pick = async (sel, re) => {
+  const value = await sel.locator("option").evaluateAll((opts, src) => opts.find((o) => new RegExp(src).test(o.textContent))?.value, re.source);
+  assert.ok(value, `optie ${re} niet gevonden`);
+  await sel.selectOption(value);
+};
+await pick(page.getByLabel("Taak die wacht"), /Thema en pagina's bouwen/);
+await pick(page.getByLabel("Wacht op taak"), /Wireframes.*Dean Vermaas/);
+await page.getByRole("button", { name: "Toevoegen" }).last().click();
+await toast(page, "Wacht nu op");
+const who = page.getByRole("list", { name: "Per persoon" });
+await who.getByText("Dean Vermaas").first().waitFor();
+await who.getByText("subtaak:", { exact: true }).first().waitFor();
+await who.getByText("eigen taken").waitFor();
+const first = page.getByRole("list", { name: "Eerst oppakken" });
+await first.getByText("Wireframes").waitFor();
+await first.getByText("Foto's aanleveren").waitFor();
+await first.getByText("Livegangschecklist").waitFor();
+const rowsTable = page.getByRole("table", { name: "Alle wachtrelaties" });
+assert.ok(await rowsTable.getByRole("row").count() >= 4, "header + minstens 3 wachtrelaties");
+await shot(page, "f6-04-wie-wacht-op-wie");
+// Subtaak afronden lost de wachtrelatie op
+await page.goto(wireframesUrl);
+await page.goto(projectUrl);
+await page.getByRole("tab", { name: /Taken/ }).click();
+await page.getByRole("link", { name: "Visueel ontwerp homepage" }).click();
+await page.getByRole("checkbox", { name: "Foto's aanleveren afronden" }).click();
+await toast(page, "Status: Afgerond.");
+await page.goto(projectUrl);
+await page.getByRole("tab", { name: /Afhankelijkheden/ }).click();
+assert.equal(await page.getByRole("list", { name: "Eerst oppakken" }).getByText("Foto's aanleveren").count(), 0, "opgelost na afronden subtaak");
+await page.getByRole("button", { name: /Toon \d+ opgeloste/ }).click();
+await rowsTable.getByText("Opgelost").first().waitFor();
+ok("tabblad Afhankelijkheden, één overzicht wie wacht op wie: per persoon, eerst oppakken, alle relaties incl. subtaken; toevoegen vanuit het overzicht");
+
 // 7. Oplevering met revisie en akkoord
 await page.goto(projectUrl);
 await page.getByRole("tab", { name: /Opleveringen/ }).click();

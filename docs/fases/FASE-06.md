@@ -1,7 +1,7 @@
 # Fase 6 – Projectmanagement
 
 **Masterplan:** v2 §12 (projectmanagement en templates), §13 (afhankelijkheden), §4 (projectleider, projectbudgetten), §36 fase 6.
-**Status:** gebouwd en getest. Wacht op akkoord.
+**Status:** goedgekeurd en live (7 december 2026).
 
 ## 1. Inventarisatie
 - **Rechten:** `projecten.*` en `projectbudgetten.*` stonden al in de rollen. De aanvullende rol Projectleider is er ook.
@@ -67,6 +67,16 @@
   - **Kringen worden geweigerd:** A wacht op B en B op A kan niet.
   - Lijsten tonen een label "Wacht op 1".
 
+### Afhankelijkheden: wie wacht op wie (één overzicht per project)
+Toegevoegd na de eerste review. Het tabblad **Afhankelijkheden** op elk project toont alle wachtrelaties, **ook met subtaken**:
+- **Tellers:** taken die wachten, "eerst oppakken" en opgeloste wachtrelaties.
+- **Per persoon:** wie op wie wacht, met de taken erbij, bijvoorbeeld "Glenn wacht op Dean: Thema bouwen → Wireframes". Wachten op een eigen andere taak heet "wacht op eigen taken".
+- **Eerst oppakken (knelpunten):** open taken die anderen tegenhouden en zelf nergens op wachten. Per taak zie je hoeveel taken er direct en indirect op wachten. Hiermee kan het team verder.
+- **Alle wachtrelaties in één tabel:** taak en verantwoordelijke → wacht op taak en verantwoordelijke, met de status (wacht of opgelost). Opgeloste relaties zijn in te klappen.
+  - Afhankelijkheden voeg je hier ook direct toe ("taak … wacht op …") en verwijder je hier.
+  - Taken uit een ander project waarop gewacht wordt, staan er ook in (gemarkeerd).
+- **Subtaken tellen mee:** een hoofdtaak wacht op zijn open subtaken. Afronden kan pas als alles waarop een taak wacht af is, ook de subtaken. De server hanteert precies dezelfde regel als het overzicht. De taakpagina toont open subtaken onder "Wacht op".
+
 ### Rechten per bereik
 
 | Bereik | Welke projecten |
@@ -102,8 +112,8 @@ Migratie `projectmanagement` (alleen toevoegingen):
 - **Seed:** zet de 8 templates alleen klaar als er nog geen enkele template is.
 
 ## 5. Tests
-- `npm test`: **40 unit-tests geslaagd**. Nieuw zijn tests voor projectnummers, de 8 templates uit het masterplan, de voortgangsberekening, kringdetectie bij afhankelijkheden en de deadlinestatus.
-- `tests/e2e/projecten.mjs` (nieuw): **12/12**:
+- `npm test`: **41 unit-tests geslaagd** (waarvan één voor "wie wacht op wie": subtaken, personen, knelpunten en indirect wachten). Nieuw zijn tests voor projectnummers, de 8 templates uit het masterplan, de voortgangsberekening, kringdetectie bij afhankelijkheden en de deadlinestatus.
+- `tests/e2e/projecten.mjs` (nieuw): **13/13**, inclusief het overzicht "wie wacht op wie" (toevoegen vanuit het overzicht, subtaak als wachtrelatie, oplossen door afronden):
   1. project vanuit template, met validatie van datums, budget en uren;
   2. standaardtaken per fase;
   3. team over vakgebieden;
@@ -116,7 +126,7 @@ Migratie `projectmanagement` (alleen toevoegingen):
   10. klantkaart en Ctrl+K;
   11. prullenbak;
   12. mobiel zonder horizontale scroll.
-- `auth`, `team`, `klanten`, `taken` en `smoke`: allemaal geslaagd. De rooktest telt nu zes werkende menu-onderdelen.
+- `auth`, `team`, `klanten`, `taken` en `smoke`: allemaal geslaagd. De takentest controleert nu ook dat een hoofdtaak pas af kan als de subtaak af is. De rooktest telt nu zes werkende menu-onderdelen.
 
 ## 6. Beperkingen en openstaande punten
 1. **Geregistreerde uren** komen met de urenregistratie in fase 7. Het urenbudget en de schattingen staan al klaar.

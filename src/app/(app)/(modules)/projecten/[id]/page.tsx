@@ -6,7 +6,8 @@ import { Tabs } from "@/components/ui/tabs";
 import { db } from "@/lib/db";
 import { formatCents, formatDateTime } from "@/lib/format";
 import { minutesToHours } from "@/lib/organization";
-import { PROJECT_CLOSED, PROJECT_STATUS, deadlineState, formatProjectNumber, projectProgress } from "@/lib/projects";
+import { PROJECT_CLOSED, PROJECT_STATUS, deadlineState, formatProjectNumber, projectProgress, waitOverview } from "@/lib/projects";
+import { WaitOverview } from "./wait-overview";
 import { TASK_PRIORITY, describeDue, isoDay, todayAmsterdam } from "@/lib/tasks";
 import { can, requirePagePermission } from "@/server/auth/current-user";
 import { avatarUrl } from "@/server/team";
@@ -51,6 +52,25 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
   const allTasks = await db.task.findMany({ where: { projectId: id, deletedAt: null, parentId: null }, select: { status: true, estimateMinutes: true } });
   const taskScope = await taskScopeWhere(me, "taken.bekijken");
   const tasks = taskScope ? (await db.task.findMany({ where: { AND: [{ projectId: id, deletedAt: null, parentId: null }, taskScope] }, include: TASK_ROW_INCLUDE, orderBy: TASK_ORDER })).map(toTaskRow) : [];
+
+  // Wie wacht op wie: alle zichtbare taken én subtaken van het project, plus taken buiten het project waarop gewacht wordt.
+  const waitTasksRaw = taskScope ? await db.task.findMany({
+    where: { AND: [{ projectId: id, deletedAt: null }, taskScope] },
+    select: { id: true, number: true, title: true, status: true, parentId: true, parent: { select: { title: true } }, projectId: true, assignee: { select: { id: true, name: true, avatarUpdatedAt: true } } },
+  }) : [];
+  const waitIds = waitTasksRaw.map((t) => t.id);
+  const waitEdges = waitIds.length ? await db.taskDependency.findMany({ where: { OR: [{ taskId: { in: waitIds } }, { dependsOnId: { in: waitIds } }] }, select: { taskId: true, dependsOnId: true } }) : [];
+  const outsideIds = [...new Set(waitEdges.flatMap((e) => [e.taskId, e.dependsOnId]).filter((x) => !waitIds.includes(x)))];
+  const outside = outsideIds.length && taskScope ? await db.task.findMany({
+    where: { AND: [{ id: { in: outsideIds }, deletedAt: null }, taskScope] },
+    select: { id: true, number: true, title: true, status: true, parentId: true, parent: { select: { title: true } }, projectId: true, assignee: { select: { id: true, name: true, avatarUpdatedAt: true } } },
+  }) : [];
+  const waitTasks = [...waitTasksRaw, ...outside].map((t) => ({
+    id: t.id, number: t.number, title: t.title, status: t.status, parentId: t.parentId, parentTitle: t.parent?.title ?? null, outside: t.projectId !== id,
+    assignee: t.assignee ? { id: t.assignee.id, name: t.assignee.name, avatar: avatarUrl(t.assignee) } : null,
+  }));
+  const wait = waitOverview(waitTasks, waitEdges);
+  const avatarOf = (name: string) => waitTasks.find((t) => t.assignee?.name === name)?.assignee?.avatar ?? null;
 
   const canEdit = !!(await findProjectFor(me, id, "projecten.bewerken").catch(() => null));
   const canDelete = !!(await findProjectFor(me, id, "projecten.verwijderen").catch(() => null));
@@ -140,6 +160,10 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
         { key: "overzicht", label: "Overzicht", content: overview },
         { key: "taken", label: "Taken", count: tasks.filter((t) => !["DONE", "APPROVED", "CANCELLED"].includes(t.status)).length,
           content: <ProjectTasks projectId={p.id} clientId={p.clientId} tasks={tasks} phases={p.phases.map((x) => ({ id: x.id, name: x.name, status: x.status }))} today={isoDay(today)} options={taskOptions} /> },
+        { key: "afhankelijkheden", label: "Afhankelijkheden", count: wait.blockedCount,
+          content: <WaitOverview rows={wait.rows} blockedCount={wait.blockedCount} tasks={waitTasks} canEdit={!!taskScope && can(me, "taken.bewerken")}
+            bottlenecks={wait.bottlenecks}
+            people={wait.people.map((p) => ({ name: p.name, avatar: avatarOf(p.name), waitsOn: p.waitsOn.map((w) => ({ name: w.name, avatar: avatarOf(w.name), rows: w.rows })) }))} /> },
         { key: "opleveringen", label: "Opleveringen", count: p.deliverables.length,
           content: <DeliverablesPanel projectId={p.id} canEdit={canEdit} phases={p.phases.map((x) => ({ value: x.id, label: x.name }))}
             deliverables={p.deliverables.map((d) => ({ id: d.id, title: d.title, description: d.description, url: d.url, status: d.status, dueDate: d.dueDate ? isoDay(d.dueDate) : null, revisionCount: d.revisionCount, feedback: d.feedback, phaseId: d.phaseId, approvedAt: d.approvedAt?.toISOString() ?? null }))} /> },

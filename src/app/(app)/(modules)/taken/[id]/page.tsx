@@ -116,7 +116,8 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
           </Card>
           <Dependencies taskId={t.id} canEdit={canEdit}
             waitsOn={t.blockedBy.filter((d) => !d.dependsOn.deletedAt).map((d) => ({ id: d.dependsOn.id, number: d.dependsOn.number, title: d.dependsOn.title, done: ["DONE", "APPROVED", "CANCELLED"].includes(d.dependsOn.status) }))}
-            blocks={t.blocks.filter((d) => !d.task.deletedAt).map((d) => ({ id: d.task.id, number: d.task.number, title: d.task.title, done: ["DONE", "APPROVED", "CANCELLED"].includes(d.task.status) }))} />
+            blocks={t.blocks.filter((d) => !d.task.deletedAt).map((d) => ({ id: d.task.id, number: d.task.number, title: d.task.title, done: ["DONE", "APPROVED", "CANCELLED"].includes(d.task.status) }))}
+            subtasks={subtasks.map((x) => ({ id: x.id, number: x.number, title: x.title, done: ["DONE", "APPROVED", "CANCELLED"].includes(x.status) }))} />
           <Watchers taskId={t.id} canEdit={canEdit} people={options.people.filter((p) => p.value !== t.assigneeId)}
             watchers={t.watchers.map((w) => ({ id: w.userId, name: w.user.name, avatar: avatarUrl(w.user) }))} />
           <Card>

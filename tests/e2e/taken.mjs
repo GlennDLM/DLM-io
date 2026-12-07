@@ -121,10 +121,17 @@ await emp.goto(taskUrl);
 const empStatus = emp.getByLabel("Status").first();
 assert.ok(await empStatus.locator('option[value="APPROVED"]').isDisabled(), "medewerker mag niet goedkeuren");
 await empStatus.selectOption({ label: "Afgerond" });
+// Hoofdtaak wacht op de open subtaak: eerst die afronden
+await toast(emp, "Deze taak wacht nog op");
+await emp.getByText("Visual kerstpost (subtaak)", { exact: false }).first().waitFor();
+await emp.reload();
+await emp.getByRole("checkbox", { name: "Visual kerstpost afronden" }).click();
+await toast(emp, "Status: Afgerond.");
+await emp.getByLabel("Status").first().selectOption({ label: "Afgerond" });
 await toast(emp, "Volgende herhaling");
 await emp.getByRole("list", { name: "Taaklogboek" }).getByText(/Volgende herhaling aangemaakt: T-\d+/).waitFor();
 await empCtx.close();
-ok("medewerker: melding + deadline, Mijn werk, geen goedkeurrecht, afronden maakt volgende herhaling");
+ok("medewerker: melding + deadline, Mijn werk, geen goedkeurrecht, hoofdtaak wacht op subtaak, afronden maakt volgende herhaling");
 
 // 8. Beheerder krijgt melding van afronding; herhaling staat met nieuwe deadline klaar
 await page.goto(BASE + "/meldingen?filter=ongelezen");

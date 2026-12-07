@@ -120,9 +120,14 @@ async function assertProject(u: CurrentUser, projectId: string | null | undefine
 }
 
 /** Taken waar deze taak nog op wacht (open afhankelijkheden). */
+/** Waar deze taak nog op wacht: open afhankelijkheden én eigen open subtaken (zelfde regel als het projecttabblad Afhankelijkheden). */
 export async function openBlockers(taskId: string) {
-  const deps = await db.taskDependency.findMany({ where: { taskId, dependsOn: { deletedAt: null, status: { notIn: ["DONE", "APPROVED", "CANCELLED"] } } }, include: { dependsOn: { select: { number: true, title: true } } } });
-  return deps.map((d) => d.dependsOn);
+  const open = { notIn: ["DONE", "APPROVED", "CANCELLED"] as ("DONE" | "APPROVED" | "CANCELLED")[] };
+  const [deps, subs] = await Promise.all([
+    db.taskDependency.findMany({ where: { taskId, dependsOn: { deletedAt: null, status: open } }, include: { dependsOn: { select: { number: true, title: true } } } }),
+    db.task.findMany({ where: { parentId: taskId, deletedAt: null, status: open }, select: { number: true, title: true } }),
+  ]);
+  return [...deps.map((d) => ({ ...d.dependsOn, subtask: false })), ...subs.map((t) => ({ ...t, subtask: true }))];
 }
 
 function assertStatusAllowed(u: CurrentUser, from: TaskStatusKey | null, to: TaskStatusKey) {
@@ -233,7 +238,7 @@ export async function setTaskStatus(actor: CurrentUser, id: string, status: Task
   assertStatusAllowed(actor, before.status, status);
   if (status === "DONE" || status === "APPROVED") {
     const blockers = await openBlockers(id);
-    if (blockers.length) throw new UserFacingError(`Deze taak wacht nog op: ${blockers.map((b) => `${formatTaskNumber(b.number)} ${b.title}`).join(", ")}.`);
+    if (blockers.length) throw new UserFacingError(`Deze taak wacht nog op: ${blockers.map((b) => `${formatTaskNumber(b.number)} ${b.title}${b.subtask ? " (subtaak)" : ""}`).join(", ")}.`);
   }
   const sent: NewNotification[] = [];
   const result = await db.$transaction(async (tx) => {

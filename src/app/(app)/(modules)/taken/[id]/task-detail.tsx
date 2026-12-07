@@ -201,14 +201,14 @@ export function Comments({ taskId, meId, canDeleteAny, people, comments }: { tas
 type Dep = { id: string; number: number; title: string; done: boolean };
 
 /** "Wacht op": deze taak kan pas worden afgerond als die taken af zijn. */
-export function Dependencies({ taskId, canEdit, waitsOn, blocks }: { taskId: string; canEdit: boolean; waitsOn: Dep[]; blocks: Dep[] }) {
+export function Dependencies({ taskId, canEdit, waitsOn, blocks, subtasks = [] }: { taskId: string; canEdit: boolean; waitsOn: Dep[]; blocks: Dep[]; subtasks?: Dep[] }) {
   const [ref, setRef] = useState("");
   const [error, setError] = useState<string | null>(null);
   const { pending, run } = useRun();
   const toast = useToast();
   const router = useRouter();
   const [adding, start] = useTransition();
-  if (!canEdit && !waitsOn.length && !blocks.length) return null;
+  if (!canEdit && !waitsOn.length && !blocks.length && !subtasks.some((d) => !d.done)) return null;
   const item = (d: Dep, remove?: () => void) => (
     <li key={d.id} className="group flex items-center gap-2 text-[13.5px]">
       <span className={cn("size-2 shrink-0 rounded-full", d.done ? "bg-success" : "bg-warning")} aria-label={d.done ? "af" : "nog open"} />
@@ -216,12 +216,20 @@ export function Dependencies({ taskId, canEdit, waitsOn, blocks }: { taskId: str
       {remove && <button type="button" disabled={pending} onClick={remove} className="rounded p-1 text-subtle opacity-0 hover:text-danger group-hover:opacity-100 focus:opacity-100" aria-label={`Wacht niet meer op ${d.title}`}><X className="size-3.5" /></button>}
     </li>
   );
-  const open = waitsOn.filter((d) => !d.done).length;
+  const openSubs = subtasks.filter((d) => !d.done);
+  const open = waitsOn.filter((d) => !d.done).length + openSubs.length;
   return (
     <Card>
       <CardHeader title="Afhankelijkheden" description={open ? `Wacht nog op ${open} ${open === 1 ? "taak" : "taken"}; afronden kan pas als die af zijn.` : "Taken die eerst af moeten."} />
       <div className="space-y-3 px-5 pb-5">
-        {waitsOn.length > 0 && <div><p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-subtle">Wacht op</p><ul className="space-y-1.5" aria-label="Wacht op">{waitsOn.map((d) => item(d, canEdit ? () => run(() => removeTaskDependency(taskId, d.id)) : undefined))}</ul></div>}
+        {(waitsOn.length > 0 || openSubs.length > 0) && (
+          <div><p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-subtle">Wacht op</p>
+            <ul className="space-y-1.5" aria-label="Wacht op">
+              {waitsOn.map((d) => item(d, canEdit ? () => run(() => removeTaskDependency(taskId, d.id)) : undefined))}
+              {openSubs.map((d) => item({ ...d, title: `${d.title} (subtaak)` }))}
+            </ul>
+          </div>
+        )}
         {blocks.length > 0 && <div><p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-subtle">Houdt tegen</p><ul className="space-y-1.5" aria-label="Houdt tegen">{blocks.map((d) => item(d))}</ul></div>}
         {canEdit && (
           <form className="flex gap-2" onSubmit={(e) => {

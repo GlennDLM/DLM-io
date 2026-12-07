@@ -104,3 +104,67 @@ export function deadlineState(deadline: Date | null, today: Date, progress: numb
   if (days <= 7 && progress < 90) return "soon";
   return "ok";
 }
+
+// ───────────────────────── Wie wacht op wie ─────────────────────────
+
+export type WaitTask = { id: string; number: number; title: string; status: string; parentId: string | null; assignee: { id: string; name: string } | null };
+export type WaitEdge = { taskId: string; dependsOnId: string };
+export type WaitRow<TT extends WaitTask = WaitTask> = { waiter: TT; blocker: TT; kind: "afhankelijkheid" | "subtaak"; open: boolean };
+
+const DONE = ["DONE", "APPROVED", "CANCELLED"];
+export const isTaskDone = (status: string) => DONE.includes(status);
+
+/**
+ * Wie wacht op wie binnen een project. Een taak wacht op:
+ *  - taken waarvan hij afhankelijk is ("afhankelijkheid"), en
+ *  - zijn eigen open subtaken ("subtaak"): een hoofdtaak is pas af als de subtaken af zijn.
+ * Geeft alle relaties, per persoon wie op wie wacht, en de knelpunten: open taken die anderen
+ * tegenhouden en zelf nergens op wachten (daar kan het team mee verder), met het aantal taken
+ * dat er direct of indirect op wacht.
+ */
+export function waitOverview<TT extends WaitTask>(tasks: TT[], edges: WaitEdge[]) {
+  const byId = new Map(tasks.map((t) => [t.id, t]));
+  const rows: WaitRow<TT>[] = [];
+  for (const e of edges) {
+    const waiter = byId.get(e.taskId), blocker = byId.get(e.dependsOnId);
+    if (waiter && blocker) rows.push({ waiter, blocker, kind: "afhankelijkheid", open: !isTaskDone(waiter.status) && !isTaskDone(blocker.status) });
+  }
+  for (const t of tasks) {
+    if (!t.parentId) continue;
+    const parent = byId.get(t.parentId);
+    if (parent) rows.push({ waiter: parent, blocker: t, kind: "subtaak", open: !isTaskDone(parent.status) && !isTaskDone(t.status) });
+  }
+  const open = rows.filter((r) => r.open);
+
+  // Per wachtende persoon: op wie (en voor welke taken)
+  const people = new Map<string, { name: string; waitsOn: Map<string, { name: string; rows: WaitRow<TT>[] }> }>();
+  for (const r of open) {
+    const w = r.waiter.assignee ?? { id: "-", name: "Niemand" };
+    const b = r.blocker.assignee ?? { id: "-", name: "Niemand" };
+    if (!people.has(w.id)) people.set(w.id, { name: w.name, waitsOn: new Map() });
+    const p = people.get(w.id)!;
+    if (!p.waitsOn.has(b.id)) p.waitsOn.set(b.id, { name: b.name, rows: [] });
+    p.waitsOn.get(b.id)!.rows.push(r);
+  }
+
+  // Knelpunten: open blokkers zonder eigen open blokkades; tel wie er (indirect) op wacht.
+  const waitersOf = new Map<string, string[]>();
+  const blockedSet = new Set<string>();
+  for (const r of open) {
+    waitersOf.set(r.blocker.id, [...(waitersOf.get(r.blocker.id) ?? []), r.waiter.id]);
+    blockedSet.add(r.waiter.id);
+  }
+  const bottlenecks = [...waitersOf.keys()].filter((id) => !blockedSet.has(id)).map((id) => {
+    const seen = new Set<string>();
+    const stack = [...(waitersOf.get(id) ?? [])];
+    while (stack.length) { const cur = stack.pop()!; if (seen.has(cur)) continue; seen.add(cur); stack.push(...(waitersOf.get(cur) ?? [])); }
+    return { task: byId.get(id)!, direct: waitersOf.get(id)!.length, total: seen.size };
+  }).sort((a, b) => b.total - a.total || a.task.number - b.task.number);
+
+  return {
+    rows: rows.sort((a, b) => Number(b.open) - Number(a.open) || a.waiter.number - b.waiter.number),
+    people: [...people.values()].map((p) => ({ name: p.name, waitsOn: [...p.waitsOn.values()] })).sort((a, b) => a.name.localeCompare(b.name, "nl")),
+    bottlenecks,
+    blockedCount: blockedSet.size,
+  };
+}
