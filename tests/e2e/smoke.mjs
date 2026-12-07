@@ -80,19 +80,22 @@ await page.getByRole("button", { name: "Tool toevoegen" }).click();
 await page.getByRole("textbox", { name: "Naam", exact: true }).fill(TOOL);
 await page.getByRole("textbox", { name: "Link", exact: true }).fill("http://onveilig.example");
 await page.getByRole("button", { name: "Tool toevoegen" }).click();
-await page.getByText("Alleen beveiligde links (https://)").waitFor();
+await page.getByText("Vul een volledige, beveiligde link in (https://…)").waitFor();
 assert.equal(await page.getByRole("textbox", { name: "Naam", exact: true }).inputValue(), TOOL, "invoer blijft behouden na fout");
 await page.getByRole("textbox", { name: "Link", exact: true }).fill("https://example.com");
 await page.getByRole("button", { name: "Tool toevoegen" }).click();
 await page.getByText("Tool toegevoegd.").waitFor();
-await page.getByRole("navigation", { name: "Hoofdmenu" }).getByRole("button", { name: "Tools" }).click();
-await page.getByRole("navigation", { name: "Hoofdmenu" }).getByRole("link", { name: new RegExp(TOOL) }).waitFor();
-ok("tool toevoegen werkt en verschijnt direct in het menu");
 await shot(page, "04-instellingen");
+await page.goto(BASE + "/tools");
+await page.getByRole("link", { name: new RegExp(TOOL) }).first().waitFor();
+ok("tool toevoegen werkt en verschijnt direct bij Tools");
+await page.goto(BASE + "/instellingen#tools");
 await page.getByRole("button", { name: `${TOOL} verwijderen` }).click();
 await page.getByRole("dialog").getByRole("button", { name: "Verwijderen" }).click();
 await page.getByText("Tool verwijderd.").waitFor();
-await page.getByRole("navigation", { name: "Hoofdmenu" }).getByRole("link", { name: new RegExp(TOOL) }).waitFor({ state: "detached" });
+await page.goto(BASE + "/tools");
+await page.getByRole("heading", { name: "Tools", exact: true }).waitFor();
+assert.equal(await page.getByRole("link", { name: new RegExp(TOOL) }).count(), 0, "verwijderde tool is weg");
 ok("tool verwijderen (met bevestiging) werkt");
 
 // Bovenbalk: snelle acties, meldingen, gebruikersmenu

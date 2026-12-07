@@ -114,7 +114,7 @@
   - het transferdomein toont alleen `/t/…` (login en klanten geven 404);
   - de opruimtaak weigert een fout geheim;
   - een verlopen transfer verliest zijn bestanden en krijgt status Verlopen.
-- **De overige suites slagen ook.**
+- **Alle suites slagen,** twee keer achter elkaar op een lege database: auth 15, team 9, klanten 15, taken 13, projecten 13, uren 12, tools 12, rooktest 15. De rooktest controleert nieuwe tools nu op de pagina Tools: wie favorieten heeft, ziet in het menu alleen die favorieten.
 
 ## 6. Beperkingen en openstaande punten
 1. **Geen "alles downloaden als zip".** Ieder bestand wordt los gedownload: bij grote bestanden kan zippen niet binnen de serverlimieten.
