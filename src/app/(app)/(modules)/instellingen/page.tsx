@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
 import { getCompanySettings } from "@/server/settings";
 import { CompanyForm } from "./company-form";
+import { QuoteSettingsForm } from "./quote-settings-form";
 import { ToolsManager } from "./tools-manager";
 import { redirect, notFound } from "next/navigation";
 import { can, requireUser } from "@/server/auth/current-user";
@@ -38,10 +39,16 @@ export default async function SettingsPage() {
         breadcrumbs={[{ label: "Instellingen" }]} />
       <SettingsNav user={user} active="instellingen" />
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <div className="space-y-6">
         <Card>
           <CardHeader title="Bedrijfsgegevens" description="Worden later gebruikt op offertes, rapportages en in het klantportaal." />
           <CardBody><CompanyForm settings={settings} readOnly={!canEdit} /></CardBody>
         </Card>
+        <Card id="offertes" className="scroll-mt-20">
+          <CardHeader title="Offertes" description="Standaarden voor nieuwe offertes. Bestaande offertes veranderen niet mee." />
+          <CardBody><QuoteSettingsForm settings={settings} readOnly={!canEdit} /></CardBody>
+        </Card>
+        </div>
         <div className="space-y-6">
           {canTools && <Card id="tools" className="scroll-mt-20">
             <CardHeader title="Tools" description="Interne en externe hulpmiddelen in het menu en op de pagina Tools. Bepaal per tool wie hem ziet en hoe hij opent." />

@@ -11,7 +11,7 @@ import { ALL_MODULES } from "@/lib/navigation";
  * 3. Onbekende routes krijgen een echte 404-status.
  * De definitieve rechtencontrole zit altijd in iedere pagina en serveractie.
  */
-const KNOWN = new Set([...ALL_MODULES.map((m) => m.href), "/ontwerp", "/account"]);
+const KNOWN = new Set([...ALL_MODULES.map((m) => m.href), "/ontwerp", "/account", "/sales"]);
 /** Pagina's die zonder ingelogde sessie bereikbaar zijn. */
 const PUBLIC = ["/login", "/wachtwoord-vergeten", "/wachtwoord-herstellen", "/uitnodiging", "/setup"];
 const isPublic = (p: string) => PUBLIC.some((x) => p === x || p.startsWith(x + "/"));
@@ -48,6 +48,8 @@ function transferHost(): string | null {
 }
 /** Publieke downloadpagina's: bereikbaar voor klanten zonder account (en zonder wachtwoordpoort). */
 const isTransferPath = (p: string) => p === "/t" || p.startsWith("/t/");
+/** Publieke offertepagina's (bekijken, PDF, digitaal accepteren) voor klanten zonder account. */
+const isQuotePath = (p: string) => p.startsWith("/o/");
 
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
@@ -58,7 +60,7 @@ export function middleware(req: NextRequest) {
     if (isTransferPath(pathname) || pathname === "/api/storage/local") return NextResponse.next();
     return new NextResponse("Niet gevonden", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
   }
-  if (isTransferPath(pathname) || pathname.startsWith("/api/cron/")) return NextResponse.next();
+  if (isTransferPath(pathname) || isQuotePath(pathname) || pathname.startsWith("/api/cron/")) return NextResponse.next();
   if (!passesGate(req)) {
     return new NextResponse("Toegang vereist", {
       status: 401,
@@ -83,7 +85,7 @@ export function middleware(req: NextRequest) {
   const first = "/" + (pathname.split("/")[1] ?? "");
   const planned = ALL_MODULES.some((m) => m.href === first && m.status === "gepland");
   const nestedUnderPlanned = planned && pathname !== first;
-  const knownNested = first === "/account" || first === "/rollen" || first === "/team" || first === "/klanten" || first === "/taken" || first === "/projecten" || first === "/uren" || first === "/tools";
+  const knownNested = first === "/account" || first === "/rollen" || first === "/team" || first === "/klanten" || first === "/taken" || first === "/projecten" || first === "/uren" || first === "/tools" || first === "/sales";
   if (pathname === "/" || (KNOWN.has(first) && (!nestedUnderPlanned) && (pathname === first || knownNested))) return next();
   return NextResponse.rewrite(new URL("/niet-gevonden", req.url), { status: 404 });
 }

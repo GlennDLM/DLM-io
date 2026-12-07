@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { diff, writeAudit } from "@/lib/audit";
 import { type ActionResult, zodFieldErrors } from "@/lib/action-result";
-import { companySettingsSchema, isHttpsUrl, toolSchema } from "./schema";
+import { companySettingsSchema, isHttpsUrl, quoteSettingsSchema, toolSchema } from "./schema";
 import { requireActionPermission } from "@/server/auth/current-user";
 import { guard } from "@/server/auth/guard";
 
@@ -34,6 +34,28 @@ export async function updateCompanySettings(_prev: ActionResult, formData: FormD
   }
   revalidatePath("/", "layout");
   return { ok: true, message: "Bedrijfsgegevens opgeslagen." };
+  });
+}
+
+const QUOTE_KEYS = ["iban", "quoteValidityDays", "paymentTermDays", "quoteFollowUpDays", "quoteIntro", "quoteTerms"] as const;
+
+/** Offertestandaarden: IBAN, geldigheid, betaaltermijn, opvolging, standaardtekst en voorwaarden. */
+export async function updateQuoteSettings(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
+  return guard(async () => {
+  const user = await requireActionPermission("instellingen.bewerken");
+  const parsed = quoteSettingsSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { ok: false, message: "Controleer de gemarkeerde velden.", fieldErrors: zodFieldErrors(parsed.error) };
+  const data = parsed.data;
+  await db.$transaction(async (tx) => {
+    const before = await tx.companySettings.findUnique({ where: { id: "default" } });
+    await tx.companySettings.upsert({ where: { id: "default" }, update: data, create: { id: "default", companyName: "De Leo Media", ...data } });
+    const changes = diff(before as Record<string, unknown> | null, data, [...QUOTE_KEYS]);
+    if (Object.keys(changes).length) {
+      await writeAudit({ action: "settings.update", entityType: "company_settings", entityId: "default", summary: `Offertestandaarden gewijzigd (${Object.keys(changes).length} velden)`, changes, actor: user }, tx);
+    }
+  });
+  revalidatePath("/instellingen");
+  return { ok: true, message: "Offertestandaarden opgeslagen." };
   });
 }
 

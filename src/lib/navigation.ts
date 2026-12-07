@@ -50,11 +50,11 @@ export const NAV_MAIN: NavModule[] = [
   m("klanten", "Klanten", "clients", "4", "Klantdossiers met contactpersonen, klantgezondheid en klantlogboek.", { status: "beschikbaar", permissions: ["klanten.bekijken"], children: [
     m("contactpersonen", "Contactpersonen", "contacts", "4", "Alle contactpersonen met rol, voorkeuren en bevoegdheden.", { status: "beschikbaar", href: "/klanten/contactpersonen", permissions: ["klanten.bekijken"] }),
   ] }),
-  m("sales", "Sales", "sales", "9", "Leads, pipeline, offertes, diensten en contracten.", { permissions: ["sales.bekijken", "offertes.bekijken"], children: [
-    m("leads", "Leads", "leads", "9", "Leaddossiers met herkomst, verwachte waarde en opvolging."),
-    m("pipeline", "Salespipeline", "sales", "9", "Pipeline met aanpasbare fases en commerciële kansen."),
-    m("offertes", "Offertes", "quote", "9", "Offertebouwer met PDF, versies, interne goedkeuring en digitaal akkoord."),
-    m("diensten", "Diensten", "services", "9", "Diensten- en productenbibliotheek met prijzen en templates."),
+  m("sales", "Sales", "sales", "9", "Leads, pipeline, offertes, diensten en contracten.", { status: "beschikbaar", href: "/sales/pipeline", permissions: ["sales.bekijken", "offertes.bekijken", "diensten.bekijken"], children: [
+    m("pipeline", "Salespipeline", "sales", "9", "Pipeline met aanpasbare fases en commerciële kansen.", { status: "beschikbaar", href: "/sales/pipeline", permissions: ["sales.bekijken"] }),
+    m("leads", "Leads & kansen", "leads", "9", "Leaddossiers met herkomst, verwachte waarde en opvolging.", { status: "beschikbaar", href: "/sales/leads", permissions: ["sales.bekijken"] }),
+    m("offertes", "Offertes", "quote", "9", "Offertebouwer met PDF, versies, interne goedkeuring en digitaal akkoord.", { status: "beschikbaar", href: "/sales/offertes", permissions: ["offertes.bekijken"] }),
+    m("diensten", "Diensten", "services", "9", "Diensten- en productenbibliotheek met prijzen en templates.", { status: "beschikbaar", href: "/sales/diensten", permissions: ["diensten.bekijken"] }),
     m("contracten", "Contracten", "contract", "10", "Contracten, abonnementen, inbegrepen uren en verlengingen."),
   ] }),
   m("projecten", "Projecten", "projects", "6", "Projecten met fases, mijlpalen, opleveringen en team.", { status: "beschikbaar", permissions: ["projecten.bekijken"], children: [
@@ -154,8 +154,8 @@ export const PHASES: { nr: number; title: string; group: string; done: boolean }
   { nr: 5, title: "Takenmanagement & communicatie", group: "Kern", done: true },
   { nr: 6, title: "Projectmanagement", group: "Kern", done: true },
   { nr: 7, title: "Planning, uren & losse uren", group: "Kern", done: true },
-  { nr: 8, title: "Tools-omgeving", group: "Kern", done: false },
-  { nr: 9, title: "Diensten, sales & offertes", group: "Commercie", done: false },
+  { nr: 8, title: "Tools-omgeving", group: "Kern", done: true },
+  { nr: 9, title: "Diensten, sales & offertes", group: "Commercie", done: true },
   { nr: 10, title: "Contracten & klantonboarding", group: "Commercie", done: false },
   { nr: 11, title: "Rapportagebouwer", group: "Commercie", done: false },
   { nr: 12, title: "Vakgebied-werkplekken", group: "Werkplekken", done: false },

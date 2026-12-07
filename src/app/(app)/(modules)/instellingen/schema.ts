@@ -34,3 +34,14 @@ export const toolSchema = z.object({
   roleIds: z.array(z.string()).default([]),
   disciplineIds: z.array(z.string()).default([]),
 });
+
+/** Standaarden voor offertes (fase 9). */
+export const quoteSettingsSchema = z.object({
+  iban: optional(34).transform((v) => v?.replace(/\s+/g, "").toUpperCase() ?? null)
+    .refine((v) => v === null || /^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(v), "Ongeldig IBAN"),
+  quoteValidityDays: z.coerce.number().int("Hele dagen").min(1, "Minimaal 1 dag").max(365, "Maximaal 365 dagen"),
+  paymentTermDays: z.coerce.number().int("Hele dagen").min(0, "Minimaal 0 dagen").max(120, "Maximaal 120 dagen"),
+  quoteFollowUpDays: z.coerce.number().int("Hele dagen").min(1, "Minimaal 1 dag").max(90, "Maximaal 90 dagen"),
+  quoteIntro: optional(3000),
+  quoteTerms: optional(10000),
+});

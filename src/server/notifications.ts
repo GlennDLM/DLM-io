@@ -62,8 +62,17 @@ export async function ensureDueNotifications(userId: string) {
     select: { id: true, number: true, title: true, dueDate: true },
     take: 50,
   });
-  if (!tasks.length) return;
-  const created = await notify(tasks.map((t) => {
+  // Opvolging sales (fase 9): leads/kansen en verstuurde offertes met een opvolgdatum vandaag of eerder
+  const [leads, quotes] = await Promise.all([
+    db.lead.findMany({ where: { ownerId: userId, deletedAt: null, closedAt: null, followUpAt: { not: null, lte: today } }, select: { id: true, number: true, title: true, followUpAt: true }, take: 50 }),
+    db.quote.findMany({ where: { ownerId: userId, deletedAt: null, status: { in: ["SENT", "VIEWED"] }, followUpAt: { not: null, lte: today } }, select: { id: true, number: true, title: true, followUpAt: true }, take: 50 }),
+  ]);
+  const sales: NewNotification[] = [
+    ...leads.map((l) => ({ userId, type: "sales.followup" as const, title: `Opvolgen: ${l.title}`, body: `L-${String(l.number).padStart(4, "0")}`, href: `/sales/leads/${l.id}`, dedupeKey: `lead-follow:${l.id}:${isoDay(l.followUpAt!)}` })),
+    ...quotes.map((q) => ({ userId, type: "sales.followup" as const, title: `Offerte opvolgen: ${q.title}`, body: `O-${String(q.number).padStart(4, "0")} is verstuurd maar nog niet beantwoord`, href: `/sales/offertes/${q.id}`, dedupeKey: `quote-follow:${q.id}:${isoDay(q.followUpAt!)}` })),
+  ];
+  if (!tasks.length && !sales.length) return;
+  const created = await notify([...sales, ...tasks.map((t) => {
     const overdue = t.dueDate! < today;
     return {
       userId, type: overdue ? "task.overdue" as const : "task.due" as const,
@@ -71,7 +80,7 @@ export async function ensureDueNotifications(userId: string) {
       body: formatTaskNumber(t.number), href: `/taken/${t.id}`,
       dedupeKey: overdue ? `overdue:${t.id}:${isoDay(t.dueDate!)}` : `due:${t.id}:${isoDay(t.dueDate!)}`,
     };
-  }));
+  })]);
   await emailNotifications(created);
 }
 

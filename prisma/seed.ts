@@ -10,6 +10,7 @@ import { DEFAULT_ROLES } from "../src/lib/permissions";
 import { DEFAULT_DEPARTMENTS, DEFAULT_DISCIPLINES } from "../src/lib/organization";
 import { DEFAULT_TEMPLATES } from "../src/lib/projects";
 import { INTERNAL_TOOLS, internalHref } from "../src/lib/tools";
+import { DEFAULT_STAGES } from "../src/lib/sales";
 const db = new PrismaClient();
 
 async function main() {
@@ -59,6 +60,10 @@ async function main() {
         },
       });
     }
+  }
+  // Salespipeline (masterplan §8.1): standaardfases alleen als er nog geen enkele fase is, daarna zelf beheerd
+  if ((await db.salesStage.count()) === 0) {
+    for (const [i, st] of DEFAULT_STAGES.entries()) await db.salesStage.create({ data: { ...st, sortOrder: (i + 1) * 10 } });
   }
   console.log("Seed voltooid.");
 }
