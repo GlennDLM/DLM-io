@@ -1,7 +1,7 @@
 # Fase 7 – Planning, urenregistratie en losse uren
 
 **Masterplan:** v2 §14 (planning en capaciteit), §15 (urenregistratie), §16 (losse uren en meerwerk), §36 fase 7.
-**Status:** gebouwd en getest. Wacht op akkoord.
+**Status:** goedgekeurd en live (7 december 2026).
 
 ## 1. Inventarisatie
 - **Rechten:** `planning`, `uren`, `losse_uren` en `financien` stonden al in de rollen.

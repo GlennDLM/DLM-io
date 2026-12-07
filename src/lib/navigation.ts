@@ -153,7 +153,7 @@ export const PHASES: { nr: number; title: string; group: string; done: boolean }
   { nr: 4, title: "CRM & klantdossiers", group: "Kern", done: true },
   { nr: 5, title: "Takenmanagement & communicatie", group: "Kern", done: true },
   { nr: 6, title: "Projectmanagement", group: "Kern", done: true },
-  { nr: 7, title: "Planning, uren & losse uren", group: "Kern", done: false },
+  { nr: 7, title: "Planning, uren & losse uren", group: "Kern", done: true },
   { nr: 8, title: "Tools-omgeving", group: "Kern", done: false },
   { nr: 9, title: "Diensten, sales & offertes", group: "Commercie", done: false },
   { nr: 10, title: "Contracten & klantonboarding", group: "Commercie", done: false },
