@@ -1148,6 +1148,7 @@ model Transfer {
   notifyOnDownload    Boolean            @default(true) @map("notify_on_download")
   filesDeletedAt      DateTime?          @map("files_deleted_at")
   revokedAt           DateTime?          @map("revoked_at")
+  deletedAt           DateTime?          @map("deleted_at") // uit het overzicht verwijderd (prullenbak); alleen voor ingetrokken of verlopen transfers
   createdAt           DateTime           @default(now()) @map("created_at")
   updatedAt           DateTime           @updatedAt @map("updated_at")
   sender              User               @relation("TransferSender", fields: [senderId], references: [id], onDelete: Restrict)

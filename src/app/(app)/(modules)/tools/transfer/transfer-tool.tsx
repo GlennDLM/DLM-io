@@ -15,7 +15,7 @@ import { SidePanel } from "@/components/ui/modal";
 import { useToast } from "@/components/ui/toast";
 import { formatBytes, formatDate, formatDateTime } from "@/lib/format";
 import type { TransferRow } from "@/server/transfers";
-import { createTransferAction, finalizeTransferAction, revokeTransferAction } from "./actions";
+import { createTransferAction, deleteTransfersAction, finalizeTransferAction, revokeTransferAction } from "./actions";
 
 type Opt = { value: string; label: string };
 type Limits = { maxFileBytes: number; maxTotalBytes: number; maxDays: number; maxFiles: number; capBytes: number; usedBytes: number };
@@ -36,9 +36,9 @@ function upload(url: string, file: File, onProgress: (loaded: number) => void) {
   });
 }
 
-export function TransferTool({ rows, clients, projects, mode, canCreate, canRevoke, limits }: {
+export function TransferTool({ rows, clients, projects, mode, canCreate, canRevoke, canDeleteAll, limits }: {
   rows: TransferRow[]; clients: Opt[]; projects: (Opt & { clientId: string | null })[]; mode: "s3" | "local" | "none";
-  canCreate: boolean; canRevoke: boolean; limits: Limits;
+  canCreate: boolean; canRevoke: boolean; canDeleteAll: boolean; limits: Limits;
 }) {
   const router = useRouter();
   const params = useSearchParams();
@@ -49,20 +49,23 @@ export function TransferTool({ rows, clients, projects, mode, canCreate, canRevo
   const shown = open ?? snapshot;
   const [revoking, setRevoking] = useState<TransferRow | null>(null);
   const [busy, setBusy] = useState(false);
+  const [deleting, setDeleting] = useState<TransferRow | "all" | null>(null);
+  const finished = rows.filter((r) => r.status !== "ACTIVE" && (r.mine || canDeleteAll));
   const copy = async (link: string) => { await navigator.clipboard.writeText(link); toast("Link gekopieerd."); };
 
   return (
     <div className="grid gap-5 xl:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
       {canCreate && <NewTransfer clients={clients} projects={projects} mode={mode} limits={limits} onDone={(id) => { router.refresh(); setOpenId(id); }} />}
       <Card className="h-fit">
-        <CardHeader title="Verstuurde transfers" description={`Opslag in gebruik: ${formatBytes(limits.usedBytes)} van ${formatBytes(limits.capBytes)}`} />
+        <CardHeader title="Verstuurde transfers" description={`Opslag in gebruik: ${formatBytes(limits.usedBytes)} van ${formatBytes(limits.capBytes)}`}
+          actions={canRevoke && finished.length > 1 ? <Button variant="secondary" size="sm" onClick={() => setDeleting("all")}><Trash2 className="size-4" />Ingetrokken en verlopen verwijderen ({finished.length})</Button> : undefined} />
         {rows.length === 0 ? (
           <div className="px-5 pb-5"><EmptyState icon={Send} title="Nog geen transfers" description="Verstuurde transfers verschijnen hier, met wie wat heeft gedownload." /></div>
         ) : (
           <ul className="divide-y divide-border border-t border-border" aria-label="Transfers">
             {rows.map((r) => (
-              <li key={r.id}>
-                <button type="button" onClick={() => { setSnapshot(r); setOpenId(r.id); }} className="flex w-full items-center gap-3 px-5 py-3 text-left hover:bg-surface-2">
+              <li key={r.id} className="flex items-center hover:bg-surface-2">
+                <button type="button" onClick={() => { setSnapshot(r); setOpenId(r.id); }} className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-5 pr-3 text-left">
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
                       <span className="truncate font-medium">{r.title || r.files[0]?.name || "Transfer"}</span>
@@ -76,6 +79,12 @@ export function TransferTool({ rows, clients, projects, mode, canCreate, canRevo
                   <span className="text-[12.5px] text-muted">{r.downloads.length}× gedownload</span>
                   <Badge tone={STATUS[r.status].tone}>{STATUS[r.status].label}</Badge>
                 </button>
+                <div className="w-12 shrink-0 pr-3 text-right">
+                  {canRevoke && r.status !== "ACTIVE" && (r.mine || canDeleteAll) && (
+                    <button type="button" onClick={() => setDeleting(r)} aria-label={`${r.title || r.files[0]?.name || "Transfer"} verwijderen`} title="Verwijderen"
+                      className="rounded-md p-1.5 text-muted hover:bg-surface hover:text-danger"><Trash2 className="size-4" /></button>
+                  )}
+                </div>
               </li>
             ))}
           </ul>
@@ -83,7 +92,9 @@ export function TransferTool({ rows, clients, projects, mode, canCreate, canRevo
       </Card>
 
       <SidePanel open={!!open} onClose={() => setOpenId(null)} title={shown?.title || "Transfer"} description={shown ? `Verstuurd ${formatDateTime(shown.createdAt)} door ${shown.sender.name}` : undefined}
-        footer={shown && shown.status === "ACTIVE" && canRevoke ? <Button variant="danger" onClick={() => setRevoking(shown)}><Trash2 className="size-4" />Intrekken</Button> : undefined}>
+        footer={shown && canRevoke && (shown.mine || canDeleteAll) ? (shown.status === "ACTIVE"
+          ? <Button variant="danger" onClick={() => setRevoking(shown)}><Trash2 className="size-4" />Intrekken</Button>
+          : <Button variant="secondary" onClick={() => setDeleting(shown)}><Trash2 className="size-4" />Verwijderen</Button>) : undefined}>
         {shown && (
           <div className="space-y-5 text-[13.5px]">
             <div className="flex flex-wrap items-center gap-2">
@@ -128,6 +139,25 @@ export function TransferTool({ rows, clients, projects, mode, canCreate, canRevo
           setBusy(false);
           toast(r.message, r.ok ? "success" : "error");
           if (r.ok) { setRevoking(null); router.refresh(); }
+        }} />
+
+      <ConfirmDialog open={!!deleting} loading={busy}
+        title={deleting === "all" ? `${finished.length} transfers verwijderen?` : "Transfer verwijderen?"}
+        confirmLabel="Verwijderen"
+        description={deleting === "all"
+          ? "Alle ingetrokken en verlopen transfers verdwijnen uit dit overzicht. De bestanden waren al verwijderd. Je kunt ze nog terughalen uit de prullenbak."
+          : "De transfer verdwijnt uit dit overzicht. De bestanden waren al verwijderd. Je kunt hem nog terughalen uit de prullenbak."}
+        onCancel={() => setDeleting(null)}
+        onConfirm={async () => {
+          if (!deleting) return;
+          setBusy(true);
+          const r = await deleteTransfersAction(deleting === "all" ? undefined : deleting.id);
+          setBusy(false);
+          toast(r.message, r.ok ? "success" : "error");
+          if (r.ok) {
+            if (deleting !== "all" && openId === deleting.id) setOpenId(null);
+            setDeleting(null); router.refresh();
+          }
         }} />
     </div>
   );

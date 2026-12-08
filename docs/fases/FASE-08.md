@@ -133,3 +133,13 @@
    - zet een CNAME in de DNS;
    - zet `TRANSFER_URL=https://transfer.deleomedia.nl`.
 6. **Optioneel:** pas de limieten aan met `TRANSFER_MAX_FILE_GB`, `TRANSFER_MAX_TOTAL_GB`, `TRANSFER_STORAGE_CAP_GB` en `TRANSFER_MAX_DAYS`.
+
+## 8. Aanvulling 8 december 2026 (versie 0.14.2): transfers verwijderen
+- **Ingetrokken en verlopen transfers** kun je uit het overzicht verwijderen:
+  - per transfer met het prullenbakje in de lijst of de knop Verwijderen in het zijpaneel;
+  - of allemaal tegelijk met "Ingetrokken en verlopen verwijderen".
+- **Ze gaan naar de prullenbak** en zijn daar te herstellen. Definitief verwijderen volgt de gewone bewaartermijn en wist ook het downloadlog. Het auditlog blijft.
+- **Actieve transfers** moet je eerst intrekken, zodat de bestanden zeker uit de opslag zijn.
+- **Rechten:** wie `transfers.verwijderen` heeft, verwijdert eigen transfers; met bereik "alles" ook die van anderen.
+- **Migratie** `20261208120000_transfer_deleted_at` voegt alleen een kolom toe.
+- **Test:** tools.mjs controleert verwijderen, de prullenbak en herstellen (13 controles).

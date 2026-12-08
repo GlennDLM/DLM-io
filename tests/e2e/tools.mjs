@@ -156,6 +156,24 @@ const after = await pub.request.get(BASE + tokenPath + "/d/x", { maxRedirects: 0
 assert.equal(after.status(), 303);
 ok("intrekken: link toont nette melding, downloaden kan niet meer");
 
+// 8b. Ingetrokken transfer verwijderen → prullenbak → herstellen
+await page.goto(BASE + "/tools/transfer");
+const list = page.getByRole("list", { name: "Transfers" });
+await list.getByRole("button", { name: /Ontwerpen december/ }).first().waitFor();
+await list.getByRole("button", { name: /Ontwerpen december.* verwijderen$/ }).click();
+await page.getByRole("dialog", { name: "Transfer verwijderen?" }).getByRole("button", { name: "Verwijderen" }).click();
+await toast(page, "Transfer verwijderd.");
+await list.getByRole("button", { name: /Ontwerpen december/ }).first().waitFor({ state: "detached" });
+assert.equal(await list.getByRole("button", { name: /Ontwerpen december/ }).count(), 0);
+await page.goto(BASE + "/prullenbak");
+const trashRow = page.getByRole("row", { name: /Ontwerpen december/ });
+await trashRow.getByText("Transfer").waitFor();
+await trashRow.getByRole("button", { name: "Herstellen" }).click();
+await toast(page, "is hersteld");
+await page.goto(BASE + "/tools/transfer");
+await page.getByRole("list", { name: "Transfers" }).getByRole("button", { name: /Ontwerpen december/ }).first().waitFor();
+ok("ingetrokken transfer verwijderen naar de prullenbak en herstellen");
+
 // 9. Onbekende link en transferdomein-startpagina
 await guest.goto(BASE + "/t/bestaat-niet-bestaat-niet-123456");
 await guest.getByRole("heading", { name: "Link niet gevonden" }).waitFor();
