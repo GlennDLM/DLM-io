@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.1] – 2026-12-08 – Fasesoverzicht in de Workspace
+
+### Toegevoegd
+- Pagina **Fases** (`/fases`, onderaan het menu): per opgeleverde fase wat er is gebouwd en waar je het vindt, met links naar de onderdelen. Links verschijnen alleen voor wie het onderdeel mag zien; de onderdelen controleren de rechten zelf opnieuw.
+- Link "Wat is er per fase gebouwd" in de dashboardwidget Ontwikkelroadmap.
+- Rooktest controleert het menu (nu 9 vaste onderdelen) en de fasepagina.
+
 ## [0.14.0] – 2026-12-07 – Fase 10: contracten en klantonboarding
 
 ### Toegevoegd

@@ -23,7 +23,14 @@ page.on("console", (m) => { if (m.type() === "error") console.log("[browser]", m
 await page.goto(BASE + "/");
 await page.getByRole("heading", { name: /^Goede(morgen|middag|navond), / }).waitFor();
 const nav = page.getByRole("navigation", { name: "Hoofdmenu" });
-assert.equal(await nav.getByRole("link").count(), 8, "standaard alleen werkende onderdelen (Dashboard, Mijn werk, Klanten, Projecten, Sales, Planning & uren, Team, Instellingen)");
+assert.equal(await nav.getByRole("link").count(), 9, "standaard alleen werkende onderdelen (Dashboard, Mijn werk, Klanten, Projecten, Sales, Planning & uren, Team, Instellingen, Fases)");
+await nav.getByRole("link", { name: "Fases" }).click();
+await page.getByRole("heading", { name: "Fases", exact: true }).waitFor();
+await page.getByText("Contracten en klantonboarding").first().waitFor();
+assert.ok(await page.getByRole("link", { name: /Sales → Contracten/ }).first().isVisible(), "fasepagina linkt naar de onderdelen");
+ok("fasepagina: per fase wat er is gebouwd en waar het staat");
+await page.goto(BASE + "/");
+await page.getByRole("heading", { name: /^Goede(morgen|middag|navond), / }).waitFor();
 await nav.getByRole("button", { name: "Tools" }).click();
 // Submenu Tools: favorieten (na tools.mjs de UTM-generator), anders alle tools (o.a. de QR-generator)
 await nav.getByRole("link", { name: /Alle tools/ }).waitFor();

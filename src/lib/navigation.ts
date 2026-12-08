@@ -115,7 +115,7 @@ export const NAV_FOOTER: NavModule[] = [
       m("automatiseringen", "Automatiseringen", "automation", "17", "Trigger → voorwaarden → actie, met uitvoeringslogboek.", { permissions: ["instellingen.bewerken"] }),
       m("koppelingen", "Koppelingen", "integrations", "18", "Verbindingen met agenda, e-mail, boekhouding en platforms.", { permissions: ["koppelingen.bekijken"] }),
     ],
-  }),
+  }),  m("fases", "Fases", "phases", "1", "Wat er per fase is gebouwd en waar je het vindt.", { status: "beschikbaar" }),
 ];
 
 /** Tools-overzicht (fase 8); externe tools zelf komen uit de database. */
