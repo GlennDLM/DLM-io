@@ -2,6 +2,8 @@
 
 Wat er per fase is gebouwd, in het kort. De volledige verslagen staan in `docs/fases/FASE-xx.md`, de wijzigingen per versie in `CHANGELOG.md`.
 
+In de Workspace zelf staat hetzelfde overzicht onder **Fases** (onderaan het menu, `/fases`): per fase wat er is gebouwd en een link naar waar je het vindt. De gegevens staan in `src/lib/phase-log.ts`; bij iedere nieuwe fase komt daar een blok bij, samen met dit bestand en het faseverslag.
+
 | Fase | Onderwerp | Versie | Status |
 |---|---|---|---|
 | 1 | Technisch fundament en designsysteem | 0.1.0–0.5.0 | Live |

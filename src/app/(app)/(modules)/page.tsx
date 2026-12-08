@@ -322,6 +322,7 @@ export default async function DashboardPage() {
             </li>
           ))}
         </ul>
+        <Link href="/fases" className="mt-3 inline-flex items-center gap-1 text-[13px] font-medium text-accent hover:underline">Wat is er per fase gebouwd <ArrowRight className="size-3.5" /></Link>
       </Widget>
     ),
   });
