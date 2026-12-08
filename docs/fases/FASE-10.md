@@ -1,7 +1,7 @@
 # Fase 10 – Contracten en klantonboarding
 
 **Masterplan:** v2 §11 (contracten en abonnementen), §20 (klantonboarding), automatiseringsregels (geen dubbele projecten, taken of facturatieverzoeken; elke automatische actie wordt gelogd), §36 fase 10.
-**Status:** gebouwd en getest op branch `fase-10-contracten`; wacht op akkoord voor livegang.
+**Status:** goedgekeurd en live (8 december 2026).
 
 **Opleverdoel:** nieuwe klanten gaan gestructureerd van sales naar uitvoering.
 
