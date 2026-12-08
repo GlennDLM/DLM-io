@@ -15,7 +15,7 @@ export default async function TransferPage() {
       <PageHeader title={tool.name} breadcrumbs={[{ label: "Tools", href: "/tools" }, { label: tool.name }]}
         description="Grote bestanden veilig delen met klanten en partners. Links verlopen automatisch en bestanden worden daarna verwijderd." />
       <TransferTool rows={rows} clients={opts.clients} projects={opts.projects} mode={storageMode()}
-        canCreate={!!scopeFor(me, "transfers.aanmaken")} canRevoke={!!scopeFor(me, "transfers.verwijderen")}
+        canCreate={!!scopeFor(me, "transfers.aanmaken")} canRevoke={!!scopeFor(me, "transfers.verwijderen")} canDeleteAll={scopeFor(me, "transfers.verwijderen") === "alles"}
         limits={{ maxFileBytes: TRANSFER_LIMITS.maxFileBytes, maxTotalBytes: TRANSFER_LIMITS.maxTotalBytes, maxDays: TRANSFER_LIMITS.maxDays, maxFiles: TRANSFER_LIMITS.maxFiles, capBytes: TRANSFER_LIMITS.storageCapBytes, usedBytes: used }} />
     </>
   );

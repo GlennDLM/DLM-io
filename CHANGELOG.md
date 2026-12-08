@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.14.2] – 2026-12-08 – Transfers verwijderen
+
+### Toegevoegd
+- Ingetrokken en verlopen transfers verwijderen uit het overzicht: per transfer (prullenbakje in de lijst of knop Verwijderen in het zijpaneel) of allemaal tegelijk ("Ingetrokken en verlopen verwijderen").
+- Verwijderde transfers staan in de prullenbak en zijn te herstellen; definitief verwijderen volgt de gewone bewaartermijn.
+- Actieve transfers moeten eerst worden ingetrokken. Medewerkers verwijderen alleen hun eigen transfers; wie alles mag zien ook die van anderen.
+
+### Database
+- Migratie `20261208120000_transfer_deleted_at`: kolom `deleted_at` op `transfers` (alleen toevoegen).
+
 ## [0.14.1] – 2026-12-08 – Fasesoverzicht in de Workspace
 
 ### Toegevoegd

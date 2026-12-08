@@ -123,6 +123,38 @@ export async function revokeTransfer(actor: CurrentUser, transferId: string) {
 }
 
 /**
+ * Ingetrokken of verlopen transfers uit het overzicht verwijderen (naar de prullenbak).
+ * De bestanden zijn dan al weg; dit ruimt alleen de regel op. Actieve transfers eerst intrekken.
+ * Zonder ids: alle ingetrokken en verlopen transfers die de gebruiker mag verwijderen.
+ */
+export async function deleteTransfers(actor: CurrentUser, ids?: string[]) {
+  const where = await transferScopeWhere(actor);
+  if (!where) throw new ForbiddenError();
+  const all = scopeFor(actor, "transfers.verwijderen") === "alles";
+  const now = new Date();
+  const rows = await db.transfer.findMany({
+    where: { AND: [where, { deletedAt: null }, ids ? { id: { in: ids } } : {}, all ? {} : { senderId: actor.id }] },
+    select: { id: true, title: true, status: true, expiresAt: true, files: { select: { name: true, storageKey: true }, take: 1 } },
+  });
+  if (ids && rows.length !== ids.length) throw new ForbiddenError();
+  const done = rows.filter((t) => t.status === "REVOKED" || t.status === "EXPIRED" || (t.status === "ACTIVE" && t.expiresAt < now));
+  if (ids && done.length !== rows.length) throw new UserFacingError("Een actieve transfer kun je niet verwijderen. Trek hem eerst in.");
+  if (!done.length) return 0;
+  // Verlopen maar nog niet opgeruimd: bestanden nu weghalen.
+  const stale = done.filter((t) => t.status === "ACTIVE");
+  for (const t of stale) {
+    const files = await db.transferFile.findMany({ where: { transferId: t.id }, select: { storageKey: true } });
+    await deleteObjects(files.map((f) => f.storageKey));
+    await db.transfer.update({ where: { id: t.id }, data: { status: "EXPIRED", filesDeletedAt: now } });
+  }
+  await db.transfer.updateMany({ where: { id: { in: done.map((t) => t.id) } }, data: { deletedAt: now } });
+  for (const t of done) {
+    await writeAudit({ action: "transfer.delete", entityType: "transfer", entityId: t.id, actor, summary: `Transfer naar de prullenbak${t.title ? `: ${t.title}` : t.files[0] ? `: ${t.files[0].name}` : ""}` });
+  }
+  return done.length;
+}
+
+/**
  * Opruimen (dagelijks via cron en terloops bij gebruik): verlopen transfers → bestanden verwijderen;
  * niet afgeronde uploads ouder dan 24 uur → helemaal verwijderen. De metadata blijft voor de historie.
  */
@@ -195,7 +227,7 @@ export async function listTransfers(u: CurrentUser, filter: { clientId?: string;
   const where = await transferScopeWhere(u);
   if (!where) return [];
   const rows = await db.transfer.findMany({
-    where: { AND: [where, { status: { not: "DRAFT" } }, filter.clientId ? { clientId: filter.clientId } : {}, filter.projectId ? { projectId: filter.projectId } : {}] },
+    where: { AND: [where, { status: { not: "DRAFT" }, deletedAt: null }, filter.clientId ? { clientId: filter.clientId } : {}, filter.projectId ? { projectId: filter.projectId } : {}] },
     orderBy: { createdAt: "desc" }, take: 200,
     include: {
       files: { orderBy: { name: "asc" }, select: { id: true, name: true, size: true } },

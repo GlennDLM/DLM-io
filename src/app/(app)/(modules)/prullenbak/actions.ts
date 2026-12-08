@@ -9,7 +9,7 @@ import { clientIp, guard, UserFacingError } from "@/server/auth/guard";
 import { POLICY } from "@/server/auth/policy";
 import { logClientEvent } from "@/server/clients";
 
-export type TrashKind = "tool" | "client" | "task" | "project" | "lead" | "quote" | "service" | "contract" | "onboarding";
+export type TrashKind = "tool" | "client" | "task" | "project" | "lead" | "quote" | "service" | "contract" | "onboarding" | "transfer";
 
 /** Eén plek per soort: ophalen, herstellen en definitief verwijderen. */
 const KINDS = {
@@ -120,6 +120,15 @@ const KINDS = {
         await tx.onboarding.delete({ where: { id } });
       });
     },
+  },
+  transfer: {
+    label: "Transfer", entityType: "transfer",
+    find: (id: string) => db.transfer.findFirst({ where: { id, deletedAt: { not: null } }, select: { title: true, deletedAt: true, files: { select: { name: true }, take: 1 } } })
+      .then((t) => (t ? { name: t.title || t.files[0]?.name || "Transfer", deletedAt: t.deletedAt } : null)),
+    // De bestanden zijn al weg (ingetrokken of verlopen); herstellen zet alleen de regel terug in het overzicht.
+    restore: async (id: string) => { await db.transfer.update({ where: { id }, data: { deletedAt: null } }); },
+    // Verwijdert ook de bestandsregels en het downloadlog (cascade). Het auditlog blijft.
+    purge: async (id: string) => { await db.transfer.delete({ where: { id } }); },
   },
 } as const;
 

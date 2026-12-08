@@ -77,6 +77,7 @@ export const PHASE_LOG: PhaseLog[] = [
     items: [
       { what: "Toolsoverzicht met categorieën en favorieten", where: "Menu → Tools → Alle tools", href: "/tools", permission: "tools.bekijken" },
       { what: "Transfertool voor grote bestanden", where: "Tools → Transfer", href: "/tools/transfer", permission: "transfers.bekijken" },
+      { what: "Ingetrokken en verlopen transfers verwijderen (en herstellen via de prullenbak)", where: "Tools → Transfer → prullenbakje achter een transfer", href: "/tools/transfer", permission: "transfers.verwijderen" },
       { what: "UTM-generator, SEO-preview, wachtwoordgenerator", where: "Tools", href: "/tools/utm", permission: "tools.bekijken" },
       { what: "Tools beheren (zichtbaarheid per rol en vakgebied)", where: "Instellingen → kaart Tools", href: "/instellingen#tools", permission: "tools.aanmaken" },
     ],
