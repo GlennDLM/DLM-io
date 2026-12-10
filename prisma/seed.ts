@@ -12,6 +12,8 @@ import { DEFAULT_TEMPLATES } from "../src/lib/projects";
 import { INTERNAL_TOOLS, internalHref } from "../src/lib/tools";
 import { DEFAULT_STAGES } from "../src/lib/sales";
 import { DEFAULT_TEMPLATES as ONBOARDING_TEMPLATES } from "../src/lib/onboarding";
+import { DEFAULT_REPORT_TEMPLATES, blocksFromTemplate } from "../src/lib/reports";
+import { randomBytes } from "node:crypto";
 const db = new PrismaClient();
 
 async function main() {
@@ -71,6 +73,13 @@ async function main() {
     for (const [i, t] of ONBOARDING_TEMPLATES.entries()) {
       await db.onboardingTemplate.create({ data: { name: t.name, description: t.description, sortOrder: (i + 1) * 10,
         items: { create: t.items.map((it, n) => ({ title: it.title, category: it.category, kind: it.kind, instructions: it.instructions, link: it.link ?? null, required: it.required ?? true, blocksProject: it.blocksProject ?? false, sortOrder: n })) } } });
+    }
+  }
+  // Fase 11: rapportagesjablonen (masterplan §18.3), alleen als er nog geen zijn
+  if ((await db.reportTemplate.count()) === 0) {
+    for (const [i, t] of DEFAULT_REPORT_TEMPLATES.entries()) {
+      const blocks = blocksFromTemplate(t.blocks, () => randomBytes(6).toString("base64url"));
+      await db.reportTemplate.create({ data: { name: t.name, type: t.type, description: t.description, sortOrder: (i + 1) * 10, blocks } });
     }
   }
   console.log("Seed voltooid.");

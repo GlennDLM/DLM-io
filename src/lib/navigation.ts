@@ -82,11 +82,11 @@ export const NAV_MAIN: NavModule[] = [
     m("drone", "Drone", "drone", "12I", "Vluchtplanning, vergunningen, apparatuur en logboeken.", { domain: "content" }),
     m("ai-automatisering", "AI & automatisering", "ai", "12J", "AI-projecten, promptbibliotheek en workflows.", { domain: "web" }),
   ] }),
-  m("rapportages", "Rapportages", "reports", "11", "Klantrapportages bouwen, plannen en delen.", { permissions: ["rapportages.bekijken"], children: [
-    m("rapportagebouwer", "Rapportagebouwer", "report-builder", "11", "Visuele bouwer met blokken, grafieken en live voorbeeld."),
-    m("rapportagesjablonen", "Sjablonen", "templates", "11", "Herbruikbare sjablonen per rapportagetype."),
-    m("rapportageplanning", "Planning", "calendar-check", "11", "Welke rapportages wanneer gemaakt en gedeeld moeten worden."),
-    m("gedeelde-rapportages", "Gedeeld", "share", "11", "Gedeelde links, PDF's en deelhistorie."),
+  m("rapportages", "Rapportages", "reports", "11", "Klantrapportages bouwen, plannen en delen.", { status: "beschikbaar", permissions: ["rapportages.bekijken"], children: [
+    m("rapportagebouwer", "Alle rapportages", "report-builder", "11", "Rapportages met visuele bouwer, live voorbeeld, goedkeuring en PDF.", { status: "beschikbaar", href: "/rapportages", permissions: ["rapportages.bekijken"] }),
+    m("rapportageplanning", "Planning", "calendar-check", "11", "Welke rapportages wanneer gemaakt en gedeeld moeten worden.", { status: "beschikbaar", href: "/rapportages/planning", permissions: ["rapportages.bekijken"] }),
+    m("rapportagesjablonen", "Sjablonen", "templates", "11", "Herbruikbare sjablonen per rapportagetype.", { status: "beschikbaar", href: "/rapportages/sjablonen", permissions: ["instellingen.bewerken"] }),
+    m("gedeelde-rapportages", "Gedeeld", "share", "11", "Gedeelde links, PDF's en deelhistorie.", { status: "beschikbaar", href: "/rapportages/gedeeld", permissions: ["rapportages.bekijken"] }),
     m("managementrapportages", "Management", "chart-line", "15", "KPI's en managementrapportages voor de directie."),
   ] }),
   m("financien", "Financiën", "finance", "15", "Omzet, facturatieverzoeken en kosten.", { permissions: ["financien.bekijken", "omzet.bekijken"], children: [

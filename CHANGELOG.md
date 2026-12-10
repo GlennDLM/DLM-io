@@ -1,5 +1,32 @@
 # Changelog
 
+## [0.15.0] – 2026-12-10 – Fase 11: rapportagebouwer
+
+### Toegevoegd
+- Onderdeel **Rapportages** in het menu: Alle rapportages, Planning, Sjablonen en Gedeeld.
+- Rapportages per klant (optioneel project) met type, periode, verantwoordelijke, controleur en deadline. Statussen: concept, in voorbereiding, wacht op input, ter controle, goedgekeurd, gedeeld, gearchiveerd.
+- Visuele bouwer met blokken: voorblad, tussenkop, tekst, opsomming, kerncijfers (met vorige periode en doel), lijn- en staafgrafiek, tabel, doelstelling, afbeelding/screenshot en uitgevoerde werkzaamheden. Live voorbeeld zoals de klant het ziet, automatisch opslaan, blokken verplaatsen, verbergen en verwijderen.
+- Ontbrekende waarden blijven leeg en worden getoond als "Geen gegevens", nooit als 0. Elk blok kan een bron hebben (bijv. "Google Analytics, handmatig ingevoerd").
+- CSV-import voor grafieken en tabellen (Nederlandse en Engelse getalnotatie).
+- Gegevens uit de Workspace ophalen: afgeronde taken en uren per soort werk in de periode, uren en taken tegenover de vorige periode, projectvoortgang. Met bron en ophaalmoment.
+- Input vragen aan een collega per blok (melding en e-mail).
+- Goedkeuren legt een vaste versie vast; heropenen kan, gedeelde versies blijven ongewijzigd.
+- Delen via een beveiligde link (`/r/<code>`) met vervaldatum (30/90/365 dagen of geen), optioneel per e-mail. Intrekken kan altijd; weergaven en PDF-downloads worden geteld (niet als een medewerker kijkt).
+- PDF in de huisstijl, met DLM-logo en klantlogo op het voorblad. Concept-PDF met watermerk voor intern gebruik.
+- Zes standaardsjablonen (masterplan §18.3); eigen sjablonen maken en bewerken, of een rapportage opslaan als sjabloon (zonder ingevulde cijfers en teksten).
+- Planning: per maand welke rapportages klaar moeten, wat ontbreekt en op wie wordt gewacht. Terugkerende rapportages (maand/kwartaal/jaar) worden dagelijks automatisch klaargezet voor de afgelopen periode; nooit dubbel.
+- Klantlogo uploaden op de klantkaart (wordt PNG, max. 512 px breed).
+- Tabblad Rapportages op de klantkaart, Nieuwe rapportage in + Nieuw, rapportages in de prullenbak.
+
+### Gewijzigd
+- Rooktest: het menu heeft nu 10 vaste onderdelen.
+
+### Database
+- Migratie `20261210090000_reports`: tabellen voor rapportages, sjablonen, historie, versies, deellinks en planning, plus `report_id` op opgeslagen bestanden (alleen toevoegen).
+
+### Nog niet in deze fase
+- AI-ondersteuning bij het schrijven (§18.5) en automatische koppelingen met externe bronnen (Google Analytics, Search Console, Meta, Google Ads). Cijfers uit die bronnen voer je nu handmatig of via CSV in.
+
 ## [0.14.2] – 2026-12-08 – Transfers verwijderen
 
 ### Toegevoegd

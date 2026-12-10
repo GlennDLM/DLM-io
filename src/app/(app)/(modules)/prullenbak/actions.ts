@@ -9,7 +9,7 @@ import { clientIp, guard, UserFacingError } from "@/server/auth/guard";
 import { POLICY } from "@/server/auth/policy";
 import { logClientEvent } from "@/server/clients";
 
-export type TrashKind = "tool" | "client" | "task" | "project" | "lead" | "quote" | "service" | "contract" | "onboarding" | "transfer";
+export type TrashKind = "tool" | "client" | "task" | "project" | "lead" | "quote" | "service" | "contract" | "onboarding" | "transfer" | "report";
 
 /** Eén plek per soort: ophalen, herstellen en definitief verwijderen. */
 const KINDS = {
@@ -129,6 +129,24 @@ const KINDS = {
     restore: async (id: string) => { await db.transfer.update({ where: { id }, data: { deletedAt: null } }); },
     // Verwijdert ook de bestandsregels en het downloadlog (cascade). Het auditlog blijft.
     purge: async (id: string) => { await db.transfer.delete({ where: { id } }); },
+  },
+  report: {
+    label: "Rapportage", entityType: "report",
+    find: (id: string) => db.report.findFirst({ where: { id, deletedAt: { not: null } }, select: { title: true, deletedAt: true } }).then((r) => (r ? { name: r.title, deletedAt: r.deletedAt } : null)),
+    // Gedeelde links bleven ingetrokken bij het verwijderen; die moet je zo nodig opnieuw delen.
+    restore: async (id: string, actor: { id: string; name: string }) => {
+      await db.$transaction(async (tx) => {
+        await tx.report.update({ where: { id }, data: { deletedAt: null } });
+        await tx.reportEvent.create({ data: { reportId: id, summary: "Hersteld uit de prullenbak", actorId: actor.id, actorLabel: actor.name } });
+      });
+    },
+    // Verwijdert versies, deellinks en historie (cascade). Afbeeldingen worden losgekoppeld en als verwijderd gemarkeerd.
+    purge: async (id: string) => {
+      await db.$transaction(async (tx) => {
+        await tx.storedFile.updateMany({ where: { reportId: id }, data: { deletedAt: new Date() } });
+        await tx.report.delete({ where: { id } });
+      });
+    },
   },
 } as const;
 

@@ -109,4 +109,19 @@ export const PHASE_LOG: PhaseLog[] = [
       { what: "Ontbrekende klantinformatie bij een project", where: "Projectpagina → rode melding bovenaan" },
     ],
   },
+  {
+    nr: 11, title: "Rapportagebouwer", version: "0.15.0", status: "Gebouwd", date: "10 december 2026",
+    items: [
+      { what: "Alle rapportages met status, deadline en ontbrekende input", where: "Rapportages → Alle rapportages", href: "/rapportages", permission: "rapportages.bekijken" },
+      { what: "Nieuwe rapportage vanuit een sjabloon (vorige maand/kwartaal/jaar met één klik)", where: "+ Nieuw → Nieuwe rapportage, of de klantkaart", href: "/rapportages/nieuw", permission: "rapportages.aanmaken" },
+      { what: "Bouwer met blokken, live voorbeeld, automatisch opslaan, CSV-import en Workspace-gegevens", where: "Rapportage openen → tabblad Bouwer" },
+      { what: "Goedkeuren (vaste versie), heropenen, archiveren en PDF", where: "Rapportagepagina → knoppen bovenaan" },
+      { what: "Delen via beveiligde link (met vervaldatum, intrekken, weergaven tellen)", where: "Rapportagepagina → Delen met klant / tabblad Delen" },
+      { what: "Alle gedeelde links", where: "Rapportages → Gedeeld", href: "/rapportages/gedeeld", permission: "rapportages.bekijken" },
+      { what: "Planning en terugkerende rapportages", where: "Rapportages → Planning", href: "/rapportages/planning", permission: "rapportages.bekijken" },
+      { what: "Sjablonen beheren", where: "Rapportages → Sjablonen", href: "/rapportages/sjablonen", permission: "instellingen.bewerken" },
+      { what: "Klantlogo voor op het voorblad", where: "Klantkaart → Bedrijfsgegevens → Logo" },
+      { what: "Rapportagearchief van een klant", where: "Klantkaart → tabblad Rapportages" },
+    ],
+  },
 ];
