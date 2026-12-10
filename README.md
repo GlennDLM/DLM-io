@@ -2,7 +2,7 @@
 
 Centrale CRM- en bedrijfsomgeving van De Leo Media. Gefaseerd gebouwd volgens [`docs/MASTERPLAN.md`](docs/MASTERPLAN.md). Technische afspraken: [`docs/ARCHITECTUUR.md`](docs/ARCHITECTUUR.md). Voortgang: [`CHANGELOG.md`](CHANGELOG.md) en `docs/fases/`.
 
-**Huidige stand:** fase 10 van 20 (contracten en klantonboarding) – zie `docs/fases/FASE-10.md`. Een overzicht van alle fases staat in `docs/FASES-OVERZICHT.md`. Eerder: fase 9 (diensten, sales en offertes), 8 (tools en transfertool), 7 (planning en uren), 6 (projecten), 5 (taken en meldingen), 4 (CRM), 3 (medewerkers), 2 (authenticatie) en 1 (fundament, masterplan v2). Componenten en ontwerpen: `/ontwerp` (alleen ontwikkel/test).
+**Huidige stand:** fase 11 van 20 (rapportagebouwer) – zie `docs/fases/FASE-11.md`. Een overzicht van alle fases staat in `docs/FASES-OVERZICHT.md`. Eerder: fase 10 (contracten en klantonboarding), 9 (diensten, sales en offertes), 8 (tools en transfertool), 7 (planning en uren), 6 (projecten), 5 (taken en meldingen), 4 (CRM), 3 (medewerkers), 2 (authenticatie) en 1 (fundament, masterplan v2). Componenten en ontwerpen: `/ontwerp` (alleen ontwikkel/test).
 
 ## Vereisten
 Node.js 20+ en PostgreSQL 16.

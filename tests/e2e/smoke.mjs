@@ -23,7 +23,7 @@ page.on("console", (m) => { if (m.type() === "error") console.log("[browser]", m
 await page.goto(BASE + "/");
 await page.getByRole("heading", { name: /^Goede(morgen|middag|navond), / }).waitFor();
 const nav = page.getByRole("navigation", { name: "Hoofdmenu" });
-assert.equal(await nav.getByRole("link").count(), 9, "standaard alleen werkende onderdelen (Dashboard, Mijn werk, Klanten, Projecten, Sales, Planning & uren, Team, Instellingen, Fases)");
+assert.equal(await nav.getByRole("link").count(), 10, "standaard alleen werkende onderdelen (Dashboard, Mijn werk, Klanten, Projecten, Sales, Planning & uren, Rapportages, Team, Instellingen, Fases)");
 await nav.getByRole("link", { name: "Fases" }).click();
 await page.getByRole("heading", { name: "Fases", exact: true }).waitFor();
 await page.getByText("Contracten en klantonboarding").first().waitFor();
@@ -38,11 +38,11 @@ assert.ok(await nav.getByRole("link", { name: /QR-generator|UTM-generator/ }).fi
 ok("dashboard laadt; menu toont alleen werkende onderdelen; tools onder Tools");
 await shot(page, "01-dashboard");
 
-await page.goto(BASE + "/rapportages");
+await page.goto(BASE + "/werkplekken");
 await page.getByText("Dit onderdeel is nog niet gebouwd").waitFor();
-await page.getByRole("main").getByRole("link", { name: /Rapportagebouwer/ }).click();
+await page.getByRole("main").getByRole("link", { name: /Webdesign/ }).click();
 await page.getByText("Dit onderdeel is nog niet gebouwd").waitFor();
-await page.getByRole("navigation", { name: "Kruimelpad" }).getByRole("link", { name: "Rapportages" }).waitFor();
+await page.getByRole("navigation", { name: "Kruimelpad" }).getByRole("link", { name: "Werkplekken" }).waitFor();
 // Navigeer in een realistisch tempo: direct (<~100 ms) na een vorige client-navigatie
 // opnieuw navigeren laat de Next.js-router soms de oude pagina tonen (bekend punt, zie FASE-01).
 await page.waitForLoadState("networkidle");
