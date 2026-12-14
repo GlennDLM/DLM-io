@@ -110,7 +110,7 @@ export const PHASE_LOG: PhaseLog[] = [
     ],
   },
   {
-    nr: 11, title: "Rapportagebouwer", version: "0.15.0", status: "Gebouwd", date: "10 december 2026",
+    nr: 11, title: "Rapportagebouwer", version: "0.15.0", status: "Live", date: "14 december 2026",
     items: [
       { what: "Alle rapportages met status, deadline en ontbrekende input", where: "Rapportages → Alle rapportages", href: "/rapportages", permission: "rapportages.bekijken" },
       { what: "Nieuwe rapportage vanuit een sjabloon (vorige maand/kwartaal/jaar met één klik)", where: "+ Nieuw → Nieuwe rapportage, of de klantkaart", href: "/rapportages/nieuw", permission: "rapportages.aanmaken" },

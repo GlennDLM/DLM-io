@@ -1,7 +1,7 @@
 # Fase 11 – Rapportagebouwer
 
 **Masterplan:** v2 §18 (rapportages: §18.1–18.10), §36 fase 11.
-**Status:** gebouwd en getest (10 december 2026), wacht op akkoord voor livegang.
+**Status:** goedgekeurd en live (14 december 2026).
 
 **Opleverdoel:** professionele klantrapportages maken, laten controleren en veilig delen, zonder verzonnen cijfers.
 
