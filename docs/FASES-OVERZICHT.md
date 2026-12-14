@@ -18,7 +18,7 @@ In de Workspace zelf staat hetzelfde overzicht onder **Fases** (onderaan het men
 | 10 | Contracten en klantonboarding | 0.14.0 | Live |
 | 11 | Rapportagebouwer | 0.15.0 | Live |
 | 12A | Werkplek Webdesign | 0.16.0 | Live |
-| 12B | Hosting en domeinbeheer | 0.17.0 | Gebouwd (wacht op livegang) |
+| 12B | Hosting en domeinbeheer | 0.17.0 | Live |
 | 12C–20 | Overige werkplekken, financiën en verder | – | Gepland (zie `docs/MASTERPLAN.md`) |
 
 ## Fase 1 – Technisch fundament en designsysteem
