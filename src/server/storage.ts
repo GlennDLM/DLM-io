@@ -81,9 +81,17 @@ export function presignDownload(key: string, filename: string, contentType: stri
 export async function objectSize(key: string): Promise<number | null> {
   const mode = storageMode();
   if (mode === "s3") {
-    const res = await fetch(presignUrl(s3!, { method: "HEAD", key, expiresIn: 60 }), { method: "HEAD" });
+    // Zonder "identity" vraagt fetch om gzip/br. Cloudflare comprimeert dan goed comprimeerbare bestanden
+    // (SVG, tekst, JSON) en meldt een andere of geen lengte, waardoor een volledige upload "onvolledig" leek.
+    const res = await fetch(presignUrl(s3!, { method: "HEAD", key, expiresIn: 60 }), { method: "HEAD", headers: { "accept-encoding": "identity" } });
     if (!res.ok) return null;
-    return Number(res.headers.get("content-length") ?? 0);
+    const len = res.headers.get("content-length");
+    if (len !== null && !res.headers.get("content-encoding")) return Number(len);
+    // Terugval: één byte opvragen; Content-Range noemt de echte totale grootte.
+    const part = await fetch(presignUrl(s3!, { method: "GET", key, expiresIn: 60 }), { headers: { range: "bytes=0-0", "accept-encoding": "identity" } });
+    const total = part.headers.get("content-range")?.match(/\/(\d+)$/)?.[1];
+    await part.body?.cancel();
+    return part.ok && total ? Number(total) : null;
   }
   if (mode === "local") {
     try { return (await stat(localPath(key))).size; } catch { return null; }

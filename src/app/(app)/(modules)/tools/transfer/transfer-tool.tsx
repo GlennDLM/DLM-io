@@ -18,7 +18,7 @@ import type { TransferRow } from "@/server/transfers";
 import { createTransferAction, deleteTransfersAction, finalizeTransferAction, revokeTransferAction } from "./actions";
 
 type Opt = { value: string; label: string };
-type Limits = { maxFileBytes: number; maxTotalBytes: number; maxDays: number; maxFiles: number; capBytes: number; usedBytes: number };
+type Limits = { maxFileBytes: number; maxTotalBytes: number; maxDays: number; capBytes: number; usedBytes: number };
 
 const STATUS: Record<string, { label: string; tone: Tone }> = {
   ACTIVE: { label: "Actief", tone: "success" }, EXPIRED: { label: "Verlopen", tone: "neutral" }, REVOKED: { label: "Ingetrokken", tone: "danger" }, DRAFT: { label: "Concept", tone: "neutral" },
@@ -197,7 +197,6 @@ function NewTransfer({ clients, projects, mode, limits, onDone }: { clients: Opt
     e.preventDefault();
     const fe: Record<string, string> = {};
     if (!files.length) fe.files = "Kies minstens één bestand";
-    else if (files.length > limits.maxFiles) fe.files = `Maximaal ${limits.maxFiles} bestanden per transfer`;
     else if (files.some((f) => f.size > limits.maxFileBytes)) fe.files = `Een bestand mag maximaal ${formatBytes(limits.maxFileBytes)} zijn`;
     else if (total > limits.maxTotalBytes) fe.files = `Samen maximaal ${formatBytes(limits.maxTotalBytes)}`;
     setErrors(fe);
