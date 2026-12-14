@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.17.0] – 2026-12-15 – Fase 12B: hosting en domeinbeheer
+## [0.17.0] – 2026-12-14 – Fase 12B: hosting en domeinbeheer
 
 ### Toegevoegd
 - **Werkplek Hosting & domeinen:** één inventaris van hosting, domeinen, e-mail, licenties en overige posten, per klant of intern. Met leverancier, pakket, verlengdatum, periode, verantwoordelijke en koppeling aan een website of hostingpakket.

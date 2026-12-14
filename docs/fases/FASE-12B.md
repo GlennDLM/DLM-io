@@ -1,7 +1,7 @@
 # Fase 12B – Hosting en domeinbeheer
 
 **Masterplan:** v2 fase 12 (vakgebied-werkplekken), subfase 12B Hosting & domeinen (§17.1).
-**Status:** gebouwd, wacht op goedkeuring voor livegang.
+**Status:** goedgekeurd en live (14 december 2026).
 
 **Opleverdoel:** één inventaris van alle hosting, domeinen, e-maildiensten en licenties. Per post zie je bij welke klant hij hoort, waar hij gehost wordt, wanneer hij verlengd wordt en wat hij kost en oplevert. Een verlenging gaat niet meer ongemerkt voorbij.
 
