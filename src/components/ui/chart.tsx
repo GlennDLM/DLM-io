@@ -196,6 +196,59 @@ export function BarChart({ title, labels, values, height = 200, format = formatN
   );
 }
 
+/** Gegroepeerde staven voor 1–3 reeksen (vaste reekskleuren, legenda vanaf 2 reeksen, ontbrekende waarden worden niet getekend). */
+export function GroupedBarChart({ title, labels, series, height = 200, format = formatNumber }: {
+  title: string; labels: string[]; series: Series[]; height?: number; format?: (v: number) => string;
+}) {
+  const s = series.slice(0, 3);
+  const [hover, setHover] = useState<number | null>(null);
+  const [box, W] = useWidth();
+  const H = height, L = 40, R = 8, T = 16, B = 22;
+  const all = s.flatMap((x) => x.values.filter((v): v is number => v != null));
+  const min = Math.min(0, ...all);
+  const max = niceMax(Math.max(0, ...all));
+  const band = (W - L - R) / Math.max(1, labels.length);
+  const bw = Math.min(24, (band * 0.7) / Math.max(1, s.length));
+  const every = band < 30 ? Math.ceil(30 / band) : 1;
+  const y = (v: number) => T + (H - T - B) * (1 - (v - min) / (max - min || 1));
+  return (
+    <ChartFrame title={title} labels={labels} series={s} format={format} height={H}>
+      <div className="relative" ref={box}>
+        <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="block w-full" role="img" aria-label={title} onMouseLeave={() => setHover(null)}>
+          {[min, (min + max) / 2, max].map((t, k) => (
+            <g key={k}>
+              <line x1={L} x2={W - R} y1={y(t)} y2={y(t)} stroke="var(--grid)" strokeWidth={1} />
+              <text x={L - 6} y={y(t) + 3.5} textAnchor="end" fontSize={10.5} fill="var(--text-subtle)">{tick(t)}</text>
+            </g>
+          ))}
+          {labels.map((l, i) => {
+            const x0 = L + band * i + band / 2 - (bw * s.length) / 2;
+            return (
+              <g key={i} onMouseEnter={() => setHover(i)}>
+                <rect x={L + band * i} y={T} width={band} height={H - T - B} fill="transparent" />
+                {s.map((ser, si) => {
+                  const v = ser.values[i];
+                  if (v == null) return null;
+                  const top = Math.min(y(v), y(0)), h = Math.abs(y(v) - y(0));
+                  return <rect key={ser.key} x={x0 + si * bw + 1} y={top} width={Math.max(1, bw - 2)} height={Math.max(1, h)} rx={Math.min(3, h / 2)} fill={COLORS[si]} opacity={hover == null || hover === i ? 1 : 0.55} />;
+                })}
+                {i % every === 0 && <text x={L + band * i + band / 2} y={H - 6} textAnchor="middle" fontSize={10.5} fill="var(--text-subtle)">{l}</text>}
+              </g>
+            );
+          })}
+        </svg>
+        {hover != null && (
+          <div className="pointer-events-none absolute top-1 z-10 rounded-md border border-border bg-surface px-2.5 py-1.5 text-xs shadow-md"
+            style={{ left: `${((L + band * hover + band / 2) / W) * 100}%`, transform: "translateX(-50%)" }}>
+            <p className="font-medium text-text">{labels[hover]}</p>
+            {s.map((ser) => <p key={ser.key} className="tabular text-muted">{s.length > 1 ? `${ser.label}: ` : ""}{ser.values[hover] == null ? "geen gegevens" : format(ser.values[hover]!)}</p>)}
+          </div>
+        )}
+      </div>
+    </ChartFrame>
+  );
+}
+
 /** Kleine trendlijn voor kerncijfertegels (de-emphasis + laatste punt in accent). */
 export function Sparkline({ values, className }: { values: number[]; className?: string }) {
   const W = 80, H = 24, max = Math.max(...values), min = Math.min(...values);

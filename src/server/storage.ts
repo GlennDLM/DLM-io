@@ -1,6 +1,6 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { mkdir, stat, unlink } from "node:fs/promises";
+import { mkdir, readFile, stat, unlink } from "node:fs/promises";
 import path from "node:path";
 import { env } from "@/lib/env";
 import { presignUrl, type S3Config } from "@/lib/s3-sign";
@@ -102,6 +102,24 @@ export async function deleteObjects(keys: string[]): Promise<void> {
       try { await unlink(localPath(key)); } catch { /* bestond al niet */ }
     }
   }
+}
+
+/** Bestand server-side inlezen (bijv. afbeeldingen voor een PDF). Te groot of niet gevonden → null. */
+export async function readObject(key: string, maxBytes = 10 * 1024 ** 2): Promise<Uint8Array | null> {
+  const mode = storageMode();
+  try {
+    if (mode === "s3") {
+      const res = await fetch(presignUrl(s3!, { method: "GET", key, expiresIn: 60 }));
+      if (!res.ok || Number(res.headers.get("content-length") ?? 0) > maxBytes) return null;
+      const buf = new Uint8Array(await res.arrayBuffer());
+      return buf.length > maxBytes ? null : buf;
+    }
+    if (mode === "local") {
+      if ((await stat(localPath(key))).size > maxBytes) return null;
+      return new Uint8Array(await readFile(localPath(key)));
+    }
+  } catch { /* niet gevonden of niet bereikbaar */ }
+  return null;
 }
 
 export { disposition as contentDisposition };

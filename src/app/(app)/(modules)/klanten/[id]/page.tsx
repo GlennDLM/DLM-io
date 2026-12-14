@@ -27,6 +27,9 @@ import { CONTRACT_STATUS, contractCode } from "@/lib/contracts";
 import { listOnboardings } from "@/server/onboarding";
 import { ONBOARDING_STATUS } from "@/lib/onboarding";
 import { Progress } from "@/components/ui/progress";
+import { clientReports } from "@/server/reports";
+import { REPORT_STATUS, reportTypeLabel } from "@/lib/reports";
+import { ClientLogoUploader } from "@/components/client-logo-uploader";
 import { ClientActions, ContactsPanel, HealthPanel, LocationsPanel, NotesPanel, TeamPanel, WebsitesPanel } from "./client-card";
 
 /** Titel alleen binnen het eigen bereik (anders zou de klantnaam via de paginatitel uitlekken). */
@@ -100,9 +103,10 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
     canQuotes ? listQuotes(me, { clientId: id }) : Promise.resolve(null),
     can(me, "sales.aanmaken") ? leadFormOptions(me) : Promise.resolve(null),
   ]);
-  const [clientContracts, clientOnboardings] = await Promise.all([
+  const [clientContracts, clientOnboardings, clientReportRows] = await Promise.all([
     can(me, "contracten.bekijken") ? listContracts(me, { clientId: id, status: "alle" }) : Promise.resolve(null),
     can(me, "onboarding.bekijken") ? listOnboardings(me, { clientId: id, status: "alle" }) : Promise.resolve(null),
+    can(me, "rapportages.bekijken") ? clientReports(me, id) : Promise.resolve(null),
   ]);
   const lastContact = c.notes.filter((n) => NOTE_TYPES[n.type].contact).sort((a, b) => b.occurredAt.getTime() - a.occurredAt.getTime())[0] ?? null;
   const primary = c.contacts.find((x) => x.isPrimary) ?? null;
@@ -167,6 +171,10 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
           <Row label="Telefoon">{c.phone && <a className="text-accent hover:underline" href={`tel:${c.phone.replace(/\s/g, "")}`}>{c.phone}</a>}</Row>
           <Row label="E-mail">{c.email && <a className="text-accent hover:underline" href={`mailto:${c.email}`}>{c.email}</a>}</Row>
         </dl>
+        <div className="border-t border-border px-5 py-4">
+          <p className="mb-2 text-[12.5px] font-medium text-muted">Logo (voor rapportages)</p>
+          <ClientLogoUploader clientId={c.id} canEdit={canEdit} src={c.logoUpdatedAt ? `/api/klantlogo/${c.id}?v=${c.logoUpdatedAt.getTime()}` : null} />
+        </div>
       </Card>
       <div className="space-y-5">
         <LocationsPanel clientId={c.id} canEdit={canEdit} locations={c.locations.map((l) => ({ id: l.id, name: l.name, addressLine: l.addressLine, postalCode: l.postalCode, city: l.city, phone: l.phone }))} />
@@ -279,6 +287,22 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
                     <span className="min-w-0 flex-1"><span className="block text-[13.5px] font-medium">{x.title}</span><span className="block text-xs text-muted">{x.progress.done} van {x.progress.total} afgerond{x.progress.toReview ? ` · ${x.progress.toReview} te controleren` : ""}{x.blocking && x.status === "OPEN" ? ` · ${x.blocking} blokkerend` : ""}</span></span>
                     <span className="hidden w-32 sm:block"><Progress value={x.progress.percent} label={`Voortgang ${x.title}`} showValue={false} /></span>
                     <Badge tone={ONBOARDING_STATUS[x.status].tone}>{ONBOARDING_STATUS[x.status].label}</Badge>
+                  </Link></li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        ) }] : []),
+        ...(clientReportRows ? [{ key: "rapportages", label: "Rapportages", count: clientReportRows.filter((x) => !["SHARED", "ARCHIVED"].includes(x.status)).length, content: (
+          <Card>
+            <CardHeader title="Rapportages" description="Alle rapportages voor deze klant, ook gedeelde en gearchiveerde."
+              actions={can(me, "rapportages.aanmaken") ? <Link href={`/rapportages/nieuw?klant=${c.id}`} className="text-[13px] text-accent hover:underline">Rapportage maken</Link> : undefined} />
+            {clientReportRows.length === 0 ? <p className="px-5 pb-5 text-sm text-muted">Nog geen rapportages.</p> : (
+              <ul className="divide-y divide-border border-t border-border" aria-label="Rapportages bij deze klant">
+                {clientReportRows.map((x) => (
+                  <li key={x.id}><Link href={`/rapportages/${x.id}`} className="flex items-center gap-3 px-5 py-3 hover:bg-surface-2/60">
+                    <span className="min-w-0 flex-1"><span className="block text-[13.5px] font-medium">{x.title}</span><span className="block text-xs text-muted">{x.code} · {reportTypeLabel(x.type)} · {x.period}{x.sharedAt ? ` · gedeeld ${formatDate(x.sharedAt)}` : ""}</span></span>
+                    <Badge tone={REPORT_STATUS[x.status].tone}>{REPORT_STATUS[x.status].label}</Badge>
                   </Link></li>
                 ))}
               </ul>

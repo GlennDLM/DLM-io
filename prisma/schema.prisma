@@ -169,6 +169,9 @@ model User {
   contractsOwned      Contract[]              @relation("ContractOwner")
   contractTasks       ContractRecurringTask[] @relation("ContractTaskAssignee")
   onboardingsOwned    Onboarding[]            @relation("OnboardingOwner")
+  reportsOwned        Report[]                @relation("ReportOwner")
+  reportsToReview     Report[]                @relation("ReportReviewer")
+  reportSchedules     ReportSchedule[]        @relation("ReportScheduleOwner")
 
   @@index([status])
   @@index([departmentId])
@@ -326,7 +329,7 @@ model Client {
   postalCode        String?       @map("postal_code")
   city              String?
   country           String        @default("Nederland")
-  logo              Bytes? // WebP, max. 256×256
+  logo              Bytes? // PNG, max. 512 px breed (fase 11: rapportages en PDF)
   logoUpdatedAt     DateTime?     @map("logo_updated_at")
   status            ClientStatus  @default(ACTIVE)
   accountManagerId  String?       @map("account_manager_id")
@@ -365,6 +368,8 @@ model Client {
   rate            HourlyRate?      @relation(fields: [rateId], references: [id], onDelete: SetNull)
   contracts       Contract[]
   onboardings     Onboarding[]
+  reports         Report[]
+  reportSchedules ReportSchedule[]
 
   @@index([deletedAt, status])
   @@index([accountManagerId])
@@ -759,6 +764,7 @@ model Project {
   looseHours     LooseHours[]
   transfers      Transfer[]
   onboardings    Onboarding[]
+  reports        Report[]
   quoteId        String?              @map("quote_id") // aangemaakt vanuit deze offerte (fase 10: geen dubbele projecten)
   quote          Quote?               @relation("ProjectFromQuote", fields: [quoteId], references: [id], onDelete: SetNull)
 
@@ -1596,12 +1602,15 @@ model StoredFile {
   uploadedByLabel  String          @map("uploaded_by_label")
   contractId       String?         @map("contract_id")
   onboardingItemId String?         @map("onboarding_item_id")
+  reportId         String?         @map("report_id") // afbeelding in een rapportage (fase 11)
   createdAt        DateTime        @default(now()) @map("created_at")
   deletedAt        DateTime?       @map("deleted_at")
   contract         Contract?       @relation(fields: [contractId], references: [id], onDelete: SetNull)
   onboardingItem   OnboardingItem? @relation(fields: [onboardingItemId], references: [id], onDelete: SetNull)
+  report           Report?         @relation(fields: [reportId], references: [id], onDelete: SetNull)
 
   @@index([contractId])
+  @@index([reportId])
   @@index([onboardingItemId])
   @@map("stored_files")
 }
@@ -1743,4 +1752,156 @@ model OnboardingEvent {
 
   @@index([onboardingId, occurredAt])
   @@map("onboarding_events")
+}
+
+// ───────────────────────── Fase 11: rapportages (masterplan §18) ─────────────────────────
+
+/// Concept → In voorbereiding → Wacht op input → Ter controle → Goedgekeurd → Gedeeld met klant → Gearchiveerd (§18.7).
+enum ReportStatus {
+  CONCEPT
+  PREPARING
+  AWAITING_INPUT
+  IN_REVIEW
+  APPROVED
+  SHARED
+  ARCHIVED
+}
+
+enum ReportFrequency {
+  MONTHLY
+  QUARTERLY
+  YEARLY
+}
+
+/// Herbruikbaar sjabloon: een vaste volgorde van blokken (§18.3).
+model ReportTemplate {
+  id          String           @id @default(cuid())
+  name        String           @unique
+  type        String // sleutel uit REPORT_TYPES
+  description String?
+  blocks      Json             @default("[]")
+  isActive    Boolean          @default(true) @map("is_active")
+  sortOrder   Int              @default(100) @map("sort_order")
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
+  reports     Report[]
+  schedules   ReportSchedule[]
+
+  @@map("report_templates")
+}
+
+/// Klantrapportage. De blokken (inhoud) staan als JSON in vaste volgorde.
+model Report {
+  id           String          @id @default(cuid())
+  number       Int             @unique @default(autoincrement()) // R-0001
+  title        String
+  type         String
+  clientId     String          @map("client_id")
+  projectId    String?         @map("project_id")
+  templateId   String?         @map("template_id")
+  scheduleId   String?         @map("schedule_id")
+  periodStart  DateTime        @map("period_start") @db.Date
+  periodEnd    DateTime        @map("period_end") @db.Date
+  status       ReportStatus    @default(CONCEPT)
+  ownerId      String?         @map("owner_id")
+  reviewerId   String?         @map("reviewer_id")
+  createdById  String?         @map("created_by_id")
+  dueDate      DateTime?       @map("due_date") @db.Date
+  blocks       Json            @default("[]")
+  approvedAt   DateTime?       @map("approved_at")
+  approvedById String?         @map("approved_by_id")
+  sharedAt     DateTime?       @map("shared_at")
+  archivedAt   DateTime?       @map("archived_at")
+  createdAt    DateTime        @default(now()) @map("created_at")
+  updatedAt    DateTime        @updatedAt @map("updated_at")
+  deletedAt    DateTime?       @map("deleted_at")
+  client       Client          @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  project      Project?        @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  template     ReportTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  schedule     ReportSchedule? @relation(fields: [scheduleId], references: [id], onDelete: SetNull)
+  owner        User?           @relation("ReportOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  reviewer     User?           @relation("ReportReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+  events       ReportEvent[]
+  versions     ReportVersion[]
+  shares       ReportShare[]
+  files        StoredFile[]
+
+  @@unique([scheduleId, periodStart]) // terugkerende rapportage nooit dubbel
+  @@index([clientId, periodStart])
+  @@index([status, dueDate])
+  @@map("reports")
+}
+
+model ReportEvent {
+  id         String   @id @default(cuid())
+  reportId   String   @map("report_id")
+  summary    String
+  actorId    String?  @map("actor_id")
+  actorLabel String   @map("actor_label")
+  createdAt  DateTime @default(now()) @map("created_at")
+  report     Report   @relation(fields: [reportId], references: [id], onDelete: Cascade)
+
+  @@index([reportId, createdAt])
+  @@map("report_events")
+}
+
+/// Vastgelegde versie bij goedkeuren; gedeelde links tonen altijd een vaste versie (§18.8).
+model ReportVersion {
+  id          String        @id @default(cuid())
+  reportId    String        @map("report_id")
+  version     Int
+  content     Json // momentopname: titel, klant, periode en blokken
+  createdById String?       @map("created_by_id")
+  createdAt   DateTime      @default(now()) @map("created_at")
+  report      Report        @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  shares      ReportShare[]
+
+  @@unique([reportId, version])
+  @@map("report_versions")
+}
+
+/// Beveiligde online rapportagelink; in te trekken en met vervaldatum.
+model ReportShare {
+  id            String        @id @default(cuid())
+  reportId      String        @map("report_id")
+  versionId     String        @map("version_id")
+  token         String        @unique
+  recipients    String[]      @default([])
+  expiresAt     DateTime?     @map("expires_at")
+  revokedAt     DateTime?     @map("revoked_at")
+  createdById   String?       @map("created_by_id")
+  createdByName String        @map("created_by_name")
+  viewCount     Int           @default(0) @map("view_count")
+  lastViewedAt  DateTime?     @map("last_viewed_at")
+  downloadCount Int           @default(0) @map("download_count")
+  createdAt     DateTime      @default(now()) @map("created_at")
+  report        Report        @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  version       ReportVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+
+  @@index([reportId])
+  @@map("report_shares")
+}
+
+/// Terugkerende rapportage voor een klant (§18.10): wordt per periode automatisch aangemaakt.
+model ReportSchedule {
+  id         String          @id @default(cuid())
+  title      String
+  clientId   String          @map("client_id")
+  templateId String          @map("template_id")
+  frequency  ReportFrequency @default(MONTHLY)
+  startDate  DateTime        @map("start_date") @db.Date // eerste periode
+  dueDays    Int             @default(7) @map("due_days") // dagen na het einde van de periode
+  ownerId    String?         @map("owner_id")
+  reviewerId String?         @map("reviewer_id")
+  active     Boolean         @default(true)
+  createdAt  DateTime        @default(now()) @map("created_at")
+  updatedAt  DateTime        @updatedAt @map("updated_at")
+  deletedAt  DateTime?       @map("deleted_at")
+  client     Client          @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  template   ReportTemplate  @relation(fields: [templateId], references: [id], onDelete: Restrict)
+  owner      User?           @relation("ReportScheduleOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  reports    Report[]
+
+  @@index([clientId])
+  @@map("report_schedules")
 }
