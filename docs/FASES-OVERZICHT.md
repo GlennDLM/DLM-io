@@ -17,7 +17,8 @@ In de Workspace zelf staat hetzelfde overzicht onder **Fases** (onderaan het men
 | 9 | Diensten, sales en offertes | 0.13.0 | Live |
 | 10 | Contracten en klantonboarding | 0.14.0 | Live |
 | 11 | Rapportagebouwer | 0.15.0 | Live |
-| 12–20 | Werkplekken, financiën en verder | – | Gepland (zie `docs/MASTERPLAN.md`) |
+| 12A | Werkplek Webdesign | 0.16.0 | Gebouwd (wacht op livegang) |
+| 12B–20 | Overige werkplekken, financiën en verder | – | Gepland (zie `docs/MASTERPLAN.md`) |
 
 ## Fase 1 – Technisch fundament en designsysteem
 - **Basis:** Next.js, TypeScript, PostgreSQL met Prisma; Nederlandse opmaak (euro excl. btw, Europe/Amsterdam).
@@ -90,3 +91,13 @@ In de Workspace zelf staat hetzelfde overzicht onder **Fases** (onderaan het men
 - **Klantonboarding** met templates per dienst, statussen per onderdeel en blokkades op het project.
 - **Intakepagina** voor de klant (zonder account; geen wachtwoorden).
 - **Overdragen naar uitvoering:** contract, project en onboarding vanuit een geaccepteerde offerte.
+
+## Fase 12A – Werkplek Webdesign
+- **Werkplekken:** nieuw menuonderdeel met een overzicht per vakgebied; Webdesign werkt, de andere werkplekken tonen in welke subfase ze komen.
+- **Websites:** bouwt voort op de websites op de klantkaart (geen dubbele gegevens). Status van gepland tot live/offline, platform, staging, project, verantwoordelijke, labels.
+- **Briefing:** doel, doelgroep, uitstraling, voorbeelden, functionaliteiten, content en afspraken; definitief maken zet de status door naar Ontwerp.
+- **Sitemap:** pagina's in maximaal drie niveaus met status per pagina; de voortgang volgt daaruit. Lijst plakken met inspringing.
+- **Onderhoud:** maandelijks/per kwartaal/jaarlijks, checklist per beurt, historie, automatische taak een week vooraf.
+- **Portfolio:** websites met schermafbeelding en korte tekst.
+- **Rechten:** nieuwe module `webdesign` met bereik; wachtwoorden worden nooit opgeslagen.
+

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { Bell, BellOff, Building2, FileBarChart, Clock, FileSignature, FileText, FolderKanban, ListPlus, LogOut, Palette, Plus, Settings, SquareCheckBig, Timer, UserCog, UserPlus, Wrench } from "lucide-react";
+import { Bell, BellOff, Building2, FileBarChart, Clock, FileSignature, FileText, FolderKanban, Globe, ListPlus, LogOut, Palette, Plus, Settings, SquareCheckBig, Timer, UserCog, UserPlus, Wrench } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { logout } from "@/server/auth/actions";
 import { markRead } from "@/app/(app)/(modules)/meldingen/actions";
@@ -40,6 +40,7 @@ export function QuickActions({ permissions }: { permissions: string[] }) {
           {has("sales.aanmaken") && <MenuItem icon={ListPlus} href="/sales/pipeline?nieuw=1" onSelect={close}>Nieuwe lead</MenuItem>}
           {has("offertes.aanmaken") && <MenuItem icon={FileText} href="/sales/offertes/nieuw" onSelect={close}>Nieuwe offerte</MenuItem>}
           {has("contracten.aanmaken") && <MenuItem icon={FileSignature} href="/sales/contracten/nieuw" onSelect={close}>Nieuw contract</MenuItem>}
+          {has("webdesign.aanmaken") && <MenuItem icon={Globe} href="/werkplekken/webdesign?nieuw=1" onSelect={close}>Nieuwe website</MenuItem>}
           {has("rapportages.aanmaken") && <MenuItem icon={FileBarChart} href="/rapportages/nieuw" onSelect={close}>Nieuwe rapportage</MenuItem>}
           {(has("gebruikers.aanmaken") || has("tools.aanmaken") || has("instellingen.bewerken")) && <MenuSeparator />}
           {has("gebruikers.aanmaken") && <MenuItem icon={UserPlus} href="/team?toevoegen=1" onSelect={close}>Medewerker toevoegen</MenuItem>}

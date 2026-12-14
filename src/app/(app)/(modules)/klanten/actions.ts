@@ -214,7 +214,7 @@ export async function saveWebsite(_p: ActionResult, fd: FormData): Promise<Actio
     if (!url) return { ok: false, message: "Controleer de gemarkeerde velden.", fieldErrors: { url: "Ongeldige website (bijv. voorbeeld.nl)" } };
     const label = String(fd.get("label") ?? "").trim().slice(0, 60) || null;
     await db.$transaction(async (tx) => {
-      await tx.clientWebsite.create({ data: { clientId, url, label } });
+      await tx.clientWebsite.create({ data: { clientId, url, label, createdById: actor.id } });
       await logClientEvent(tx, clientId, actor, "website.added", `Website ${url} toegevoegd`);
     });
     refresh(clientId);
@@ -226,14 +226,16 @@ export async function deleteWebsite(clientId: string, id: string): Promise<Actio
   return guard(async () => {
     const actor = await requireActionPermission("klanten.bewerken");
     await findClientFor(actor, clientId, "klanten.bewerken");
-    const w = await db.clientWebsite.findFirst({ where: { id, clientId } });
+    const w = await db.clientWebsite.findFirst({ where: { id, clientId, deletedAt: null } });
     if (!w) return { ok: false, message: "Deze website bestaat niet meer." };
+    // Zacht verwijderen: briefing, sitemap en onderhoud (werkplek Webdesign) blijven herstelbaar via de prullenbak.
     await db.$transaction(async (tx) => {
-      await tx.clientWebsite.delete({ where: { id } });
+      await tx.clientWebsite.update({ where: { id }, data: { deletedAt: new Date() } });
+      await tx.websiteEvent.create({ data: { websiteId: id, summary: "Verwijderd via de klantkaart", actorId: actor.id, actorLabel: actor.name } });
       await logClientEvent(tx, clientId, actor, "website.removed", `Website ${w.url} verwijderd`);
     });
     refresh(clientId);
-    return { ok: true, message: "Website verwijderd." };
+    return { ok: true, message: "Website naar de prullenbak verplaatst." };
   });
 }
 

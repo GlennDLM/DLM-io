@@ -5,6 +5,7 @@ import { dailyContracts } from "@/server/contracts";
 import { dailySales } from "@/server/quotes";
 import { dailyReports } from "@/server/reports";
 import { cleanupTransfers } from "@/server/transfers";
+import { dailyWebsites } from "@/server/websites";
 
 export const dynamic = "force-dynamic";
 
@@ -18,5 +19,6 @@ export async function GET(req: Request) {
   const sales = await dailySales();
   const contracts = await dailyContracts();
   const reports = await dailyReports();
-  return NextResponse.json({ ok: true, transfers, sales, contracts, reports });
+  const websites = await dailyWebsites();
+  return NextResponse.json({ ok: true, transfers, sales, contracts, reports, websites });
 }

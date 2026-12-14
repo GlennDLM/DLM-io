@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.16.0] – 2026-12-14 – Fase 12A: werkplek Webdesign
+
+### Toegevoegd
+- Menuonderdeel **Werkplekken** met een overzicht per vakgebied. Webdesign is beschikbaar; de andere werkplekken tonen in welke subfase ze komen.
+- **Werkplek Webdesign:** alle websites met status (gepland, briefing, ontwerp, in ontwikkeling, ter review, live, offline), platform, staging, project, verantwoordelijke, labels en volgend onderhoud. Tellers, "in aanbouw" met voortgang, filters en zoeken.
+- **Websitebriefing** met zeven vaste onderdelen; definitief maken zet de status door naar Ontwerp.
+- **Sitemap** in maximaal drie niveaus met status per pagina en wie het oppakt. De voortgang volgt uit de sitemap. Een lijst plakken met inspringing maakt de pagina's in één keer aan.
+- **Onderhoud** maandelijks, per kwartaal of jaarlijks: beurt vastleggen met checklist en opmerkingen, historie, planning per website. Een week vooraf komt er automatisch een taak (nooit dubbel). De checklist is te beheren.
+- **Portfolio** met schermafbeelding en korte tekst.
+- Nieuwe website via + Nieuw. Websites op de klantkaart tonen hun status en linken naar de werkplek.
+- Websites in de prullenbak (herstellen met briefing, sitemap en historie).
+- Rechtenmodule `webdesign` met bereik (eigen, vakgebied, team, toegewezen, alles).
+
+### Gewijzigd
+- Een website verwijderen op de klantkaart verplaatst hem nu naar de prullenbak.
+- Rooktest: het menu heeft nu 11 vaste onderdelen.
+
+### Database
+- Migratie `20261214090000_webdesign`: extra kolommen op `client_websites`; nieuwe tabellen voor briefings, sitemappagina's, onderhoudschecklists, onderhoudsbeurten en websitehistorie; `website_id` op opgeslagen bestanden; rechten voor bestaande rollen. Alleen toevoegen; bestaande websites worden Live.
+
+### Nog niet in deze fase
+- Hosting, domeinen, SSL en licenties (12B), SEO (12C), uptime-monitoring en automatische schermafbeeldingen.
+
 ## [0.15.0] – 2026-12-10 – Fase 11: rapportagebouwer
 
 ### Toegevoegd

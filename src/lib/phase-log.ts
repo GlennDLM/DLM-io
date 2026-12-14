@@ -124,4 +124,18 @@ export const PHASE_LOG: PhaseLog[] = [
       { what: "Rapportagearchief van een klant", where: "Klantkaart → tabblad Rapportages" },
     ],
   },
+  {
+    nr: 12, title: "Werkplek Webdesign (12A)", version: "0.16.0", status: "Gebouwd", date: "14 december 2026",
+    items: [
+      { what: "Overzicht van de werkplekken per vakgebied", where: "Werkplekken", href: "/werkplekken", permission: "webdesign.bekijken" },
+      { what: "Alle websites met status, voortgang, verantwoordelijke en volgend onderhoud", where: "Werkplekken → Webdesign", href: "/werkplekken/webdesign", permission: "webdesign.bekijken" },
+      { what: "Nieuwe website (nieuw project of bestaande website van een klant)", where: "+ Nieuw → Nieuwe website", href: "/werkplekken/webdesign?nieuw=1", permission: "webdesign.aanmaken" },
+      { what: "Websitebriefing invullen en definitief maken", where: "Website openen → tabblad Briefing" },
+      { what: "Sitemap met status per pagina, voortgang en lijst plakken", where: "Website openen → tabblad Sitemap" },
+      { what: "Onderhoud vastleggen met checklist; automatische taak een week vooraf", where: "Website openen → tabblad Onderhoud" },
+      { what: "Onderhoudsplanning en checklist beheren", where: "Werkplekken → Webdesign → Onderhoud", href: "/werkplekken/webdesign/onderhoud", permission: "webdesign.bekijken" },
+      { what: "Portfolio met schermafbeeldingen", where: "Werkplekken → Webdesign → Portfolio", href: "/werkplekken/webdesign/portfolio", permission: "webdesign.bekijken" },
+      { what: "Websites van een klant met link naar de werkplek", where: "Klantkaart → Bedrijfsgegevens → Overige websites" },
+    ],
+  },
 ];

@@ -70,8 +70,8 @@ export const NAV_MAIN: NavModule[] = [
     m("uren", "Urenregistratie", "clock", "7", "Timer, handmatige invoer, overzicht en goedkeuren.", { status: "beschikbaar", permissions: ["uren.bekijken"] }),
     m("losse-uren", "Losse uren & meerwerk", "extra-hours", "7", "Losse uren indienen; verwerking en facturatievoorbereiding door Arshed.", { status: "beschikbaar", permissions: ["losse_uren.bekijken"] }),
   ] }),
-  m("werkplekken", "Werkplekken", "web", "12", "Werkplekken per vakgebied.", { children: [
-    m("webdesign", "Webdesign", "web", "12A", "Websiteprojecten, briefings, staging en livegang.", { domain: "web" }),
+  m("werkplekken", "Werkplekken", "web", "12", "Werkplekken per vakgebied.", { status: "beschikbaar", permissions: ["webdesign.bekijken"], children: [
+    m("webdesign", "Webdesign", "web", "12A", "Websites met ontwikkelstatus, briefings, sitemap, staging, onderhoud en portfolio.", { status: "beschikbaar", href: "/werkplekken/webdesign", domain: "web", permissions: ["webdesign.bekijken"] }),
     m("hosting", "Hosting & domeinen", "hosting", "12B", "Hosting-, domein- en licentie-inventaris met verlengingen.", { domain: "web" }),
     m("seo", "SEO & GEO", "seo", "12C", "Audits, zoekwoorden, posities en AI-zoekzichtbaarheid.", { domain: "web" }),
     m("marketing", "Online marketing", "marketing", "12D", "Strategieën, actieplannen en campagnes.", { domain: "social" }),
