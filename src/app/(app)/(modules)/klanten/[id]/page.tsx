@@ -30,6 +30,9 @@ import { Progress } from "@/components/ui/progress";
 import { clientReports } from "@/server/reports";
 import { REPORT_STATUS, reportTypeLabel } from "@/lib/reports";
 import { ClientLogoUploader } from "@/components/client-logo-uploader";
+import { clientHosting, canFinance, hostingFormOptions } from "@/server/hosting";
+import { NewAssetButton } from "../../werkplekken/hosting/asset-form";
+import { HostingList } from "../../werkplekken/hosting/hosting-list";
 import { ClientActions, ContactsPanel, HealthPanel, LocationsPanel, NotesPanel, TeamPanel, WebsitesPanel } from "./client-card";
 
 /** Titel alleen binnen het eigen bereik (anders zou de klantnaam via de paginatitel uitlekken). */
@@ -102,6 +105,10 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
     canSales ? listLeads(me, { clientId: id }) : Promise.resolve(null),
     canQuotes ? listQuotes(me, { clientId: id }) : Promise.resolve(null),
     can(me, "sales.aanmaken") ? leadFormOptions(me) : Promise.resolve(null),
+  ]);
+  const [clientHostingRows, hostingOptions] = await Promise.all([
+    can(me, "hosting.bekijken") ? clientHosting(me, id) : Promise.resolve(null),
+    can(me, "hosting.aanmaken") ? hostingFormOptions(me) : Promise.resolve(null),
   ]);
   const [clientContracts, clientOnboardings, clientReportRows] = await Promise.all([
     can(me, "contracten.bekijken") ? listContracts(me, { clientId: id, status: "alle" }) : Promise.resolve(null),
@@ -307,6 +314,13 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
                 ))}
               </ul>
             )}
+          </Card>
+        ) }] : []),
+        ...(clientHostingRows ? [{ key: "hosting", label: "Hosting & domeinen", count: clientHostingRows.filter((x) => x.status !== "ENDED").length, content: (
+          <Card>
+            <CardHeader title="Hosting & domeinen" description="Hosting, domeinen, e-mail en licenties van deze klant, met verlengdatum en prijs."
+              actions={hostingOptions ? <NewAssetButton options={hostingOptions} defaults={{ clientId: c.id }} variant="ghost" /> : undefined} />
+            {clientHostingRows.length === 0 ? <p className="px-5 pb-5 text-sm text-muted">Nog niets vastgelegd.</p> : <HostingList rows={clientHostingRows} finance={canFinance(me)} label="Hosting en domeinen van deze klant" />}
           </Card>
         ) }] : []),
         { key: "communicatie", label: "Communicatie", count: notes.length, content: <NotesPanel clientId={c.id} canEdit={canEdit} canDeleteAny={canDelete} meId={me.id} notes={notes} contacts={contacts.map((x) => ({ id: x.id, name: `${x.firstName} ${x.lastName}`.trim() }))} /> },

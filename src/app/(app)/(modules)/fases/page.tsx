@@ -12,7 +12,10 @@ export const metadata = { title: "Fases" };
 /** Overzicht per opgeleverde fase: wat er is gebouwd en waar je het vindt. Links alleen voor wie het onderdeel mag zien. */
 export default async function FasesPage() {
   const me = await requireUser();
-  const logs = [...PHASE_LOG].sort((a, b) => b.nr - a.nr);
+  // Nieuwste eerst; subfases (12A, 12B …) delen een nummer, de laatst toegevoegde staat bovenaan
+  const logs = PHASE_LOG.map((p, i) => ({ ...p, i })).sort((a, b) => b.nr - a.nr || b.i - a.i);
+  const firstOf = new Map<number, number>();
+  for (const p of logs) if (!firstOf.has(p.nr)) firstOf.set(p.nr, p.i); // #fase-12 wijst naar de nieuwste subfase
   const built = new Set(PHASE_LOG.map((p) => p.nr));
   const upcoming = PHASES.filter((p) => !built.has(p.nr));
   return (
@@ -25,11 +28,11 @@ export default async function FasesPage() {
       <div className="grid gap-6 lg:grid-cols-[1fr_280px]">
         <div className="space-y-4">
           {logs.map((p) => (
-            <Card key={p.nr} id={`fase-${p.nr}`} className="scroll-mt-20">
+            <Card key={p.version} id={firstOf.get(p.nr) === p.i ? `fase-${p.nr}` : `fase-${p.nr}-${p.version}`} className="scroll-mt-20">
               <CardHeader
                 title={<span className="flex items-center gap-2"><span className="tabular text-subtle">Fase {p.nr}</span> {p.title}</span>}
                 description={`Versie ${p.version} · ${p.date}`}
-                actions={<Badge tone="success" dot>{p.status}</Badge>}
+                actions={<Badge tone={p.status === "Live" ? "success" : "warning"} dot>{p.status}</Badge>}
               />
               <CardBody>
                 <ul className="divide-y divide-border">

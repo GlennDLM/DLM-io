@@ -2,6 +2,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardHeader } from "@/components/ui/card";
 import { SettingsNav } from "@/components/layout/settings-nav";
 import { db } from "@/lib/db";
+import { HOSTING_KIND } from "@/lib/hosting";
 import { can, requirePagePermission } from "@/server/auth/current-user";
 import { POLICY } from "@/server/auth/policy";
 import { TrashTable } from "./trash-table";
@@ -10,7 +11,7 @@ export const metadata = { title: "Prullenbak" };
 
 export default async function TrashPage() {
   const me = await requirePagePermission("prullenbak.bekijken");
-  const [tools, clients, tasks, projects, leads, quotes, services, contracts, onboardings, transfers, reports, websites] = await Promise.all([
+  const [tools, clients, tasks, projects, leads, quotes, services, contracts, onboardings, transfers, reports, websites, hosting] = await Promise.all([
     db.externalTool.findMany({ where: { deletedAt: { not: null } }, select: { id: true, name: true, deletedAt: true } }),
     db.client.findMany({ where: { deletedAt: { not: null } }, select: { id: true, name: true, deletedAt: true } }),
     db.task.findMany({ where: { deletedAt: { not: null } }, select: { id: true, title: true, deletedAt: true } }),
@@ -23,6 +24,7 @@ export default async function TrashPage() {
     db.transfer.findMany({ where: { deletedAt: { not: null } }, select: { id: true, title: true, deletedAt: true, files: { select: { name: true }, take: 1 } } }),
     db.report.findMany({ where: { deletedAt: { not: null } }, select: { id: true, title: true, deletedAt: true } }),
     db.clientWebsite.findMany({ where: { deletedAt: { not: null } }, select: { id: true, url: true, deletedAt: true } }),
+    db.hostingAsset.findMany({ where: { deletedAt: { not: null } }, select: { id: true, name: true, kind: true, deletedAt: true } }),
   ]);
   const ms = POLICY.trashRetentionDays * 86_400_000;
   const items = [
@@ -38,6 +40,7 @@ export default async function TrashPage() {
     ...transfers.map((t) => ({ id: t.id, name: t.title || t.files[0]?.name || "Transfer", deletedAt: t.deletedAt, kind: "transfer" as const, type: "Transfer" })),
     ...reports.map((r) => ({ id: r.id, name: r.title, deletedAt: r.deletedAt, kind: "report" as const, type: "Rapportage" })),
     ...websites.map((w) => ({ id: w.id, name: w.url.replace(/^https?:\/\//, ""), deletedAt: w.deletedAt, kind: "website" as const, type: "Website" })),
+    ...hosting.map((h) => ({ id: h.id, name: h.name, deletedAt: h.deletedAt, kind: "hosting" as const, type: HOSTING_KIND[h.kind].label })),
   ].sort((a, b) => b.deletedAt!.getTime() - a.deletedAt!.getTime());
   return (
     <>

@@ -168,6 +168,8 @@ export const NOTIFICATION_TYPES = {
   "report.review": "Rapportage staat ter controle",
   "report.status": "Status van je rapportage gewijzigd (goedgekeurd, gedeeld, nieuw aangemaakt)",
   "website.assigned": "Je bent verantwoordelijk gemaakt voor een website of sitemappagina",
+  "hosting.assigned": "Je bent verantwoordelijk gemaakt voor hosting, een domein, e-mail of een licentie",
+  "hosting.alert": "Probleem met een domein: SSL-certificaat (bijna) verlopen of website niet bereikbaar",
 } as const;
 export type NotificationType = keyof typeof NOTIFICATION_TYPES;
 /** Standaard per e-mail: toewijzingen, vermeldingen en verlopen deadlines. */
@@ -178,5 +180,5 @@ export const EMAIL_DEFAULTS: Record<NotificationType, boolean> = {
   "sales.assigned": true, "sales.followup": false, "quote.review": true, "quote.status": true,
   "contract.signal": true, "onboarding.delivered": false,
   "report.input": true, "report.review": true, "report.status": false,
-  "website.assigned": false,
+  "website.assigned": false, "hosting.assigned": false, "hosting.alert": true,
 };

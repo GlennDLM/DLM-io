@@ -40,7 +40,7 @@ ok("klant aangemaakt");
 await page.goto(BASE + "/werkplekken");
 await page.getByRole("heading", { name: "Werkplekken", level: 1 }).waitFor();
 const cards = page.getByRole("list", { name: "Werkplekken" });
-await cards.getByText("Gepland · fase 12B").waitFor();
+await cards.getByText(/^Gepland · fase 1[2-9]/).first().waitFor();
 await cards.getByRole("link", { name: /Webdesign/ }).click();
 await page.getByRole("heading", { name: "Webdesign", level: 1 }).waitFor();
 await page.waitForLoadState("networkidle");

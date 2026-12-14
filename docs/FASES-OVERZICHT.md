@@ -18,7 +18,8 @@ In de Workspace zelf staat hetzelfde overzicht onder **Fases** (onderaan het men
 | 10 | Contracten en klantonboarding | 0.14.0 | Live |
 | 11 | Rapportagebouwer | 0.15.0 | Live |
 | 12A | Werkplek Webdesign | 0.16.0 | Live |
-| 12B–20 | Overige werkplekken, financiën en verder | – | Gepland (zie `docs/MASTERPLAN.md`) |
+| 12B | Hosting en domeinbeheer | 0.17.0 | Gebouwd (wacht op livegang) |
+| 12C–20 | Overige werkplekken, financiën en verder | – | Gepland (zie `docs/MASTERPLAN.md`) |
 
 ## Fase 1 – Technisch fundament en designsysteem
 - **Basis:** Next.js, TypeScript, PostgreSQL met Prisma; Nederlandse opmaak (euro excl. btw, Europe/Amsterdam).
@@ -101,3 +102,10 @@ In de Workspace zelf staat hetzelfde overzicht onder **Fases** (onderaan het men
 - **Portfolio:** websites met schermafbeelding en korte tekst.
 - **Rechten:** nieuwe module `webdesign` met bereik; wachtwoorden worden nooit opgeslagen.
 
+## Fase 12B – Hosting en domeinbeheer
+- **Inventaris:** hosting, domeinen, e-mail, licenties en overige posten per klant of intern, met leverancier, pakket, verlengdatum en koppeling aan website of hostingpakket.
+- **Verlengingen:** kalender, verlenging vastleggen met facturatieverzoek, opzeggen tot de verlengdatum.
+- **Automatisch:** herinneringstaak vooraf, automatisch verlengen (optioneel met facturatieverzoek), dagelijkse SSL- en bereikbaarheidscontrole met melding.
+- **Geld:** verkoop, inkoop en marge per post en per klant (per maand omgerekend); inkoop en marge alleen met financiële rechten.
+- **Import:** bestaande domeinenlijst via CSV.
+- **Rechten:** nieuwe module `hosting` met bereik; inloggegevens worden nooit opgeslagen.

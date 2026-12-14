@@ -172,6 +172,7 @@ model User {
   websitesLed         ClientWebsite[]         @relation("WebsiteLead")
   websitesMaintained  ClientWebsite[]         @relation("WebsiteMaintenance")
   websitePages        WebsitePage[]           @relation("WebsitePageAssignee")
+  hostingAssigned     HostingAsset[]          @relation("HostingAssignee")
   reportsOwned        Report[]                @relation("ReportOwner")
   reportsToReview     Report[]                @relation("ReportReviewer")
   reportSchedules     ReportSchedule[]        @relation("ReportScheduleOwner")
@@ -357,6 +358,7 @@ model Client {
   contacts        ClientContact[]
   locations       ClientLocation[]
   websites        ClientWebsite[]
+  hostingAssets   HostingAsset[]
   notes           ClientNote[]
   events          ClientEvent[]
   tasks           Task[]
@@ -494,6 +496,7 @@ model ClientWebsite {
   maintenanceRuns     MaintenanceRun[]
   events              WebsiteEvent[]
   files               StoredFile[]
+  hostingAssets       HostingAsset[]
 
   @@index([clientId])
   @@index([status])
@@ -1222,24 +1225,26 @@ enum InvoiceRequestStatus {
 
 /// Facturatieverzoek (voorbereiding in fase 7; volledige facturatie in fase 15).
 model InvoiceRequest {
-  id          String               @id @default(cuid())
-  number      Int                  @unique @default(autoincrement()) // F-0001
-  clientId    String               @map("client_id")
-  period      String // "2026-12"
-  status      InvoiceRequestStatus @default(OPEN)
-  totalCents  Int                  @map("total_cents") // excl. btw, berekend bij aanmaken
-  note        String?
-  createdById String?              @map("created_by_id")
-  invoicedAt  DateTime?            @map("invoiced_at")
-  paidAt      DateTime?            @map("paid_at")
-  createdAt   DateTime             @default(now()) @map("created_at")
-  updatedAt   DateTime             @updatedAt @map("updated_at")
-  client      Client               @relation(fields: [clientId], references: [id], onDelete: Restrict)
-  createdBy   User?                @relation("InvoiceRequestCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  looseHours  LooseHours[]
-  contractId  String?              @map("contract_id")
-  contract    Contract?            @relation(fields: [contractId], references: [id], onDelete: SetNull)
-  lines       InvoiceRequestLine[]
+  id             String               @id @default(cuid())
+  number         Int                  @unique @default(autoincrement()) // F-0001
+  clientId       String               @map("client_id")
+  period         String // "2026-12"
+  status         InvoiceRequestStatus @default(OPEN)
+  totalCents     Int                  @map("total_cents") // excl. btw, berekend bij aanmaken
+  note           String?
+  createdById    String?              @map("created_by_id")
+  invoicedAt     DateTime?            @map("invoiced_at")
+  paidAt         DateTime?            @map("paid_at")
+  createdAt      DateTime             @default(now()) @map("created_at")
+  updatedAt      DateTime             @updatedAt @map("updated_at")
+  client         Client               @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  createdBy      User?                @relation("InvoiceRequestCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  looseHours     LooseHours[]
+  contractId     String?              @map("contract_id")
+  contract       Contract?            @relation(fields: [contractId], references: [id], onDelete: SetNull)
+  lines          InvoiceRequestLine[]
+  hostingAssetId String?              @map("hosting_asset_id")
+  hostingAsset   HostingAsset?        @relation(fields: [hostingAssetId], references: [id], onDelete: SetNull)
 
   @@index([status])
   @@index([clientId])
@@ -2049,4 +2054,84 @@ model ReportSchedule {
 
   @@index([clientId])
   @@map("report_schedules")
+}
+
+// ───────────────────────── Fase 12B: hosting en domeinen ─────────────────────────
+
+enum HostingKind {
+  HOSTING
+  DOMAIN
+  EMAIL
+  LICENSE
+  OTHER
+}
+
+enum HostingStatus {
+  PENDING // in aanvraag of verhuizing
+  ACTIVE
+  CANCELLED // opgezegd, loopt tot de verlengdatum
+  ENDED
+}
+
+/// Hosting-, domein-, e-mail- en licentie-inventaris (masterplan §17.1). Geen toegangsgegevens.
+model HostingAsset {
+  id              String           @id @default(cuid())
+  kind            HostingKind
+  name            String // domeinnaam, pakketnaam of licentienaam
+  status          HostingStatus    @default(ACTIVE)
+  clientId        String?          @map("client_id") // leeg = eigen/intern
+  websiteId       String?          @map("website_id")
+  parentId        String?          @map("parent_id") // bijv. domein draait op dit hostingpakket
+  provider        String?
+  plan            String?
+  startDate       DateTime?        @map("start_date") @db.Date
+  renewalDate     DateTime?        @map("renewal_date") @db.Date
+  interval        BillingInterval  @default(YEARLY)
+  autoRenew       Boolean          @default(true) @map("auto_renew")
+  autoInvoice     Boolean          @default(false) @map("auto_invoice")
+  reminderDays    Int              @default(30) @map("reminder_days")
+  costCents       Int?             @map("cost_cents") // inkoop per periode, excl. btw
+  priceCents      Int?             @map("price_cents") // verkoop per periode, excl. btw
+  assigneeId      String?          @map("assignee_id")
+  notes           String?
+  reminderTaskFor DateTime?        @map("reminder_task_for") @db.Date
+  // Controle (domeinen)
+  checkEnabled    Boolean          @default(false) @map("check_enabled")
+  checkedAt       DateTime?        @map("checked_at")
+  reachable       Boolean?
+  httpStatus      Int?             @map("http_status")
+  responseMs      Int?             @map("response_ms")
+  sslValidTo      DateTime?        @map("ssl_valid_to")
+  sslIssuer       String?          @map("ssl_issuer")
+  checkError      String?          @map("check_error")
+  alertState      String?          @map("alert_state")
+  createdById     String?          @map("created_by_id")
+  createdAt       DateTime         @default(now()) @map("created_at")
+  updatedAt       DateTime         @updatedAt @map("updated_at")
+  deletedAt       DateTime?        @map("deleted_at")
+  client          Client?          @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  website         ClientWebsite?   @relation(fields: [websiteId], references: [id], onDelete: SetNull)
+  parent          HostingAsset?    @relation("HostingTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children        HostingAsset[]   @relation("HostingTree")
+  assignee        User?            @relation("HostingAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  events          HostingEvent[]
+  invoiceRequests InvoiceRequest[]
+
+  @@index([clientId])
+  @@index([kind, status])
+  @@index([renewalDate])
+  @@map("hosting_assets")
+}
+
+model HostingEvent {
+  id         String       @id @default(cuid())
+  assetId    String       @map("asset_id")
+  summary    String
+  actorId    String?      @map("actor_id")
+  actorLabel String       @map("actor_label")
+  createdAt  DateTime     @default(now()) @map("created_at")
+  asset      HostingAsset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@index([assetId, createdAt])
+  @@map("hosting_events")
 }

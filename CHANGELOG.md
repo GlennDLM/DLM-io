@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.17.0] – 2026-12-15 – Fase 12B: hosting en domeinbeheer
+
+### Toegevoegd
+- **Werkplek Hosting & domeinen:** één inventaris van hosting, domeinen, e-mail, licenties en overige posten, per klant of intern. Met leverancier, pakket, verlengdatum, periode, verantwoordelijke en koppeling aan een website of hostingpakket.
+- Tellers, filters (soort, status, leverancier, klant, mijn posten, verlenging nodig, SSL/bereikbaarheid) en zoeken.
+- **Verlengingen:** kalender per maand voor 30 tot 365 dagen vooruit, met "Verlopen, actie nodig".
+- **Verlenging vastleggen** schuift de datum een periode op en maakt met één vinkje een facturatieverzoek aan.
+- **Opzeggen:** de post loopt door tot de verlengdatum en wordt daarna automatisch beëindigd.
+- **Dagelijks automatisch:**
+  - herinneringstaak voor de verlengdatum (nooit dubbel);
+  - automatisch verlengen met optioneel een facturatieverzoek per periode;
+  - SSL- en bereikbaarheidscontrole van domeinen, met een melding bij een nieuw probleem.
+- **Winstgevendheid per klant:** omzet, kosten en marge per maand. Alleen met financiële rechten; ontbrekende prijzen worden gemeld en niet verzonnen.
+- **CSV-import** van een bestaande domeinenlijst, met reden per overgeslagen regel.
+- Tabblad **Hosting & domeinen** op de klantkaart, blok op de websitepagina, **+ Nieuw → Nieuw domein of hosting**.
+- Rechtenmodule `hosting` met bereik. Inkoopprijs en marge alleen met `financien.bekijken`.
+
+### Gewijzigd
+- Facturatieverzoeken bij Losse uren tonen de hostingpost waar ze vandaan komen.
+- De prullenbak kent hostingposten.
+- Webdesign-e2e: de controle op geplande werkplekken hangt niet meer aan 12B.
+
+### Database
+- Migratie `20261215090000_hosting`: tabellen `hosting_assets` en `hosting_events`, kolom `hosting_asset_id` op `invoice_requests`, rechten voor bestaande rollen. Alleen toevoegen.
+
+### Nog niet in deze fase
+- Koppelingen met registrars/providers, uptime-monitoring per minuut, echte facturatie (financiële fase), SEO (12C).
+
 ## [0.16.0] – 2026-12-14 – Fase 12A: werkplek Webdesign
 
 ### Toegevoegd
