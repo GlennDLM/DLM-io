@@ -125,7 +125,7 @@ export const PHASE_LOG: PhaseLog[] = [
     ],
   },
   {
-    nr: 12, title: "Werkplek Webdesign (12A)", version: "0.16.0", status: "Gebouwd", date: "14 december 2026",
+    nr: 12, title: "Werkplek Webdesign (12A)", version: "0.16.0", status: "Live", date: "14 december 2026",
     items: [
       { what: "Overzicht van de werkplekken per vakgebied", where: "Werkplekken", href: "/werkplekken", permission: "webdesign.bekijken" },
       { what: "Alle websites met status, voortgang, verantwoordelijke en volgend onderhoud", where: "Werkplekken → Webdesign", href: "/werkplekken/webdesign", permission: "webdesign.bekijken" },
