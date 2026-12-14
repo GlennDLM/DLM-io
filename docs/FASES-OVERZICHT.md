@@ -16,7 +16,7 @@ In de Workspace zelf staat hetzelfde overzicht onder **Fases** (onderaan het men
 | 8 | Tools-omgeving en transfertool | 0.12.0 | Live |
 | 9 | Diensten, sales en offertes | 0.13.0 | Live |
 | 10 | Contracten en klantonboarding | 0.14.0 | Live |
-| 11 | Rapportagebouwer | 0.15.0 | Gebouwd, wacht op livegang |
+| 11 | Rapportagebouwer | 0.15.0 | Live |
 | 12–20 | Werkplekken, financiën en verder | – | Gepland (zie `docs/MASTERPLAN.md`) |
 
 ## Fase 1 – Technisch fundament en designsysteem
