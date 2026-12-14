@@ -21,7 +21,6 @@ export const TRANSFER_LIMITS = {
   maxTotalBytes: env.TRANSFER_MAX_TOTAL_GB * GB,
   storageCapBytes: env.TRANSFER_STORAGE_CAP_GB * GB,
   maxDays: env.TRANSFER_MAX_DAYS,
-  maxFiles: 50,
 };
 export const transferBase = () => (env.TRANSFER_URL ?? env.APP_URL).replace(/\/$/, "");
 export const transferLink = (token: string) => `${transferBase()}/t/${token}`;
@@ -51,7 +50,7 @@ export const transferSchema = z.object({
   projectId: z.string().trim().optional().transform((v) => v || null),
   notifyOnDownload: z.boolean().default(true),
   files: z.array(z.object({ name: z.string().min(1).max(255), size: z.number().int().positive("Lege bestanden kunnen niet worden verstuurd"), type: z.string().max(200).default("") }))
-    .min(1, "Kies minstens één bestand").max(TRANSFER_LIMITS.maxFiles, `Maximaal ${TRANSFER_LIMITS.maxFiles} bestanden per transfer`),
+    .min(1, "Kies minstens één bestand"), // geen maximum aantal; de grootte per bestand en per transfer is wel begrensd
 });
 export type TransferInput = z.infer<typeof transferSchema>;
 
@@ -74,12 +73,13 @@ export async function createTransferDraft(actor: CurrentUser, v: TransferInput) 
       totalBytes: BigInt(total), notifyOnDownload: v.notifyOnDownload,
     },
   });
+  // In één keer aanmaken (ook bij honderden bestanden snel); volgorde blijft gelijk aan de invoer
+  const data = v.files.map((f) => { const name = safeName(f.name); return { transferId: t.id, storageKey: `t/${t.id}/${newToken(9)}/${name}`, name, size: BigInt(f.size), contentType: f.type || "application/octet-stream" }; });
+  const created = await db.transferFile.createManyAndReturn({ data, select: { id: true, storageKey: true } });
+  const idByKey = new Map(created.map((f) => [f.storageKey, f.id]));
+  // De browser koppelt uploads op volgorde aan de gekozen bestanden: dus exact de volgorde van de invoer
   const uploads: { fileId: string; url: string; name: string }[] = [];
-  for (const f of v.files) {
-    const name = safeName(f.name);
-    const file = await db.transferFile.create({ data: { transferId: t.id, storageKey: `t/${t.id}/${newToken(9)}/${name}`, name, size: BigInt(f.size), contentType: f.type || "application/octet-stream" } });
-    uploads.push({ fileId: file.id, name, url: (await presignUpload(file.storageKey, f.size)).url });
-  }
+  for (const d of data) uploads.push({ fileId: idByKey.get(d.storageKey)!, name: d.name, url: (await presignUpload(d.storageKey, Number(d.size))).url });
   return { id: t.id, uploads };
 }
 
@@ -88,10 +88,16 @@ export async function finalizeTransfer(actor: CurrentUser, transferId: string) {
   const t = await db.transfer.findUnique({ where: { id: transferId }, include: { files: true, sender: { select: { name: true } } } });
   if (!t || t.senderId !== actor.id) throw new ForbiddenError();
   if (t.status !== "DRAFT") throw new UserFacingError("Deze transfer is al verstuurd of ingetrokken.");
-  for (const f of t.files) {
-    const size = await objectSize(f.storageKey);
-    if (size === null || size !== Number(f.size)) throw new UserFacingError(`${f.name} is niet (volledig) geüpload. Probeer het opnieuw.`);
-  }
+  // Controle per bestand, 8 tegelijk (bij veel bestanden anders te traag)
+  const queue = [...t.files];
+  const missing: string[] = [];
+  await Promise.all(Array.from({ length: Math.min(8, queue.length) }, async () => {
+    for (let f = queue.shift(); f; f = queue.shift()) {
+      const size = await objectSize(f.storageKey);
+      if (size === null || size !== Number(f.size)) missing.push(f.name);
+    }
+  }));
+  if (missing.length) throw new UserFacingError(`${missing.length === 1 ? `${missing[0]} is` : `${missing.length} bestanden zijn`} niet (volledig) geüpload. Probeer het opnieuw.`);
   await db.$transaction(async (tx) => {
     await tx.transferFile.updateMany({ where: { transferId }, data: { uploadedAt: new Date() } });
     await tx.transfer.update({ where: { id: transferId }, data: { status: "ACTIVE" } });

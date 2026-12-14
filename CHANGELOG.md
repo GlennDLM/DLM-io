@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.17.1] – 2026-12-14 – Transfertool: onbeperkt aantal bestanden en SVG
+
+### Gewijzigd
+- **Transfertool:** geen maximum meer op het aantal bestanden per transfer (was 50). De grenzen per bestand, per transfer en voor de totale opslag blijven gelden.
+- Bij veel bestanden worden de uploadlinks in één keer klaargezet en de bestanden met 8 tegelijk gecontroleerd. Mislukken er meerdere, dan staat het aantal in de melding.
+
+### Opgelost
+- **SVG en andere tekstbestanden (bijv. .txt, .json, .csv) gaven "niet (volledig) geüpload" terwijl de upload wel gelukt was.** De controle na het uploaden vroeg de opslag om een gecomprimeerd antwoord. Cloudflare comprimeerde dan goed comprimeerbare bestanden en meldde een andere grootte. Nu wordt de echte grootte opgevraagd, met een terugval via een byte-range als de opslag geen lengte meldt. Dit geldt ook voor de andere uploads in de Workspace.
+
 ## [0.17.0] – 2026-12-14 – Fase 12B: hosting en domeinbeheer
 
 ### Toegevoegd

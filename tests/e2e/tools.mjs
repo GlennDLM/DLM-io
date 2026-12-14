@@ -184,6 +184,23 @@ const cron = await pub.request.get(BASE + "/api/cron/transfers");
 assert.equal(cron.status(), 401);
 ok("opruimtaak alleen met geheim");
 
+// 11. Veel bestanden (geen maximum aantal) en SVG
+await page.goto(BASE + "/tools/transfer");
+await page.getByRole("heading", { name: "Transfertool" }).waitFor();
+const many = Array.from({ length: 60 }, (_, i) => ({ name: `foto-${String(i + 1).padStart(2, "0")}.jpg`, mimeType: "image/jpeg", buffer: Buffer.alloc(1000 + i, i) }));
+const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="#8a1538"/></svg>'.repeat(40);
+await page.locator("input[type=file]").setInputFiles([{ name: "logo-transparant.svg", mimeType: "image/svg+xml", buffer: Buffer.from(svg) }, ...many]);
+await page.getByRole("list", { name: "Gekozen bestanden" }).getByText("logo-transparant.svg").waitFor();
+await page.getByLabel("Titel").fill("Veel bestanden");
+await page.getByRole("button", { name: "Uploaden en link maken" }).click();
+await toast(page, "Transfer klaar");
+const manyLink = await page.getByLabel("Nieuwe downloadlink").inputValue();
+await guest.goto(BASE + new URL(manyLink).pathname);
+await guest.getByText("foto-60.jpg").waitFor();
+const [svgDl] = await Promise.all([guest.waitForEvent("download"), guest.getByRole("link", { name: "logo-transparant.svg downloaden" }).click()]);
+assert.equal((await fs.stat(await svgDl.path())).size, Buffer.byteLength(svg), "SVG volledig gedownload");
+ok("61 bestanden in één transfer, waaronder een SVG");
+
 await pub.close();
 assert.deepEqual(errors, [], "geen JavaScript-fouten");
 ok("geen JavaScript-fouten");
