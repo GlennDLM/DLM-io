@@ -1,7 +1,7 @@
 # Fase 12A – Werkplek Webdesign
 
 **Masterplan:** v2 fase 12 (vakgebied-werkplekken), subfase 12A Webdesign.
-**Status:** gebouwd, wacht op goedkeuring voor livegang.
+**Status:** goedgekeurd en live (14 december 2026).
 
 **Opleverdoel:** één plek voor alle websites. Daar volg je een website van briefing en sitemap tot livegang en periodiek onderhoud, zonder klantgegevens dubbel op te slaan.
 
