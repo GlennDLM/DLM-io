@@ -66,7 +66,7 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
       },
       contacts: { where: { deletedAt: null }, orderBy: [{ isPrimary: "desc" }, { firstName: "asc" }] },
       locations: { orderBy: { createdAt: "asc" } },
-      websites: { orderBy: { createdAt: "asc" } },
+      websites: { where: { deletedAt: null }, orderBy: { createdAt: "asc" } },
       notes: { where: { deletedAt: null }, orderBy: [{ pinned: "desc" }, { occurredAt: "desc" }], take: 200, include: { author: { select: { id: true, name: true, avatarUpdatedAt: true } }, contact: { select: { firstName: true, lastName: true } } } },
       events: { orderBy: { occurredAt: "desc" }, take: 300 },
     },
@@ -178,7 +178,7 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
       </Card>
       <div className="space-y-5">
         <LocationsPanel clientId={c.id} canEdit={canEdit} locations={c.locations.map((l) => ({ id: l.id, name: l.name, addressLine: l.addressLine, postalCode: l.postalCode, city: l.city, phone: l.phone }))} />
-        <WebsitesPanel clientId={c.id} canEdit={canEdit} websites={c.websites.map((w) => ({ id: w.id, url: w.url, label: w.label }))} />
+        <WebsitesPanel clientId={c.id} canEdit={canEdit} workplace={can(me, "webdesign.bekijken")} websites={c.websites.map((w) => ({ id: w.id, url: w.url, label: w.label, status: w.status }))} />
       </div>
     </div>
   );

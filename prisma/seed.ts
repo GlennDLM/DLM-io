@@ -7,6 +7,7 @@
  */
 import { PrismaClient } from "@prisma/client";
 import { DEFAULT_ROLES } from "../src/lib/permissions";
+import { DEFAULT_MAINTENANCE_ITEMS } from "../src/lib/websites";
 import { DEFAULT_DEPARTMENTS, DEFAULT_DISCIPLINES } from "../src/lib/organization";
 import { DEFAULT_TEMPLATES } from "../src/lib/projects";
 import { INTERNAL_TOOLS, internalHref } from "../src/lib/tools";
@@ -81,6 +82,10 @@ async function main() {
       const blocks = blocksFromTemplate(t.blocks, () => randomBytes(6).toString("base64url"));
       await db.reportTemplate.create({ data: { name: t.name, type: t.type, description: t.description, sortOrder: (i + 1) * 10, blocks } });
     }
+  }
+  // Fase 12A: standaard onderhoudschecklist voor websites
+  if ((await db.maintenanceTemplate.count()) === 0) {
+    await db.maintenanceTemplate.create({ data: { name: "Standaard onderhoud", items: DEFAULT_MAINTENANCE_ITEMS, isDefault: true } });
   }
   console.log("Seed voltooid.");
 }

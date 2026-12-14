@@ -169,6 +169,9 @@ model User {
   contractsOwned      Contract[]              @relation("ContractOwner")
   contractTasks       ContractRecurringTask[] @relation("ContractTaskAssignee")
   onboardingsOwned    Onboarding[]            @relation("OnboardingOwner")
+  websitesLed         ClientWebsite[]         @relation("WebsiteLead")
+  websitesMaintained  ClientWebsite[]         @relation("WebsiteMaintenance")
+  websitePages        WebsitePage[]           @relation("WebsitePageAssignee")
   reportsOwned        Report[]                @relation("ReportOwner")
   reportsToReview     Report[]                @relation("ReportReviewer")
   reportSchedules     ReportSchedule[]        @relation("ReportScheduleOwner")
@@ -463,8 +466,146 @@ model ClientWebsite {
   createdAt DateTime @default(now()) @map("created_at")
   client    Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
 
+  // Fase 12A – werkplek Webdesign. Bestaande websites op de klantkaart zijn live sites.
+  status                WebsiteStatus        @default(LIVE)
+  platform              String?
+  stagingUrl            String?              @map("staging_url")
+  projectId             String?              @map("project_id")
+  leadId                String?              @map("lead_id")
+  createdById           String?              @map("created_by_id")
+  launchedAt            DateTime?            @map("launched_at") @db.Date
+  notes                 String?
+  maintenance           MaintenanceFrequency @default(NONE)
+  maintenanceAssigneeId String?              @map("maintenance_assignee_id")
+  nextMaintenanceAt     DateTime?            @map("next_maintenance_at") @db.Date
+  maintenanceTaskFor    DateTime?            @map("maintenance_task_for") @db.Date // voor deze vervaldatum is al een taak gemaakt
+  inPortfolio           Boolean              @default(false) @map("in_portfolio")
+  portfolioText         String?              @map("portfolio_text")
+  portfolioImageId      String?              @map("portfolio_image_id")
+  tags                  String[]             @default([])
+  updatedAt             DateTime             @default(now()) @updatedAt @map("updated_at")
+  deletedAt             DateTime?            @map("deleted_at")
+
+  project             Project?         @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  lead                User?            @relation("WebsiteLead", fields: [leadId], references: [id], onDelete: SetNull)
+  maintenanceAssignee User?            @relation("WebsiteMaintenance", fields: [maintenanceAssigneeId], references: [id], onDelete: SetNull)
+  briefing            WebsiteBriefing?
+  pages               WebsitePage[]
+  maintenanceRuns     MaintenanceRun[]
+  events              WebsiteEvent[]
+  files               StoredFile[]
+
   @@index([clientId])
+  @@index([status])
+  @@index([nextMaintenanceAt])
   @@map("client_websites")
+}
+
+enum WebsiteStatus {
+  PLANNED
+  BRIEFING
+  DESIGN
+  DEVELOPMENT
+  REVIEW
+  LIVE
+  OFFLINE
+}
+
+enum MaintenanceFrequency {
+  NONE
+  MONTHLY
+  QUARTERLY
+  YEARLY
+}
+
+enum WebsitePageStatus {
+  TODO
+  CONTENT
+  DESIGN
+  BUILD
+  REVIEW
+  DONE
+}
+
+/// Websitebriefing (fase 12A): één per website.
+model WebsiteBriefing {
+  id          String        @id @default(cuid())
+  websiteId   String        @unique @map("website_id")
+  goals       String?
+  audience    String?
+  style       String?
+  examples    String?
+  features    String?
+  content     String? // wie levert teksten en beeld aan
+  other       String?
+  finalizedAt DateTime?     @map("finalized_at")
+  updatedById String?       @map("updated_by_id")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+  website     ClientWebsite @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+
+  @@map("website_briefings")
+}
+
+/// Pagina in de sitemap van een website, met ontwikkelstatus.
+model WebsitePage {
+  id         String            @id @default(cuid())
+  websiteId  String            @map("website_id")
+  parentId   String?           @map("parent_id")
+  title      String
+  path       String?
+  status     WebsitePageStatus @default(TODO)
+  assigneeId String?           @map("assignee_id")
+  note       String?
+  sortOrder  Int               @default(0) @map("sort_order")
+  createdAt  DateTime          @default(now()) @map("created_at")
+  website    ClientWebsite     @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+  parent     WebsitePage?      @relation("PageTree", fields: [parentId], references: [id], onDelete: Cascade)
+  children   WebsitePage[]     @relation("PageTree")
+  assignee   User?             @relation("WebsitePageAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+
+  @@index([websiteId, sortOrder])
+  @@map("website_pages")
+}
+
+/// Vaste onderhoudschecklist (fase 12A).
+model MaintenanceTemplate {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  items     String[]
+  isDefault Boolean  @default(false) @map("is_default")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("maintenance_templates")
+}
+
+/// Uitgevoerde onderhoudsbeurt met afgevinkte checklist.
+model MaintenanceRun {
+  id              String        @id @default(cuid())
+  websiteId       String        @map("website_id")
+  performedAt     DateTime      @map("performed_at") @db.Date
+  performedById   String?       @map("performed_by_id")
+  performedByName String        @map("performed_by_name")
+  items           Json // [{ label, done, note }]
+  notes           String?
+  createdAt       DateTime      @default(now()) @map("created_at")
+  website         ClientWebsite @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+
+  @@index([websiteId, performedAt])
+  @@map("maintenance_runs")
+}
+
+model WebsiteEvent {
+  id         String        @id @default(cuid())
+  websiteId  String        @map("website_id")
+  summary    String
+  actorId    String?       @map("actor_id")
+  actorLabel String        @map("actor_label")
+  createdAt  DateTime      @default(now()) @map("created_at")
+  website    ClientWebsite @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+
+  @@index([websiteId, createdAt])
+  @@map("website_events")
 }
 
 enum ClientNoteType {
@@ -764,6 +905,7 @@ model Project {
   looseHours     LooseHours[]
   transfers      Transfer[]
   onboardings    Onboarding[]
+  websites       ClientWebsite[]
   reports        Report[]
   quoteId        String?              @map("quote_id") // aangemaakt vanuit deze offerte (fase 10: geen dubbele projecten)
   quote          Quote?               @relation("ProjectFromQuote", fields: [quoteId], references: [id], onDelete: SetNull)
@@ -1603,13 +1745,16 @@ model StoredFile {
   contractId       String?         @map("contract_id")
   onboardingItemId String?         @map("onboarding_item_id")
   reportId         String?         @map("report_id") // afbeelding in een rapportage (fase 11)
+  websiteId        String?         @map("website_id") // portfolioafbeelding (fase 12A)
   createdAt        DateTime        @default(now()) @map("created_at")
   deletedAt        DateTime?       @map("deleted_at")
   contract         Contract?       @relation(fields: [contractId], references: [id], onDelete: SetNull)
   onboardingItem   OnboardingItem? @relation(fields: [onboardingItemId], references: [id], onDelete: SetNull)
   report           Report?         @relation(fields: [reportId], references: [id], onDelete: SetNull)
+  website          ClientWebsite?  @relation(fields: [websiteId], references: [id], onDelete: SetNull)
 
   @@index([contractId])
+  @@index([websiteId])
   @@index([reportId])
   @@index([onboardingItemId])
   @@map("stored_files")

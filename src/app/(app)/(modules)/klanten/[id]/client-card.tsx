@@ -16,6 +16,7 @@ import { useFormAction } from "@/components/ui/use-form-action";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/cn";
 import { formatDateTime, formatRelative } from "@/lib/format";
+import { WEBSITE_STATUS, type WebsiteStatusKey } from "@/lib/websites";
 import {
   CLIENT_HEALTH, CLIENT_HEALTH_KEYS, CONTACT_ROLES, DECISION_AUTHORITY, NOTE_TYPES, PREFERRED_CHANNELS,
   type ClientHealthKey, type DecisionAuthorityKey, type HealthSignal, type NoteTypeKey,
@@ -367,7 +368,10 @@ export function LocationsPanel({ clientId, canEdit, locations }: { clientId: str
   );
 }
 
-export function WebsitesPanel({ clientId, canEdit, websites }: { clientId: string; canEdit: boolean; websites: { id: string; url: string; label: string | null }[] }) {
+export function WebsitesPanel({ clientId, canEdit, websites, workplace = false }: {
+  clientId: string; canEdit: boolean; workplace?: boolean;
+  websites: { id: string; url: string; label: string | null; status?: WebsiteStatusKey }[];
+}) {
   const [adding, setAdding] = useState(false);
   const [formKey, setFormKey] = useState(0);
   const { pending, run } = useRun();
@@ -382,6 +386,8 @@ export function WebsitesPanel({ clientId, canEdit, websites }: { clientId: strin
               <Globe className="size-4 shrink-0 text-subtle" aria-hidden />
               <a href={w.url} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1 truncate text-accent hover:underline">{w.url.replace(/^https?:\/\//, "")}</a>
               {w.label && <span className="text-muted">{w.label}</span>}
+              {w.status && w.status !== "LIVE" && <Badge tone={WEBSITE_STATUS[w.status].tone}>{WEBSITE_STATUS[w.status].label}</Badge>}
+              {workplace && <Link href={`/werkplekken/webdesign/${w.id}`} className="text-xs text-accent hover:underline" aria-label={`${w.url} openen in werkplek Webdesign`}>Werkplek</Link>}
               {canEdit && <Button variant="ghost" size="sm" disabled={pending} onClick={() => run(() => deleteWebsite(clientId, w.id))} aria-label={`${w.url} verwijderen`}><Trash2 className="size-3.5" /></Button>}
             </li>
           ))}

@@ -9,7 +9,7 @@ import { clientIp, guard, UserFacingError } from "@/server/auth/guard";
 import { POLICY } from "@/server/auth/policy";
 import { logClientEvent } from "@/server/clients";
 
-export type TrashKind = "tool" | "client" | "task" | "project" | "lead" | "quote" | "service" | "contract" | "onboarding" | "transfer" | "report";
+export type TrashKind = "tool" | "client" | "task" | "project" | "lead" | "quote" | "service" | "contract" | "onboarding" | "transfer" | "report" | "website";
 
 /** Eén plek per soort: ophalen, herstellen en definitief verwijderen. */
 const KINDS = {
@@ -145,6 +145,24 @@ const KINDS = {
       await db.$transaction(async (tx) => {
         await tx.storedFile.updateMany({ where: { reportId: id }, data: { deletedAt: new Date() } });
         await tx.report.delete({ where: { id } });
+      });
+    },
+  },
+  website: {
+    label: "Website", entityType: "website",
+    find: (id: string) => db.clientWebsite.findFirst({ where: { id, deletedAt: { not: null } }, select: { url: true, deletedAt: true } }).then((w) => (w ? { name: w.url.replace(/^https?:\/\//, ""), deletedAt: w.deletedAt } : null)),
+    restore: async (id: string, actor: { id: string; name: string }) => {
+      await db.$transaction(async (tx) => {
+        const w = await tx.clientWebsite.update({ where: { id }, data: { deletedAt: null } });
+        await tx.websiteEvent.create({ data: { websiteId: id, summary: "Hersteld uit de prullenbak", actorId: actor.id, actorLabel: actor.name } });
+        await logClientEvent(tx, w.clientId, actor, "website.added", `Website ${w.url} hersteld uit de prullenbak`);
+      });
+    },
+    // Verwijdert briefing, sitemap, onderhoudshistorie en logboek (cascade). Afbeeldingen worden als verwijderd gemarkeerd.
+    purge: async (id: string) => {
+      await db.$transaction(async (tx) => {
+        await tx.storedFile.updateMany({ where: { websiteId: id }, data: { deletedAt: new Date() } });
+        await tx.clientWebsite.delete({ where: { id } });
       });
     },
   },
