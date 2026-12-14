@@ -138,4 +138,17 @@ export const PHASE_LOG: PhaseLog[] = [
       { what: "Websites van een klant met link naar de werkplek", where: "Klantkaart → Bedrijfsgegevens → Overige websites" },
     ],
   },
+  {
+    nr: 12, title: "Hosting & domeinen (12B)", version: "0.17.0", status: "Gebouwd", date: "15 december 2026",
+    items: [
+      { what: "Inventaris van hosting, domeinen, e-mail en licenties met verlengdatum, SSL en bedragen", where: "Werkplekken → Hosting & domeinen", href: "/werkplekken/hosting", permission: "hosting.bekijken" },
+      { what: "Nieuw domein of hostingpakket toevoegen", where: "+ Nieuw → Nieuw domein of hosting", href: "/werkplekken/hosting?nieuw=1", permission: "hosting.aanmaken" },
+      { what: "Verlenging vastleggen met facturatieverzoek, opzeggen en SSL-controle", where: "Post openen → Gegevens / SSL en bereikbaarheid" },
+      { what: "Verlengingskalender met verlopen posten", where: "Werkplekken → Hosting & domeinen → Verlengingen", href: "/werkplekken/hosting/verlengingen", permission: "hosting.bekijken" },
+      { what: "Winstgevendheid per klant (omzet, kosten en marge per maand)", where: "Werkplekken → Hosting & domeinen → Per klant", href: "/werkplekken/hosting/klanten", permission: "financien.bekijken" },
+      { what: "Bestaande domeinenlijst importeren (CSV)", where: "Werkplekken → Hosting & domeinen → Importeren", href: "/werkplekken/hosting/importeren", permission: "hosting.aanmaken" },
+      { what: "Hosting en domeinen van een klant", where: "Klantkaart → tabblad Hosting & domeinen" },
+      { what: "Automatisch: herinnering vooraf, verlengen en dagelijkse domeincontrole", where: "Taken en meldingen van de verantwoordelijke" },
+    ],
+  },
 ];

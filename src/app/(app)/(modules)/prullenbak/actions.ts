@@ -9,7 +9,7 @@ import { clientIp, guard, UserFacingError } from "@/server/auth/guard";
 import { POLICY } from "@/server/auth/policy";
 import { logClientEvent } from "@/server/clients";
 
-export type TrashKind = "tool" | "client" | "task" | "project" | "lead" | "quote" | "service" | "contract" | "onboarding" | "transfer" | "report" | "website";
+export type TrashKind = "tool" | "client" | "task" | "project" | "lead" | "quote" | "service" | "contract" | "onboarding" | "transfer" | "report" | "website" | "hosting";
 
 /** Eén plek per soort: ophalen, herstellen en definitief verwijderen. */
 const KINDS = {
@@ -165,6 +165,22 @@ const KINDS = {
         await tx.clientWebsite.delete({ where: { id } });
       });
     },
+  },
+  hosting: {
+    label: "Hosting/domein", entityType: "hosting",
+    find: (id: string) => db.hostingAsset.findFirst({ where: { id, deletedAt: { not: null } }, select: { name: true, deletedAt: true } }),
+    restore: async (id: string, actor: { id: string; name: string }) => {
+      const a = await db.hostingAsset.findUniqueOrThrow({ where: { id } });
+      if (a.kind === "DOMAIN" && (await db.hostingAsset.count({ where: { kind: "DOMAIN", name: a.name, deletedAt: null, status: { not: "ENDED" }, id: { not: id } } }))) {
+        throw new UserFacingError(`${a.name} staat inmiddels opnieuw in de inventaris; herstellen zou een dubbel domein geven.`);
+      }
+      await db.$transaction(async (tx) => {
+        await tx.hostingAsset.update({ where: { id }, data: { deletedAt: null } });
+        await tx.hostingEvent.create({ data: { assetId: id, summary: "Hersteld uit de prullenbak", actorId: actor.id, actorLabel: actor.name } });
+      });
+    },
+    // Verwijdert de historie (cascade). Facturatieverzoeken blijven bestaan, zonder koppeling.
+    purge: async (id: string) => { await db.hostingAsset.delete({ where: { id } }); },
   },
 } as const;
 

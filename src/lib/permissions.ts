@@ -54,6 +54,7 @@ export const PERMISSION_MODULES: ModuleDef[] = [
   { key: "losse_uren", label: "Losse uren & meerwerk", group: "Uitvoering", actions: ["bekijken", "aanmaken", "bewerken", "goedkeuren", "exporteren"], scoped: true },
   { key: "rapportages", label: "Rapportages", group: "Uitvoering", actions: [...ALL, "goedkeuren", "publiceren"], scoped: true },
   { key: "webdesign", label: "Werkplek Webdesign (websites, briefings, sitemap, onderhoud)", group: "Uitvoering", actions: ["bekijken", "aanmaken", "bewerken", "verwijderen", "herstellen"], scoped: true },
+  { key: "hosting", label: "Werkplek Hosting & domeinen (hosting, domeinen, e-mail, licenties, verlengingen)", group: "Uitvoering", actions: ["bekijken", "aanmaken", "bewerken", "verwijderen", "herstellen"], scoped: true },
   { key: "omzet", label: "Bedrijfsomzet", group: "Financieel", actions: ["bekijken", "exporteren"], scoped: false, sensitive: true },
   { key: "financien", label: "Facturatie & kosten", group: "Financieel", actions: ["bekijken", "aanmaken", "bewerken", "exporteren", "goedkeuren"], scoped: true, sensitive: true },
   { key: "projectbudgetten", label: "Projectbudgetten", group: "Financieel", actions: ["bekijken", "bewerken"], scoped: true, sensitive: true },
@@ -126,7 +127,7 @@ export type RoleDef = {
   permissions: { permission: string; scope: string }[];
 };
 
-const OPERATIONEEL = ["klanten", "sales", "offertes", "diensten", "contracten", "onboarding", "projecten", "taken", "planning", "uren", "losse_uren", "rapportages", "webdesign"];
+const OPERATIONEEL = ["klanten", "sales", "offertes", "diensten", "contracten", "onboarding", "projecten", "taken", "planning", "uren", "losse_uren", "rapportages", "webdesign", "hosting"];
 
 export const SUPER_ADMIN_KEY = "super_admin";
 
@@ -163,6 +164,7 @@ export const DEFAULT_ROLES: RoleDef[] = [
       taken: { actions: "*", scope: "team" }, planning: { actions: "*", scope: "team" },
       uren: { actions: ["bekijken", "goedkeuren", "exporteren"], scope: "team" }, rapportages: { actions: ["bekijken", "bewerken", "goedkeuren"], scope: "team" },
       webdesign: { actions: ["bekijken", "aanmaken", "bewerken"], scope: "team" },
+      hosting: { actions: ["bekijken", "aanmaken", "bewerken"], scope: "team" },
       projectbudgetten: { actions: ["bekijken"], scope: "team" }, tools: { actions: ["bekijken"] },
     }),
   },
@@ -174,6 +176,7 @@ export const DEFAULT_ROLES: RoleDef[] = [
       planning: { actions: ["bekijken", "bewerken"], scope: "toegewezen" }, uren: { actions: ["bekijken", "goedkeuren"], scope: "toegewezen" },
       projectbudgetten: { actions: "*", scope: "toegewezen" }, klanten: { actions: ["bekijken"], scope: "toegewezen" },
       onboarding: { actions: ["bekijken"], scope: "toegewezen" }, webdesign: { actions: ["bekijken"], scope: "toegewezen" },
+      hosting: { actions: ["bekijken"], scope: "toegewezen" },
     }),
   },
   {
@@ -187,6 +190,7 @@ export const DEFAULT_ROLES: RoleDef[] = [
       sales: { actions: ["bekijken", "aanmaken", "bewerken"], scope: "eigen" }, diensten: { actions: ["bekijken"] },
       onboarding: { actions: ["bekijken", "bewerken"], scope: "toegewezen" },
       webdesign: { actions: ["bekijken", "aanmaken", "bewerken"], scope: "vakgebied" },
+      hosting: { actions: ["bekijken", "aanmaken", "bewerken"], scope: "vakgebied" },
       transfers: { actions: ["bekijken", "aanmaken", "verwijderen"], scope: "eigen" },
     }),
   },

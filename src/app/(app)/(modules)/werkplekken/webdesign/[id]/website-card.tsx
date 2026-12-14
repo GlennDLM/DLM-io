@@ -26,7 +26,7 @@ import {
 
 type Page = WebsiteDetail["pageList"][number];
 
-export function WebsiteCard({ w, options, checklist, today }: { w: WebsiteDetail; options: WebsiteFormOptions; checklist: string[]; today: string }) {
+export function WebsiteCard({ w, options, checklist, today, hosting }: { w: WebsiteDetail; options: WebsiteFormOptions; checklist: string[]; today: string; hosting?: React.ReactNode }) {
   const router = useRouter();
   const toast = useToast();
   const [editing, setEditing] = useState(false);
@@ -64,6 +64,7 @@ export function WebsiteCard({ w, options, checklist, today }: { w: WebsiteDetail
             <p className="mt-3 text-muted">Briefing: {w.briefing?.finalizedAt ? `definitief (${formatDateLong(w.briefing.finalizedAt)})` : w.briefing ? "concept" : "nog niet gestart"}</p>
           </div>
         </Card>
+        {hosting}
         <PortfolioCard w={w} />
       </div>
     </div>

@@ -32,7 +32,7 @@ export type LooseItem = {
   events: { id: string; at: string; summary: string; actor: string }[];
 };
 type Opt = { value: string; label: string };
-type InvoiceReq = { id: string; number: number; client: string; period: string; status: "OPEN" | "INVOICED" | "PAID" | "CANCELLED"; totalCents: number; count: number; lineCount: number; contract: { id: string; number: number } | null; createdAt: string };
+type InvoiceReq = { id: string; number: number; client: string; period: string; status: "OPEN" | "INVOICED" | "PAID" | "CANCELLED"; totalCents: number; count: number; lineCount: number; contract: { id: string; number: number } | null; hosting?: { id: string; name: string } | null; createdAt: string };
 
 const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Amsterdam" }).format(new Date());
 const fmtDay = (s: string) => new Intl.DateTimeFormat("nl-NL", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${s}T00:00:00Z`));
@@ -302,8 +302,9 @@ export function LoosePage({ processor, canInvoice, canSubmit, tab, group, openId
           <ul className="divide-y divide-border border-t border-border" aria-label="Facturatieverzoeken">
             {invoiceRequests.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5 text-[13.5px]">
-                <span className="min-w-0 flex-1"><span className="font-medium">{formatInvoiceNumber(r.number)}</span> · {r.client} · {formatMonth(r.period)} <span className="text-xs text-muted">({[r.count && `${r.count} registraties`, r.lineCount && `${r.lineCount} contractregels`].filter(Boolean).join(", ")})</span>
-                  {r.contract && <> · <Link href={`/sales/contracten/${r.contract.id}`} className="text-xs hover:text-accent">{contractCode(r.contract.number)}</Link></>}</span>
+                <span className="min-w-0 flex-1"><span className="font-medium">{formatInvoiceNumber(r.number)}</span> · {r.client} · {formatMonth(r.period)} <span className="text-xs text-muted">({[r.count && `${r.count} registraties`, r.lineCount && `${r.lineCount} ${r.hosting ? "verlenging" : "contractregels"}`].filter(Boolean).join(", ")})</span>
+                  {r.contract && <> · <Link href={`/sales/contracten/${r.contract.id}`} className="text-xs hover:text-accent">{contractCode(r.contract.number)}</Link></>}
+                  {r.hosting && <> · <Link href={`/werkplekken/hosting/${r.hosting.id}`} className="text-xs hover:text-accent">{r.hosting.name}</Link></>}</span>
                 <span className="tabular font-medium">{formatCents(r.totalCents)}</span>
                 <Badge tone={INVOICE_REQUEST_STATUS[r.status].tone}>{INVOICE_REQUEST_STATUS[r.status].label}</Badge>
                 {r.status === "OPEN" && <><Button size="sm" variant="secondary" disabled={pending} onClick={() => start(async () => { const x = await invoiceStatusAction(r.id, "INVOICED"); toast(x.message, x.ok ? "success" : "error"); router.refresh(); })}>Gefactureerd</Button>
